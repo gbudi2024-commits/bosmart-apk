@@ -1,11 +1,202 @@
 import { GoogleGenAI } from '@google/genai';
 
 const MODEL_NAME = 'gemini-helium';
+const DEFAULT_PORTAL_SHEET_ID = '1NMtuYXSYpu_hj1h2UhlS0eZLF6MwmXNxmViBKta0RXw';
+const AI_AUTOFILL_HEADERS = [
+  'isi otomatis ai',
+  'isi_otomatis_ai',
+  'ai autofill',
+  'ai_autofill',
+  'autofill_ai',
+  'autofill',
+  'fitur ai',
+];
+const AI_TRUTHY_VALUES = [
+  'true',
+  '1',
+  'yes',
+  'ya',
+  'on',
+  'aktif',
+  'active',
+  'enabled',
+  'buka',
+  'unlocked',
+  'paid',
+  'bayar',
+];
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
 };
+
+function extractPortalSheetId(env) {
+  const raw = String(env?.PORTAL_SHEET_ID || env?.PORTAL_SHEET_URL || '').trim();
+  if (!raw) return DEFAULT_PORTAL_SHEET_ID;
+  const match = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if (match && match[1]) return match[1];
+  return /^[a-zA-Z0-9-_]{20,}$/.test(raw) ? raw : DEFAULT_PORTAL_SHEET_ID;
+}
+
+function parseCsvRows(csvText) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (csvText[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && csvText[i + 1] === '\n') i += 1;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+async function verifySchoolAiAccess(schoolId, env) {
+  const cleanId = String(schoolId || '').trim().toLowerCase();
+  if (!cleanId) {
+    return {
+      allowed: false,
+      status: 403,
+      message:
+        'ID sekolah tidak ditemukan. Fitur Isi Otomatis AI hanya tersedia untuk sekolah yang telah diaktifkan oleh Super Admin.',
+    };
+  }
+
+  const sheetId = extractPortalSheetId(env);
+  const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(
+    'Schools'
+  )}&_t=${Date.now()}`;
+
+  let csvText = '';
+  try {
+    const res = await fetch(csvUrl, {
+      method: 'GET',
+      redirect: 'follow',
+      headers: { 'Cache-Control': 'no-cache' },
+    });
+    if (!res.ok) {
+      return {
+        allowed: false,
+        status: 503,
+        message: 'Tidak dapat memverifikasi izin sekolah ke Google Sheets Portal Bosmart.',
+      };
+    }
+    csvText = await res.text();
+    if (!csvText || csvText.trim().startsWith('<')) {
+      return {
+        allowed: false,
+        status: 503,
+        message: 'Spreadsheet Portal Bosmart belum dapat dibaca publik untuk memverifikasi izin AI.',
+      };
+    }
+  } catch {
+    return {
+      allowed: false,
+      status: 503,
+      message: 'Gagal menghubungi Portal Bosmart untuk memverifikasi izin Isi Otomatis AI.',
+    };
+  }
+
+  const rows = parseCsvRows(csvText);
+  if (rows.length < 2) {
+    return {
+      allowed: false,
+      status: 403,
+      message: 'Data sekolah di Portal Bosmart kosong. Hubungi Super Admin.',
+    };
+  }
+
+  const headers = rows[0].map((h) => String(h || '').trim().toLowerCase());
+  const findCol = (names, fb) => {
+    for (const n of names) {
+      const idx = headers.indexOf(n);
+      if (idx >= 0) return idx;
+    }
+    return fb;
+  };
+
+  const idxId = findCol(['id sekolah', 'id_sekolah', 'kode', 'id'], 0);
+  const idxStatus = findCol(['status', 'status_akses'], -1);
+  const idxAi = findCol(AI_AUTOFILL_HEADERS, -1);
+
+  if (idxAi < 0) {
+    return {
+      allowed: false,
+      status: 403,
+      message:
+        'Kolom aturan "Isi Otomatis AI" belum ada di tab Schools Portal Bosmart. Aktifkan sekolah melalui panel Super Admin terlebih dahulu.',
+    };
+  }
+
+  let matchedRow = null;
+  for (let r = 1; r < rows.length; r++) {
+    const row = rows[r];
+    const rowId = String(row[idxId] || '').trim().toLowerCase();
+    const padded = `sekolah-${r < 10 ? `0${r}` : String(r)}`;
+    if ((rowId && rowId === cleanId) || (!rowId && padded === cleanId)) {
+      matchedRow = row;
+      break;
+    }
+  }
+
+  if (!matchedRow) {
+    return {
+      allowed: false,
+      status: 403,
+      message: 'Sekolah ini belum terdaftar pada aturan akses Isi Otomatis AI di Portal Bosmart.',
+    };
+  }
+
+  const rawStatus =
+    idxStatus >= 0 ? String(matchedRow[idxStatus] || '').trim().toLowerCase() : '';
+  if (rawStatus === 'locked' || rawStatus === 'terkunci') {
+    return {
+      allowed: false,
+      status: 403,
+      message: 'Akses sekolah ini sedang dikunci oleh Super Admin.',
+    };
+  }
+
+  const rawAi = String(matchedRow[idxAi] || '').trim().toLowerCase();
+  if (!AI_TRUTHY_VALUES.includes(rawAi)) {
+    return {
+      allowed: false,
+      status: 403,
+      message:
+        'Fitur Isi Otomatis AI belum diaktifkan untuk sekolah Anda. Hubungi Super Admin untuk mengaktifkan layanan ini.',
+    };
+  }
+
+  return { allowed: true };
+}
 
 function jsonResponse(status, payload) {
   return new Response(JSON.stringify(payload), {
@@ -94,6 +285,12 @@ async function handleRapatAutofill(request, env) {
       return jsonResponse(400, {
         error: 'Mohon isi Acara / Topik Rapat minimal 3 karakter terlebih dahulu.',
       });
+    }
+
+    const schoolId = cleanTextInput(body?.schoolId, 80);
+    const access = await verifySchoolAiAccess(schoolId, env);
+    if (!access.allowed) {
+      return jsonResponse(access.status, { error: access.message });
     }
 
     const apiKey = env?.GEMINI_API_KEY || globalThis.process?.env?.GEMINI_API_KEY;

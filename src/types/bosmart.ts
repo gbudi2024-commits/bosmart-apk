@@ -158,6 +158,7 @@ export interface ManagedSchool {
   };
   useLocalFallback: boolean;
   status: SchoolRegistryStatus;
+  aiAutofillEnabled?: boolean;
   connectionState?: SchoolConnectionState;
   lastError?: string;
   lastSyncedAt?: string;

@@ -52,7 +52,9 @@ import {
 import {
   activateSchoolContext,
   getManagedSchools,
+  isBosmartSchoolAiAutofillEnabled,
   isBosmartSchoolLocked,
+  syncFromPortalSpreadsheet,
   verifikasiLoginSuperAdmin,
 } from './services/superAdminApi';
 import { calculateSummaryFromBku } from './utils/calculations';
@@ -187,6 +189,9 @@ export default function App() {
   const [showRapatModal, setShowRapatModal] = useState(false);
   const [showChangePassModal, setShowChangePassModal] = useState(false);
   const [registerMode, setRegisterMode] = useState<'register' | 'pemeriksaan' | null>(null);
+  const [activeSchoolAiEnabled, setActiveSchoolAiEnabled] = useState<boolean>(() =>
+    isBosmartSchoolAiAutofillEnabled(getGasConfig().schoolId)
+  );
 
   // Analytics modals
   const [showRekonModal, setShowRekonModal] = useState(false);
@@ -272,7 +277,8 @@ export default function App() {
     isAuthenticated && (authRole === 'school' || isSuperAdminViewingSchool);
 
   useEffect(() => {
-    const enforceLock = () => {
+    const enforceLockAndAi = () => {
+      setActiveSchoolAiEnabled(isBosmartSchoolAiAutofillEnabled(gasConfig.schoolId));
       if (
         isAuthenticated &&
         authRole === 'school' &&
@@ -285,18 +291,20 @@ export default function App() {
         notify('Akses sekolah ini sedang dikunci permanen oleh Superuser.', 'error');
       }
     };
-    enforceLock();
-    window.addEventListener('bosmart-schools-updated', enforceLock);
-    window.addEventListener('storage', enforceLock);
+    enforceLockAndAi();
+    window.addEventListener('bosmart-schools-updated', enforceLockAndAi);
+    window.addEventListener('storage', enforceLockAndAi);
     return () => {
-      window.removeEventListener('bosmart-schools-updated', enforceLock);
-      window.removeEventListener('storage', enforceLock);
+      window.removeEventListener('bosmart-schools-updated', enforceLockAndAi);
+      window.removeEventListener('storage', enforceLockAndAi);
     };
   }, [isAuthenticated, authRole, isSuperAdminViewingSchool, gasConfig.schoolId, notify]);
 
   useEffect(() => {
     if (inSchoolWorkspace) {
       loadWorkspaceData(false);
+      // Tarik status terbaru (kunci & izin Isi Otomatis AI) dari Portal Bosmart di latar belakang
+      void syncFromPortalSpreadsheet().catch(() => {});
     }
   }, [inSchoolWorkspace, loadWorkspaceData]);
 
@@ -957,6 +965,8 @@ export default function App() {
         ptkList={ptkList}
         identitas={identitas}
         customKopHtml={customKopHtml}
+        schoolId={gasConfig.schoolId}
+        aiAutofillAllowed={activeSchoolAiEnabled}
         onClose={() => setShowRapatModal(false)}
         onNotify={notify}
       />

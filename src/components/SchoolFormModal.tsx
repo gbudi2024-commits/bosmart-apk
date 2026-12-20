@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Code2, Copy, Download, PlugZap, School, X } from 'lucide-react';
+import { Check, Code2, Copy, Download, PlugZap, School, Sparkles, X } from 'lucide-react';
 import { ManagedSchool } from '../types/bosmart';
 import { GAS_CODE_TEMPLATE, testGasConnection } from '../services/gasApi';
 
@@ -39,6 +39,7 @@ export const SchoolFormModal: React.FC<SchoolFormModalProps> = ({
     },
     useLocalFallback: true,
     status: 'active',
+    aiAutofillEnabled: false,
     connectionState: 'untested',
   });
   const [testing, setTesting] = useState(false);
@@ -54,6 +55,7 @@ export const SchoolFormModal: React.FC<SchoolFormModalProps> = ({
       setForm({
         ...initialSchool,
         password: '',
+        aiAutofillEnabled: Boolean(initialSchool.aiAutofillEnabled),
         externalUrls: {
           rekonsiliasi: initialSchool.externalUrls?.rekonsiliasi || '',
           rekapPajak: initialSchool.externalUrls?.rekapPajak || '',
@@ -82,6 +84,7 @@ export const SchoolFormModal: React.FC<SchoolFormModalProps> = ({
         },
         useLocalFallback: true,
         status: 'active',
+        aiAutofillEnabled: false,
         connectionState: 'untested',
       });
     }
@@ -288,6 +291,24 @@ export const SchoolFormModal: React.FC<SchoolFormModalProps> = ({
                 />
               </div>
             </div>
+
+            <label className="flex items-start gap-2.5 p-3 rounded-xl border border-indigo-200/80 bg-indigo-50/50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(form.aiAutofillEnabled)}
+                onChange={(e) => setForm({ ...form, aiAutofillEnabled: e.target.checked })}
+                className="w-4 h-4 mt-0.5 accent-indigo-600 rounded shrink-0"
+              />
+              <span className="space-y-0.5">
+                <span className="flex items-center gap-1.5 font-semibold text-indigo-950">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <span>Aktifkan Fitur Isi Otomatis (Rapat AI)</span>
+                </span>
+                <span className="block text-[11px] text-slate-600">
+                  Centang hanya untuk sekolah yang telah mengaktifkan / membayar layanan Isi Otomatis.
+                </span>
+              </span>
+            </label>
           </div>
 
           <hr className="border-slate-100" />

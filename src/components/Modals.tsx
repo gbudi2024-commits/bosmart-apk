@@ -1210,6 +1210,8 @@ interface RapatModalProps {
   ptkList: PtkRecord[];
   identitas: IdentitasSekolah;
   customKopHtml: string;
+  schoolId?: string;
+  aiAutofillAllowed?: boolean;
   onClose: () => void;
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
@@ -1221,6 +1223,8 @@ export const RapatModal: React.FC<RapatModalProps> = ({
   ptkList,
   identitas,
   customKopHtml,
+  schoolId,
+  aiAutofillAllowed = false,
   onClose,
   onNotify,
 }) => {
@@ -1330,6 +1334,14 @@ export const RapatModal: React.FC<RapatModalProps> = ({
   };
 
   const handleAutoFillAi = async (mode: 'both' | 'agenda' | 'hasil') => {
+    if (!aiAutofillAllowed) {
+      const msg =
+        'Fitur Isi Otomatis AI belum aktif untuk sekolah Anda. Hubungi Super Admin untuk mengaktifkan layanan ini.';
+      setAiError(msg);
+      onNotify(msg, 'info');
+      return;
+    }
+
     const cleanTopic = agenda.trim();
     if (cleanTopic.length < 3) {
       const msg = 'Isi terlebih dahulu Acara / Topik Rapat minimal 3 karakter.';
@@ -1342,6 +1354,7 @@ export const RapatModal: React.FC<RapatModalProps> = ({
     setAiLoadingMode(mode);
     try {
       const requestBody = JSON.stringify({
+        schoolId: (schoolId || '').trim(),
         agenda: cleanTopic,
         mode,
         namaSekolah: identitas.namaSekolah,
@@ -1463,15 +1476,31 @@ export const RapatModal: React.FC<RapatModalProps> = ({
                 type="button"
                 disabled={aiLoadingMode !== null}
                 onClick={() => handleAutoFillAi('both')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
-                title="Buat rincian agenda dan hasil rapat otomatis sesuai topik"
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors disabled:opacity-50 cursor-pointer ${
+                  aiAutofillAllowed
+                    ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
+                    : 'bg-slate-100 hover:bg-slate-200/80 text-slate-500 border-slate-200'
+                }`}
+                title={
+                  aiAutofillAllowed
+                    ? 'Buat rincian agenda dan hasil rapat otomatis sesuai topik'
+                    : 'Fitur terkunci — hubungi Super Admin untuk mengaktifkan Isi Otomatis AI'
+                }
               >
                 {aiLoadingMode === 'both' ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
-                ) : (
+                ) : aiAutofillAllowed ? (
                   <Sparkles className="w-3 h-3" />
+                ) : (
+                  <Lock className="w-3 h-3" />
                 )}
-                <span>{aiLoadingMode === 'both' ? 'Menyusun...' : 'Isi Otomatis'}</span>
+                <span>
+                  {aiLoadingMode === 'both'
+                    ? 'Menyusun...'
+                    : aiAutofillAllowed
+                      ? 'Isi Otomatis'
+                      : 'Isi Otomatis (Terkunci)'}
+                </span>
               </button>
             </div>
             <input
@@ -1489,6 +1518,11 @@ export const RapatModal: React.FC<RapatModalProps> = ({
                 <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>{aiError}</span>
               </div>
+            )}
+            {!aiAutofillAllowed && !aiError && (
+              <p className="mt-1 text-[11px] text-slate-500">
+                Isi Otomatis khusus sekolah aktif. Anda tetap dapat mengisi agenda dan hasil rapat secara manual.
+              </p>
             )}
           </div>
           <div>

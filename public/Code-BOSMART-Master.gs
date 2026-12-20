@@ -20,7 +20,8 @@ function ensurePortalSheets() {
       "ID Sekolah", "Wilayah", "Tipe", "URL",
       "NPSN", "Nama Sekolah", "Kecamatan",
       "Kepala Sekolah", "Bendahara", "URL Spreadsheet",
-      "URL Rekon", "URL Pajak", "URL Penggunaan", "Status"
+      "URL Rekon", "URL Pajak", "URL Penggunaan", "Status",
+      "Username", "Password Hash", "Isi Otomatis AI"
     ]);
   }
   var shArb = ss.getSheetByName(MASTER_SHEET_ARB);
@@ -162,6 +163,12 @@ function doPost(e) {
       var idxUsername = col(["Username", "user"], -1);
       var idxPassHash = col(["Password Hash", "password_hash", "pass_hash"], -1);
       var idxPassPlain = col(["Password", "pass"], -1);
+      var idxAiAutofill = col(["Isi Otomatis AI", "isi_otomatis_ai", "ai autofill", "ai_autofill", "autofill_ai", "autofill", "fitur ai"], -1);
+
+      var isAiTruthy = function(val) {
+        var t = String(val || "").trim().toLowerCase();
+        return ["true", "1", "yes", "ya", "on", "aktif", "active", "enabled", "buka", "unlocked", "paid", "bayar"].indexOf(t) >= 0;
+      };
 
       var list = [];
       for (var i = 1; i < values.length; i++) {
@@ -195,7 +202,8 @@ function doPost(e) {
             komponenPenggunaan: idxGuna < r.length ? String(r[idxGuna] || "").trim() : ""
           },
           useLocalFallback: true,
-          status: (idxStatus < r.length && String(r[idxStatus] || "").toLowerCase() === "locked") ? "locked" : "active"
+          status: (idxStatus < r.length && String(r[idxStatus] || "").toLowerCase() === "locked") ? "locked" : "active",
+          aiAutofillEnabled: (idxAiAutofill >= 0 && idxAiAutofill < r.length) ? isAiTruthy(r[idxAiAutofill]) : false
         });
       }
       return jsonOut({ success: true, data: list });
@@ -209,7 +217,7 @@ function doPost(e) {
         "NPSN", "Nama Sekolah", "Kecamatan",
         "Kepala Sekolah", "Bendahara", "URL Spreadsheet",
         "URL Rekon", "URL Pajak", "URL Penggunaan", "Status",
-        "Username", "Password Hash"
+        "Username", "Password Hash", "Isi Otomatis AI"
       ]);
       if (schools.length > 0) {
         var rows = schools.map(function(s) {
@@ -229,12 +237,13 @@ function doPost(e) {
             (s.externalUrls && s.externalUrls.komponenPenggunaan) || "",
             s.status === "locked" ? "locked" : "",
             s.username || "admin",
-            s.passwordHash || ""
+            s.passwordHash || "",
+            s.aiAutofillEnabled ? "aktif" : ""
           ];
         });
-        sheets.shSchools.getRange(2, 1, rows.length, 16).setValues(rows);
+        sheets.shSchools.getRange(2, 1, rows.length, 17).setValues(rows);
       }
-      return jsonOut({ success: true, message: "Daftar sekolah & akun tersinkron ke tab Schools Portal Bosmart." });
+      return jsonOut({ success: true, message: "Daftar sekolah, akun & aturan Isi Otomatis AI tersinkron ke tab Schools Portal Bosmart." });
     }
 
     if (action === "setSchoolStatus") {
@@ -293,6 +302,65 @@ function doPost(e) {
         message: isLocking
           ? "Tulisan 'locked' ditulis ke sel " + updatedCells.join(", ") + " (" + updatedCount + " sekolah)."
           : "Tulisan 'locked' dihapus dari sel " + updatedCells.join(", ") + " (" + updatedCount + " sekolah)."
+      });
+    }
+
+    if (action === "setSchoolAiAutofill") {
+      var aiTargetId = String(body.schoolIdTarget || "").trim().toLowerCase();
+      var aiTargetName = String(body.schoolNameTarget || "").trim().toLowerCase();
+      var aiEnabled = body.aiAutofillEnabled === true || String(body.aiAutofillEnabled || "").toLowerCase() === "true" || String(body.aiAutofillEnabled || "").toLowerCase() === "aktif";
+      var aiCol = ensureColumnHeader(sheets.shSchools, "Isi Otomatis AI");
+      var aiVals = sheets.shSchools.getDataRange().getDisplayValues();
+      var aiHeaders = aiVals[0].map(function(h) { return String(h || "").trim().toLowerCase(); });
+      var findAiSchoolCol = function(names, fb) {
+        for (var k = 0; k < names.length; k++) {
+          var idx = aiHeaders.indexOf(names[k].toLowerCase());
+          if (idx >= 0) return idx;
+        }
+        return fb;
+      };
+      var aiIdxIdCol = findAiSchoolCol(["ID Sekolah", "id", "id_sekolah"], 0);
+      var aiIdxNamaCol = findAiSchoolCol(["Nama Sekolah", "nama sekolah", "namaSekolah"], 5);
+      var aiIdxUrlCol = findAiSchoolCol(["URL", "gasApiUrl"], 3);
+      var aiUpdatedCount = 0;
+      var aiUpdatedCells = [];
+      for (var ar = 1; ar < aiVals.length; ar++) {
+        var aRowId = (aiIdxIdCol >= 0 && aiIdxIdCol < aiVals[ar].length) ? String(aiVals[ar][aiIdxIdCol] || "").trim().toLowerCase() : "";
+        var aRowNama = (aiIdxNamaCol >= 0 && aiIdxNamaCol < aiVals[ar].length) ? String(aiVals[ar][aiIdxNamaCol] || "").trim().toLowerCase() : "";
+        var aRowUrl = (aiIdxUrlCol >= 0 && aiIdxUrlCol < aiVals[ar].length) ? String(aiVals[ar][aiIdxUrlCol] || "").trim() : "";
+        if (!aRowId && (!aRowNama || aRowNama === "kosong") && !aRowUrl) continue;
+        var aPadded = "sekolah-" + (ar < 10 ? "0" + ar : String(ar));
+        var aIsMatch =
+          aiTargetId === "*" ||
+          aiTargetId === "all" ||
+          (aRowId && aRowId === aiTargetId) ||
+          (!aRowId && aPadded === aiTargetId) ||
+          (aiTargetName && aRowNama && aRowNama === aiTargetName) ||
+          (aRowNama && aRowNama === aiTargetId);
+        if (aIsMatch) {
+          var aTargetCell = sheets.shSchools.getRange(ar + 1, aiCol);
+          if (aiEnabled) {
+            aTargetCell.setValue("aktif");
+          } else {
+            aTargetCell.clearContent();
+          }
+          aiUpdatedCells.push(aTargetCell.getA1Notation());
+          aiUpdatedCount++;
+        }
+      }
+      SpreadsheetApp.flush();
+      if (aiUpdatedCount === 0) {
+        return jsonOut({
+          success: false,
+          message: "Baris sekolah (" + (body.schoolIdTarget || body.schoolNameTarget || "-") + ") tidak ditemukan di tab Schools Portal Bosmart."
+        });
+      }
+      return jsonOut({
+        success: true,
+        data: { updatedCount: aiUpdatedCount, cells: aiUpdatedCells, aiAutofillEnabled: aiEnabled },
+        message: aiEnabled
+          ? "Fitur Isi Otomatis AI diaktifkan ('aktif') di sel " + aiUpdatedCells.join(", ") + " (" + aiUpdatedCount + " sekolah)."
+          : "Fitur Isi Otomatis AI dinonaktifkan di sel " + aiUpdatedCells.join(", ") + " (" + aiUpdatedCount + " sekolah)."
       });
     }
 

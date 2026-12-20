@@ -24,6 +24,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Wallet,
 } from 'lucide-react';
@@ -47,6 +48,7 @@ import {
   pushSchoolsToMasterSheet,
   resetBosmartBrowserStorage,
   saveManagedSchools,
+  setRemoteBosmartSchoolAiAutofill,
   setRemoteBosmartSchoolStatus,
   saveSuperAdminConfig,
   syncAllSchools,
@@ -59,7 +61,7 @@ import { SchoolFormModal } from './SchoolFormModal';
 import { ConfirmModal } from './Modals';
 
 type SuperAdminTab = 'schools' | 'connections' | 'bulk' | 'settings';
-type ConnectionFilter = 'all' | 'connected' | 'attention' | 'locked';
+type ConnectionFilter = 'all' | 'connected' | 'attention' | 'locked' | 'ai_enabled';
 
 interface SuperAdminDashboardProps {
   onEnterSchoolDashboard: (school: ManagedSchool) => void;
@@ -192,11 +194,13 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
     let connected = 0;
     let attention = 0;
     let locked = 0;
+    let aiEnabled = 0;
     let totalPenerimaan = 0;
     let totalPengeluaran = 0;
 
     schools.forEach((s) => {
       if (s.status === 'locked') locked += 1;
+      if (s.aiAutofillEnabled) aiEnabled += 1;
       if (s.connectionState === 'connected') connected += 1;
       else attention += 1;
 
@@ -211,6 +215,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       connected,
       attention,
       locked,
+      aiEnabled,
       totalPenerimaan,
       totalPengeluaran,
       totalSaldo: totalPenerimaan - totalPengeluaran,
@@ -223,6 +228,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       if (filterMode === 'connected' && s.connectionState !== 'connected') return false;
       if (filterMode === 'attention' && s.connectionState === 'connected') return false;
       if (filterMode === 'locked' && s.status !== 'locked') return false;
+      if (filterMode === 'ai_enabled' && !s.aiAutofillEnabled) return false;
 
       if (!q) return true;
       return (
@@ -322,6 +328,46 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       onNotify(
         `Status lokal berubah, namun gagal memperbarui Google Sheets: ${
           remote.message || 'Periksa URL Master GAS Portal Bosmart.'
+        }`,
+        'error'
+      );
+    }
+  };
+
+  const handleToggleAiAutofill = async (school: ManagedSchool) => {
+    const nextEnabled = !school.aiAutofillEnabled;
+    const next = schools.map((s) =>
+      s.id === school.id ? { ...s, aiAutofillEnabled: nextEnabled } : s
+    );
+    persistSchools(next);
+
+    if (!saConfig.masterGasUrl || !saConfig.masterGasUrl.trim().startsWith('http')) {
+      onNotify(
+        nextEnabled
+          ? `Isi Otomatis AI ${school.namaSekolah} diaktifkan (lokal). Pasang URL Master GAS (/exec) & deploy kode terbaru agar otomatis tertulis ke kolom "Isi Otomatis AI" di Google Sheets.`
+          : `Isi Otomatis AI ${school.namaSekolah} dinonaktifkan (lokal). Pasang URL Master GAS (/exec) agar otomatis terhapus dari Google Sheets.`,
+        'info'
+      );
+      return;
+    }
+
+    const remote = await setRemoteBosmartSchoolAiAutofill(
+      school.id,
+      nextEnabled,
+      school.namaSekolah
+    );
+    if (remote.syncedRemote) {
+      onNotify(
+        remote.message ||
+          (nextEnabled
+            ? `Isi Otomatis AI untuk ${school.namaSekolah} diaktifkan di Google Sheets (Schools).`
+            : `Isi Otomatis AI untuk ${school.namaSekolah} dinonaktifkan di Google Sheets (Schools).`),
+        'success'
+      );
+    } else {
+      onNotify(
+        `Aturan lokal berubah, namun gagal memperbarui Google Sheets: ${
+          remote.message || 'Pastikan kode Master GAS terbaru sudah di-deploy ulang.'
         }`,
         'error'
       );
@@ -859,7 +905,8 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                 {metrics.total} <span className="text-sm font-medium text-slate-400">/ {maxSchools}</span>
               </p>
               <p className="text-[11px] text-slate-500">
-                {metrics.locked > 0 ? `${metrics.locked} sekolah terkunci` : 'Semua akses aktif'}
+                {metrics.aiEnabled} AI aktif &middot;{' '}
+                {metrics.locked > 0 ? `${metrics.locked} terkunci` : 'Semua akses aktif'}
               </p>
             </div>
             <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
@@ -933,6 +980,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                 {(
                   [
                     { id: 'all', label: `Semua (${schools.length})` },
+                    { id: 'ai_enabled', label: `AI Aktif (${metrics.aiEnabled})` },
                     { id: 'connected', label: `Terhubung (${metrics.connected})` },
                     { id: 'attention', label: `Perlu Cek (${metrics.attention})` },
                     { id: 'locked', label: `Terkunci (${metrics.locked})` },
@@ -961,6 +1009,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                     <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       <th className="py-3 px-4">Sekolah</th>
                       <th className="py-3 px-4">Koneksi Sheets API</th>
+                      <th className="py-3 px-4 text-center">Isi Otomatis AI</th>
                       <th className="py-3 px-4 text-right">Penerimaan</th>
                       <th className="py-3 px-4 text-right">Pengeluaran</th>
                       <th className="py-3 px-4 text-right">Saldo Akhir</th>
@@ -971,7 +1020,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                   <tbody className="divide-y divide-slate-100 text-xs">
                     {filteredSchools.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-slate-500 space-y-2">
+                        <td colSpan={8} className="py-12 text-center text-slate-500 space-y-2">
                           <p className="font-medium text-slate-700">
                             Belum ada sekolah yang sesuai dengan filter.
                           </p>
@@ -1034,6 +1083,29 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                                 </p>
                               )}
                             </div>
+                          </td>
+                          <td className="py-3 px-4 text-center whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleAiAutofill(school)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                                school.aiAutofillEnabled
+                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                                  : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-700'
+                              }`}
+                              title={
+                                school.aiAutofillEnabled
+                                  ? 'Klik untuk menonaktifkan fitur Isi Otomatis AI sekolah ini'
+                                  : 'Klik untuk mengaktifkan fitur Isi Otomatis AI sekolah ini (berbayar)'
+                              }
+                            >
+                              {school.aiAutofillEnabled ? (
+                                <Sparkles className="w-3 h-3 text-indigo-600 shrink-0" />
+                              ) : (
+                                <Lock className="w-3 h-3 text-slate-400 shrink-0" />
+                              )}
+                              <span>{school.aiAutofillEnabled ? 'Aktif' : 'Nonaktif'}</span>
+                            </button>
                           </td>
                           <td className="py-3 px-4 text-right font-medium text-emerald-700 tabular-nums whitespace-nowrap">
                             {school.summary ? formatRupiah(school.summary.penerimaan) : '-'}
