@@ -136,16 +136,20 @@ export async function downloadDokumenWord(htmlContent: string, namaFile: string)
       <style>
         @page WordSection1 {
           size: 21.0cm 29.7cm;
-          margin: 1.5cm 2.0cm 2.0cm 2.0cm;
+          margin: 1.2cm 1.8cm 1.4cm 1.8cm;
         }
         div.WordSection1 { page: WordSection1; }
         br.page-break { page-break-before: always; clear: both; }
-        body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; }
+        body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.38; margin: 0; }
         table { border-collapse: collapse; }
-        .tabel-hadir { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        .tabel-hadir th, .tabel-hadir td { border: 1px solid #000; font-size: 11pt; }
-        .tabel-hadir th { background-color: #f0f0f0; padding: 8px; text-align: center; }
-        p { text-align: justify; margin: 8px 0; }
+        .tabel-hadir { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .tabel-hadir tr { page-break-inside: avoid; break-inside: avoid; }
+        .tabel-hadir th, .tabel-hadir td { border: 1px solid #000; font-size: 10.5pt; }
+        .tabel-hadir th { background-color: #f0f0f0; padding: 6px; text-align: center; }
+        .ttd-keep, .closing-keep, table.ttd-table, table.ttd-table tr, table.ttd-table td { page-break-inside: avoid; break-inside: avoid; }
+        table.ttd-table { width: 100%; border-collapse: collapse; }
+        table.ttd-table td { vertical-align: top; }
+        p { text-align: justify; margin: 6px 0; }
       </style>
     </head>
     <body>
@@ -327,19 +331,22 @@ export function buildLpjPrintHtml(params: {
         <div style="font-size: 10px; font-style: italic; padding: 4px; border: 1px solid black; border-top: none; margin-bottom: 15px; font-family: serif;">
           Terbilang: ${terbilangStr}
         </div>
-        <div style="display: flex; justify-content: space-between; text-align: center; font-size: 11px; margin-top: 20px;">
-          <div style="width: 45%;">
-            <p style="margin: 0;">Menerima / Menyanggupi,</p>
-            <p style="font-weight: bold; margin: 0 0 45px 0;">PIHAK KEDUA</p>
-            <p style="font-weight: bold; margin: 0; text-decoration: underline;">${currentOwner}</p>
-          </div>
-          <div style="width: 45%;">
-            <p style="margin: 0 0 2px 0;">Bandung Barat, ${tglDokumen}</p>
-            <p style="font-weight: bold; margin: 0 0 45px 0;">PIHAK KESATU</p>
-            <p style="font-weight: bold; margin: 0; text-decoration: underline;">${identitas.namaKepsek}</p>
-            ${identitas.nipKepsek ? `<p style="font-size: 10px; margin: 0;">NIP. ${identitas.nipKepsek}</p>` : ''}
-          </div>
-        </div>
+        <table class="ttd-table" style="text-align: center; font-size: 11px; margin-top: 18px;">
+          <tr>
+            <td style="width: 45%; padding: 0;">
+              <p style="margin: 0; text-align: center;">Menerima / Menyanggupi,</p>
+              <p style="font-weight: bold; margin: 0 0 45px 0; text-align: center;">PIHAK KEDUA</p>
+              <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${currentOwner}</p>
+            </td>
+            <td style="width: 10%;"></td>
+            <td style="width: 45%; padding: 0;">
+              <p style="margin: 0 0 2px 0; text-align: center;">Bandung Barat, ${tglDokumen}</p>
+              <p style="font-weight: bold; margin: 0 0 45px 0; text-align: center;">PIHAK KESATU</p>
+              <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${identitas.namaKepsek}</p>
+              ${identitas.nipKepsek ? `<p style="font-size: 10px; margin: 0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
+            </td>
+          </tr>
+        </table>
       </div>
     </div>`
       : '';
@@ -358,10 +365,14 @@ export function buildLpjPrintHtml(params: {
       .grid-nota { display: grid; grid-template-columns: 90px 10px 1fr; font-size: 12px; }
       .grid-nota-r { display: grid; grid-template-columns: 80px 10px 1fr; font-size: 12px; }
       .table-w { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
-      .signature-box { display: flex; justify-content: space-between; font-size: 12px; margin-top: 36px; text-align: center; }
+      .signature-box { display: flex; justify-content: space-between; font-size: 12px; margin-top: 28px; text-align: center; page-break-inside: avoid !important; break-inside: avoid !important; }
+      .ttd-keep, .closing-keep, table.ttd-table, table.ttd-table tr, table.ttd-table td { page-break-inside: avoid !important; break-inside: avoid !important; }
+      table.ttd-table { width: 100%; border-collapse: collapse; }
+      table.ttd-table td { vertical-align: top; }
+      .table-w tr { page-break-inside: avoid; break-inside: avoid; }
       @media print {
         body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        @page { size: A4 portrait; margin: 1.5cm 1.8cm; }
+        @page { size: A4 portrait; margin: 1.2cm 1.5cm; }
         .page-break { page-break-before: always; break-before: page; }
       }
     </style>
@@ -527,23 +538,28 @@ export function buildLpjPrintHtml(params: {
         <div style="font-size: 10px; font-style: italic; padding: 5px; border: 1px solid black; border-top: none; margin-bottom: 20px; font-family: serif;">
           Terbilang: ${terbilangStr}
         </div>
-        <div style="font-size: 11px; display: flex; justify-content: space-between; text-align: center; margin-top: 25px;">
-          <div style="width: 40%;">
-            <p style="margin: 15px 0 50px 0;">Penyedia</p>
-            <p style="font-weight: bold; margin: 0;">${currentOwner}</p>
+        <div class="ttd-keep" style="margin-top: 22px;">
+          <table class="ttd-table" style="font-size: 11px; text-align: center;">
+            <tr>
+              <td style="width: 40%; padding: 0;">
+                <p style="margin: 15px 0 50px 0; text-align: center;">Penyedia</p>
+                <p style="font-weight: bold; margin: 0; text-align: center;">${currentOwner}</p>
+              </td>
+              <td style="width: 20%;"></td>
+              <td style="width: 40%; padding: 0;">
+                <p style="margin: 0 0 2px 0; text-align: center;">Bandung Barat, ${tglDokumen}</p>
+                <p style="margin: 0 0 50px 0; text-align: center;">Pelaksana PBJ</p>
+                <p style="font-weight: bold; margin:0; text-align: center;">${identitas.namaPbj}</p>
+                ${identitas.nipPbj ? `<p style="font-size: 10px; margin:0; text-align: center;">NIP. ${identitas.nipPbj}</p>` : ''}
+              </td>
+            </tr>
+          </table>
+          <div style="text-align: center; margin-top: 20px; font-size: 11px;">
+            <p style="margin: 0; text-align: center;">Mengetahui</p>
+            <p style="margin: 0 0 50px 0; text-align: center;">Kepala ${identitas.namaSekolah}</p>
+            <p style="font-weight: bold; margin:0; text-align: center;">${identitas.namaKepsek}</p>
+            ${identitas.nipKepsek ? `<p style="font-size: 10px; margin:0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
           </div>
-          <div style="width: 40%;">
-            <p style="margin: 0 0 2px 0;">Bandung Barat, ${tglDokumen}</p>
-            <p style="margin: 0 0 50px 0;">Pelaksana PBJ</p>
-            <p style="font-weight: bold; margin:0;">${identitas.namaPbj}</p>
-            ${identitas.nipPbj ? `<p style="font-size: 10px; margin:0;">NIP. ${identitas.nipPbj}</p>` : ''}
-          </div>
-        </div>
-        <div style="text-align: center; margin-top: 25px; font-size: 11px;">
-          <p style="margin: 0;">Mengetahui</p>
-          <p style="margin: 0 0 50px 0;">Kepala ${identitas.namaSekolah}</p>
-          <p style="font-weight: bold; margin:0;">${identitas.namaKepsek}</p>
-          ${identitas.nipKepsek ? `<p style="font-size: 10px; margin:0;">NIP. ${identitas.nipKepsek}</p>` : ''}
         </div>
       </div>
     </div>
@@ -594,21 +610,26 @@ export function buildLpjPrintHtml(params: {
         <div style="font-size: 10px; font-style: italic; padding: 5px; border: 1px solid black; border-top: none; margin-bottom: 14px; font-family: serif;">
           Terbilang: ${terbilangStr}
         </div>
-        <p style="font-size: 11px; line-height: 1.5; margin-bottom: 22px; text-align: justify;">
-          Berita Acara Serah Terima ini berfungsi sebagai bukti serah terima hasil pekerjaan kepada PIHAK KEDUA, untuk selanjutnya dicatat pada buku penerimaan barang sekolah.
-        </p>
-        <div style="display: flex; justify-content: space-between; text-align: center; font-size: 11px;">
-          <div style="width: 45%;">
-            <p style="margin: 0;">Yang Menerima</p>
-            <p style="font-weight: bold; margin: 0 0 55px 0;">PIHAK KEDUA</p>
-            <p style="font-weight: bold; margin: 0; text-decoration: underline;">${identitas.namaPbj}</p>
-            ${identitas.nipPbj ? `<p style="font-size: 10px; margin: 0;">NIP. ${identitas.nipPbj}</p>` : ''}
-          </div>
-          <div style="width: 45%;">
-            <p style="margin: 0;">Yang Menyerahkan</p>
-            <p style="font-weight: bold; margin: 0 0 55px 0;">PIHAK PERTAMA</p>
-            <p style="font-weight: bold; margin: 0;">${currentOwner}</p>
-          </div>
+        <div class="closing-keep">
+          <p style="font-size: 11px; line-height: 1.5; margin-bottom: 18px; text-align: justify;">
+            Berita Acara Serah Terima ini berfungsi sebagai bukti serah terima hasil pekerjaan kepada PIHAK KEDUA, untuk selanjutnya dicatat pada buku penerimaan barang sekolah.
+          </p>
+          <table class="ttd-table" style="text-align: center; font-size: 11px;">
+            <tr>
+              <td style="width: 45%; padding: 0;">
+                <p style="margin: 0; text-align: center;">Yang Menerima</p>
+                <p style="font-weight: bold; margin: 0 0 52px 0; text-align: center;">PIHAK KEDUA</p>
+                <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${identitas.namaPbj}</p>
+                ${identitas.nipPbj ? `<p style="font-size: 10px; margin: 0; text-align: center;">NIP. ${identitas.nipPbj}</p>` : ''}
+              </td>
+              <td style="width: 10%;"></td>
+              <td style="width: 45%; padding: 0;">
+                <p style="margin: 0; text-align: center;">Yang Menyerahkan</p>
+                <p style="font-weight: bold; margin: 0 0 52px 0; text-align: center;">PIHAK PERTAMA</p>
+                <p style="font-weight: bold; margin: 0; text-align: center;">${currentOwner}</p>
+              </td>
+            </tr>
+          </table>
         </div>
       </div>
     </div>
@@ -633,19 +654,21 @@ export function buildLpjPrintHtml(params: {
           <tr><td>Jabatan</td><td>:</td><td>Pelaksana PBJ</td></tr>
           <tr><td>Nama Satuan Pendidikan</td><td>:</td><td>${identitas.namaSekolah}</td></tr>
         </table>
-        <p style="font-size: 11px; line-height: 1.5; text-align: justify; margin-bottom: 16px;">
-          Telah melakukan pemeriksaan terhadap hasil pekerjaan sesuai dengan pesanan yang dimaksud pada Rincian Pekerjaan.
-        </p>
-        <table style="width: 100%; font-size: 11px; text-align: center; margin-bottom: 20px;">
-          <tr>
-            <td style="width: 50%; padding-bottom: 50px; font-weight: bold;">PIHAK PERTAMA</td>
-            <td style="width: 50%; padding-bottom: 50px; font-weight: bold;">PIHAK KEDUA</td>
-          </tr>
-          <tr>
-            <td style="font-weight: bold; text-decoration: underline;">${currentOwner}</td>
-            <td style="font-weight: bold; text-decoration: underline;">${identitas.namaPbj}</td>
-          </tr>
-        </table>
+        <div class="closing-keep">
+          <p style="font-size: 11px; line-height: 1.5; text-align: justify; margin-bottom: 16px;">
+            Telah melakukan pemeriksaan terhadap hasil pekerjaan sesuai dengan pesanan yang dimaksud pada Rincian Pekerjaan.
+          </p>
+          <table class="ttd-table" style="font-size: 11px; text-align: center; margin-bottom: 20px;">
+            <tr>
+              <td style="width: 50%; padding-bottom: 50px; font-weight: bold;">PIHAK PERTAMA</td>
+              <td style="width: 50%; padding-bottom: 50px; font-weight: bold;">PIHAK KEDUA</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; text-decoration: underline;">${currentOwner}</td>
+              <td style="font-weight: bold; text-decoration: underline;">${identitas.namaPbj}</td>
+            </tr>
+          </table>
+        </div>
         <p style="font-size: 11px; font-weight: bold; margin-bottom: 5px;">Rincian Pekerjaan:</p>
         <table style="width: 100%; font-size: 11px; border-collapse: collapse; border: 1px solid #000;">
           <thead>
@@ -706,14 +729,14 @@ export function buildKwitansiPrintHtml(params: {
       @page { size: A4 portrait; margin: 15mm 10mm; }
       * { box-sizing: border-box; }
       body { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; padding: 10px; color: #000; background: #fff; }
-      .kwitansi-box { border: 2px solid #000; padding: 16px 20px; width: 100%; max-width: 750px; margin: 0 auto; background: #fff; }
+      .kwitansi-box { border: 2px solid #000; padding: 16px 20px; width: 100%; max-width: 750px; margin: 0 auto; background: #fff; page-break-inside: avoid !important; break-inside: avoid !important; }
       .row-data { display: flex; margin-bottom: 8px; align-items: flex-start; }
       .label { width: 150px; font-weight: bold; }
       .titik-dua { width: 20px; text-align: center; }
       .value { flex: 1; border-bottom: 1px dotted #000; padding-bottom: 1px; }
       .nominal-box { background: #f3f4f6; border: 1px solid #000; padding: 6px 12px; font-weight: bold; font-size: 10px; margin: 12px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .ttd-container { display: flex; justify-content: space-between; margin-top: 20px; text-align: center; font-size: 11px; }
-      .ttd-col { width: 32%; }
+      .ttd-container { display: flex; justify-content: space-between; margin-top: 20px; text-align: center; font-size: 11px; page-break-inside: avoid !important; break-inside: avoid !important; }
+      .ttd-col { width: 32%; page-break-inside: avoid !important; break-inside: avoid !important; }
     </style>
   </head>
   <body>
@@ -801,18 +824,22 @@ export function buildSppdPrintHtml(params: {
     <meta charset="UTF-8">
     <title>Cetak SPPD - ${pegawai}</title>
     <style>
-      @page { size: A4 portrait; margin: 15mm 15mm 12mm 20mm; }
-      body { font-family: Arial, sans-serif; font-size: 11pt; color: #000; line-height: 1.25; margin: 0; }
+      @page { size: A4 portrait; margin: 12mm 15mm 12mm 18mm; }
+      body { font-family: Arial, sans-serif; font-size: 10.5pt; color: #000; line-height: 1.25; margin: 0; }
       .page-sppd { page-break-after: always; }
       .page-sppd:last-child { page-break-after: avoid; }
       .tengah { text-align: center; }
       .bold { font-weight: bold; }
       .underline { text-decoration: underline; }
       .kop-surat-wrapper { border-bottom: 3px solid #000; margin-bottom: 8px; padding-bottom: 4px; }
-      table.tabel-sppd { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 10.5pt; }
+      table.tabel-sppd { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 10pt; }
+      table.tabel-sppd tr { page-break-inside: avoid !important; break-inside: avoid !important; }
       table.tabel-sppd th, table.tabel-sppd td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
-      .ttd-area { float: right; width: 250px; text-align: left; margin-top: 14px; font-size: 11pt; }
-      .ttd-kiri { float: left; width: 250px; text-align: left; margin-top: 14px; font-size: 11pt; }
+      .ttd-keep, .closing-keep, table.ttd-table, table.ttd-table tr, table.ttd-table td { page-break-inside: avoid !important; break-inside: avoid !important; }
+      table.ttd-table { width: 100%; border-collapse: collapse; }
+      table.ttd-table td { vertical-align: top; }
+      .ttd-area { float: right; width: 250px; text-align: left; margin-top: 14px; font-size: 10.5pt; page-break-inside: avoid !important; break-inside: avoid !important; }
+      .ttd-kiri { float: left; width: 250px; text-align: left; margin-top: 14px; font-size: 10.5pt; page-break-inside: avoid !important; break-inside: avoid !important; }
       .ttd-clear { clear: both; }
     </style>
   </head>
@@ -835,17 +862,23 @@ export function buildSppdPrintHtml(params: {
         <tr><td style="width: 28%;">Berangkat Tanggal</td><td style="width: 3%;">:</td><td>${formatTgl(tglBerangkat)}</td></tr>
         <tr><td>Pulang Tanggal</td><td>:</td><td>${formatTgl(tglKembali)}</td></tr>
       </table>
-      <p>Demikian surat tugas ini diberikan untuk dikerjakan dengan penuh tanggung jawab dan menyampaikan laporan tertulis setelah kegiatan selesai.</p>
-      <div class="ttd-area">
-        <div style="margin-bottom: 55px;">
-          Dikeluarkan di : Bandung Barat<br>
-          Pada Tanggal &nbsp;&nbsp;: ${formatTgl(tglBerangkat)}<br>
-          Kepala ${identitas.namaSekolah}
-        </div>
-        <div class="bold underline">${identitas.namaKepsek}</div>
-        <div>NIP. ${identitas.nipKepsek || '-'}</div>
+      <div class="closing-keep">
+        <p>Demikian surat tugas ini diberikan untuk dikerjakan dengan penuh tanggung jawab dan menyampaikan laporan tertulis setelah kegiatan selesai.</p>
+        <table class="ttd-table" style="margin-top: 14px; font-size: 10.5pt;">
+          <tr>
+            <td style="width: 55%;"></td>
+            <td style="width: 45%; text-align: left;">
+              <div style="margin-bottom: 50px;">
+                Dikeluarkan di : Bandung Barat<br>
+                Pada Tanggal &nbsp;&nbsp;: ${formatTgl(tglBerangkat)}<br>
+                Kepala ${identitas.namaSekolah}
+              </div>
+              <div class="bold underline">${identitas.namaKepsek}</div>
+              <div>NIP. ${identitas.nipKepsek || '-'}</div>
+            </td>
+          </tr>
+        </table>
       </div>
-      <div class="ttd-clear"></div>
     </div>
 
     <div class="page-sppd">
@@ -866,26 +899,30 @@ export function buildSppdPrintHtml(params: {
         <tr><td style="text-align:center;">9</td><td>Pembebanan Anggaran<br>a. Instansi<br>b. Mata Anggaran</td><td><br>${identitas.namaSekolah}<br>BOSP</td></tr>
         <tr><td style="text-align:center;">10</td><td>Keterangan lain-lain</td><td>-</td></tr>
       </table>
-      <div class="ttd-kiri">
-        <div style="margin-bottom: 50px;"><br><br>Pegawai yang diberi perintah</div>
-        <div class="bold underline">${pegawai}</div>
-        <div>NIP. ${nipPegawai}</div>
-      </div>
-      <div class="ttd-area">
-        <div style="margin-bottom: 50px;">
-          Dikeluarkan di : Bandung Barat<br>
-          Pada Tanggal &nbsp;&nbsp;: ${formatTgl(tglBerangkat)}<br>
-          Kepala ${identitas.namaSekolah}
-        </div>
-        <div class="bold underline">${identitas.namaKepsek}</div>
-        <div>NIP. ${identitas.nipKepsek || '-'}</div>
-      </div>
-      <div class="ttd-clear"></div>
+      <table class="ttd-table" style="margin-top: 14px; font-size: 10.5pt;">
+        <tr>
+          <td style="width: 48%; text-align: left;">
+            <div style="margin-bottom: 48px;"><br><br>Pegawai yang diberi perintah</div>
+            <div class="bold underline">${pegawai}</div>
+            <div>NIP. ${nipPegawai}</div>
+          </td>
+          <td style="width: 4%;"></td>
+          <td style="width: 48%; text-align: left;">
+            <div style="margin-bottom: 48px;">
+              Dikeluarkan di : Bandung Barat<br>
+              Pada Tanggal &nbsp;&nbsp;: ${formatTgl(tglBerangkat)}<br>
+              Kepala ${identitas.namaSekolah}
+            </div>
+            <div class="bold underline">${identitas.namaKepsek}</div>
+            <div>NIP. ${identitas.nipKepsek || '-'}</div>
+          </td>
+        </tr>
+      </table>
     </div>
 
     <div class="page-sppd">
       <table style="width:100%; border-collapse:collapse; border:2px solid #000; font-size:10.5pt;">
-        <tr>
+        <tr style="page-break-inside: avoid; break-inside: avoid;">
           <td style="border:1px solid #000; width:50%; padding:6px;"></td>
           <td style="border:1px solid #000; width:50%; padding:6px; vertical-align:top;">
             <table style="width:100%; border:none;">
@@ -899,7 +936,7 @@ export function buildSppdPrintHtml(params: {
             <div class="tengah">NIP. ${identitas.nipKepsek || '-'}</div>
           </td>
         </tr>
-        <tr>
+        <tr style="page-break-inside: avoid; break-inside: avoid;">
           <td style="border:1px solid #000; padding:6px; vertical-align:top;">
             <div>I. Tiba di : ${tempat}</div>
             <div>Pada tanggal : ${formatTgl(tglBerangkat)}</div>
@@ -911,7 +948,7 @@ export function buildSppdPrintHtml(params: {
             <div style="margin-top:60px; text-align:center;">...........................................<br>NIP. ......................................</div>
           </td>
         </tr>
-        <tr>
+        <tr style="page-break-inside: avoid; break-inside: avoid;">
           <td style="border:1px solid #000; padding:6px; vertical-align:top;">
             <div>III. Tiba kembali di : ${identitas.namaSekolah}</div>
             <div>Pada tanggal : ${formatTgl(tglKembali)}</div>
@@ -979,11 +1016,11 @@ export function buildRapatBodyHtml(params: {
 
   const kopHtml =
     customKopHtml && customKopHtml.trim().length > 10
-      ? `<div style="text-align:center; width:100%; margin-bottom:15px; border-bottom: 2px solid #000; padding-bottom: 8px;">${customKopHtml}</div>`
-      : `<div style="text-align:center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 20px;">
-          <h3 style="margin:0; font-size:13pt; font-weight:normal;">PEMERINTAH KABUPATEN BANDUNG BARAT</h3>
-          <h2 style="margin:0; font-size:15pt; font-weight:bold;">DINAS PENDIDIKAN</h2>
-          <h2 style="margin:0; font-size:14pt; font-weight:bold;">${identitas.namaSekolah.toUpperCase()}</h2>
+      ? `<div class="rapat-kop" style="text-align:center; width:100%; margin-bottom:12px; border-bottom: 2px solid #000; padding-bottom: 6px; max-height: 130px; overflow: hidden;">${customKopHtml}</div>`
+      : `<div style="text-align:center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 14px;">
+          <h3 style="margin:0; font-size:12pt; font-weight:normal;">PEMERINTAH KABUPATEN BANDUNG BARAT</h3>
+          <h2 style="margin:0; font-size:14pt; font-weight:bold;">DINAS PENDIDIKAN</h2>
+          <h2 style="margin:0; font-size:13pt; font-weight:bold;">${identitas.namaSekolah.toUpperCase()}</h2>
         </div>`;
 
   const escapeRapatText = (raw: string) =>
@@ -1024,22 +1061,22 @@ export function buildRapatBodyHtml(params: {
   for (let i = 0; i < totalBaris; i++) {
     const ptk = ptkList[i];
     barisPtkHtml += `
-      <tr>
-        <td style="text-align:center; padding:6px;">${i + 1}</td>
-        <td style="padding:6px;">${ptk?.nama || ''}</td>
-        <td style="padding:6px;">${ptk?.jabatan || ''}</td>
-        <td style="text-align:center; padding:6px;">${ptk ? 'Ya / Tidak' : ''}</td>
-        <td style="padding:6px; text-align:left; font-size: 9pt;">${i + 1}.</td>
+      <tr style="page-break-inside: avoid; break-inside: avoid;">
+        <td style="text-align:center; padding:4px 6px;">${i + 1}</td>
+        <td style="padding:4px 6px;">${ptk?.nama || ''}</td>
+        <td style="padding:4px 6px;">${ptk?.jabatan || ''}</td>
+        <td style="text-align:center; padding:4px 6px;">${ptk ? 'Ya / Tidak' : ''}</td>
+        <td style="padding:4px 6px; text-align:left; font-size: 9pt;">${i + 1}.</td>
       </tr>`;
   }
 
   const gridFotoHtml =
     fotoBase64Array.length > 0
-      ? `<div style="display: flex; flex-wrap: wrap; gap: 15px; justify-content: center;">${fotoBase64Array
+      ? `<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;">${fotoBase64Array
           .map(
-            (src, idx) => `<div style="width: 45%; border: 1px solid #aaa; padding: 5px; text-align: center; border-radius: 4px;">
-              <img src="${src}" style="width: 100%; height: 220px; object-fit: cover;" alt="Dokumentasi ${idx + 1}">
-              <p style="margin: 5px 0 0; font-size: 10pt;">Dokumentasi Kegiatan ${idx + 1}</p>
+            (src, idx) => `<div class="foto-card" style="width: 45%; border: 1px solid #aaa; padding: 5px; text-align: center; border-radius: 4px; page-break-inside: avoid; break-inside: avoid;">
+              <img src="${src}" style="width: 100%; height: 200px; object-fit: cover;" alt="Dokumentasi ${idx + 1}">
+              <p style="margin: 4px 0 0; font-size: 10pt; text-align: center;">Dokumentasi Kegiatan ${idx + 1}</p>
             </div>`
           )
           .join('')}</div>`
@@ -1065,40 +1102,57 @@ export function buildRapatBodyHtml(params: {
       <tr><td>Tempat</td><td>:</td><td>${safeTempat}</td></tr>
       <tr><td>Acara / Kegiatan</td><td>:</td><td><strong>${safeAgenda}</strong></td></tr>
     </table>
-    <p>Demikianlah undangan ini kami sampaikan. Mohon kesediaan Bapak/Ibu untuk hadir tepat waktu.</p>
-    <div style="width: 100%; margin-top: 25px;">
-      <div style="width: 38%; float: right; text-align: center;">
-        <p style="margin: 0;">Mengetahui,</p>
-        <p style="margin: 0 0 50px 0;">Kepala ${identitas.namaSekolah}</p>
-        <p style="font-weight: bold; margin:0; text-decoration: underline;">${identitas.namaKepsek}</p>
-        ${identitas.nipKepsek ? `<p style="font-size: 11pt; margin:0;">NIP. ${identitas.nipKepsek}</p>` : ''}
-      </div>
-      <div style="clear: both;"></div>
+    <div class="closing-keep" style="margin-top: 12px;">
+      <p>Demikianlah undangan ini kami sampaikan. Mohon kesediaan Bapak/Ibu untuk hadir tepat waktu.</p>
+      <table class="ttd-table" style="margin-top: 18px;">
+        <tr>
+          <td style="width: 58%;"></td>
+          <td style="width: 42%; text-align: center;">
+            <p style="margin: 0; text-align: center;">Mengetahui,</p>
+            <p style="margin: 0 0 48px 0; text-align: center;">Kepala ${identitas.namaSekolah}</p>
+            <p style="font-weight: bold; margin:0; text-decoration: underline; text-align: center;">${identitas.namaKepsek}</p>
+            ${identitas.nipKepsek ? `<p style="font-size: 10.5pt; margin:0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
+          </td>
+        </tr>
+      </table>
     </div>
 
     <div class="page-break"></div>
 
     ${kopHtml}
-    <div style="text-align:center; font-weight:bold; font-size:12pt; text-decoration:underline; margin-bottom:5px;">BERITA ACARA RAPAT</div>
-    <div style="text-align:center; font-size:11pt; margin-bottom:15px;">Nomor: ${safeNoSurat}</div>
+    <div style="text-align:center; font-weight:bold; font-size:12pt; text-decoration:underline; margin-bottom:4px;">BERITA ACARA RAPAT</div>
+    <div style="text-align:center; font-size:10.5pt; margin-bottom:12px;">Nomor: ${safeNoSurat}</div>
     <p>Pada hari ini <strong>${strHariTglRapat}</strong>, bertempat di <strong>${safeTempat}</strong>, telah dilaksanakan Rapat Sekolah.</p>
     <p>Rapat tersebut dipimpin oleh <strong>${identitas.namaKepsek}</strong> selaku Kepala Sekolah, dan dihadiri oleh para guru serta tenaga kependidikan sebagaimana tercantum dalam daftar hadir terlampir.</p>
-    <p><strong>Agenda Rapat:</strong></p>
+    <p style="margin-bottom: 4px;"><strong>Agenda Rapat:</strong></p>
     ${agendaHtmlList}
-    <p><strong>Hasil Rapat:</strong></p>
+    <p style="margin-bottom: 4px;"><strong>Hasil Rapat:</strong></p>
     <p>${hasilRapatText}</p>
-    <p style="margin-top: 15px;">Demikian Berita Acara Rapat ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana seharusnya.</p>
-    <div style="width: 100%; margin-top: 30px;">
-      <div style="width: 40%; float: left; text-align: center;"><br><p style="margin: 0;">Notulis / Sekretaris,</p><br><br><br><p style="font-weight: bold; margin:0; text-decoration: underline;">( ........................................ )</p></div>
-      <div style="width: 40%; float: right; text-align: center;"><p style="margin: 0;">Mengetahui,<br>Kepala ${identitas.namaSekolah}</p><br><br><br><p style="font-weight: bold; margin:0; text-decoration: underline;">${identitas.namaKepsek}</p>${identitas.nipKepsek ? `<p style="font-size: 11pt; margin:0;">NIP. ${identitas.nipKepsek}</p>` : ''}</div>
-      <div style="clear: both;"></div>
+    <div class="closing-keep" style="margin-top: 12px;">
+      <p>Demikian Berita Acara Rapat ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana seharusnya.</p>
+      <table class="ttd-table" style="margin-top: 20px;">
+        <tr>
+          <td style="width: 44%; text-align: center;">
+            <p style="margin: 0; text-align: center;">&nbsp;</p>
+            <p style="margin: 0 0 48px 0; text-align: center;">Notulis / Sekretaris,</p>
+            <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">( ........................................ )</p>
+          </td>
+          <td style="width: 12%;"></td>
+          <td style="width: 44%; text-align: center;">
+            <p style="margin: 0; text-align: center;">Mengetahui,</p>
+            <p style="margin: 0 0 48px 0; text-align: center;">Kepala ${identitas.namaSekolah}</p>
+            <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${identitas.namaKepsek}</p>
+            ${identitas.nipKepsek ? `<p style="font-size: 10.5pt; margin: 0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
+          </td>
+        </tr>
+      </table>
     </div>
 
     <div class="page-break"></div>
 
     ${kopHtml}
-    <div style="text-align:center; font-weight:bold; font-size:12pt; margin-bottom:15px;">DAFTAR HADIR</div>
-    <table style="width:100%; margin-bottom:15px;">
+    <div style="text-align:center; font-weight:bold; font-size:12pt; margin-bottom:12px;">DAFTAR HADIR</div>
+    <table style="width:100%; margin-bottom:10px;">
       <tr><td style="width:130px;">Acara / Kegiatan</td><td style="width:15px;">:</td><td><strong>${safeAgenda}</strong></td></tr>
       <tr><td>Tempat</td><td>:</td><td>${safeTempat}</td></tr>
       <tr><td>Tanggal</td><td>:</td><td>${strTglRapat}</td></tr>
@@ -1115,30 +1169,38 @@ export function buildRapatBodyHtml(params: {
       </thead>
       <tbody>${barisPtkHtml}</tbody>
     </table>
-    <div style="width: 100%; margin-top: 30px;">
-      <div style="width: 38%; float: right; text-align: center;">
-        <p style="margin: 0;">Mengetahui,</p>
-        <p style="margin: 0 0 50px 0;">Kepala ${identitas.namaSekolah}</p>
-        <p style="font-weight: bold; margin:0; text-decoration: underline;">${identitas.namaKepsek}</p>
-        ${identitas.nipKepsek ? `<p style="font-size: 11pt; margin:0;">NIP. ${identitas.nipKepsek}</p>` : ''}
-      </div>
-      <div style="clear: both;"></div>
+    <div class="ttd-keep" style="margin-top: 20px;">
+      <table class="ttd-table">
+        <tr>
+          <td style="width: 58%;"></td>
+          <td style="width: 42%; text-align: center;">
+            <p style="margin: 0; text-align: center;">Mengetahui,</p>
+            <p style="margin: 0 0 46px 0; text-align: center;">Kepala ${identitas.namaSekolah}</p>
+            <p style="font-weight: bold; margin:0; text-decoration: underline; text-align: center;">${identitas.namaKepsek}</p>
+            ${identitas.nipKepsek ? `<p style="font-size: 10.5pt; margin:0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
+          </td>
+        </tr>
+      </table>
     </div>
 
     <div class="page-break"></div>
 
     ${kopHtml}
-    <div style="text-align:center; font-weight:bold; font-size:12pt; text-decoration:underline; margin-bottom:5px;">DOKUMENTASI KEGIATAN RAPAT</div>
-    <div style="text-align:center; font-size:11pt; margin-bottom:25px; color:#444;">Kegiatan: ${safeAgenda} (${strTglRapat})</div>
+    <div style="text-align:center; font-weight:bold; font-size:12pt; text-decoration:underline; margin-bottom:4px;">DOKUMENTASI KEGIATAN RAPAT</div>
+    <div style="text-align:center; font-size:10.5pt; margin-bottom:18px; color:#444;">Kegiatan: ${safeAgenda} (${strTglRapat})</div>
     ${gridFotoHtml}
-    <div style="width: 100%; margin-top: 40px;">
-      <div style="width: 38%; float: right; text-align: center;">
-        <p style="margin: 0;">Mengetahui,</p>
-        <p style="margin: 0 0 50px 0;">Kepala ${identitas.namaSekolah}</p>
-        <p style="font-weight: bold; margin:0; text-decoration: underline;">${identitas.namaKepsek}</p>
-        ${identitas.nipKepsek ? `<p style="font-size: 11pt; margin:0;">NIP. ${identitas.nipKepsek}</p>` : ''}
-      </div>
-      <div style="clear: both;"></div>
+    <div class="ttd-keep" style="margin-top: 28px;">
+      <table class="ttd-table">
+        <tr>
+          <td style="width: 58%;"></td>
+          <td style="width: 42%; text-align: center;">
+            <p style="margin: 0; text-align: center;">Mengetahui,</p>
+            <p style="margin: 0 0 46px 0; text-align: center;">Kepala ${identitas.namaSekolah}</p>
+            <p style="font-weight: bold; margin:0; text-decoration: underline; text-align: center;">${identitas.namaKepsek}</p>
+            ${identitas.nipKepsek ? `<p style="font-size: 10.5pt; margin:0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
+          </td>
+        </tr>
+      </table>
     </div>`;
 }
 
@@ -1153,13 +1215,18 @@ export function wrapRapatHtmlForPrint(bodyDokumen: string, agenda: string): stri
     <meta charset="UTF-8">
     <title>Dokumen Rapat - ${safeTitle}</title>
     <style>
-      @page { size: A4 portrait; margin: 2cm; }
-      body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; line-height: 1.5; }
+      @page { size: A4 portrait; margin: 1.2cm 1.6cm 1.4cm 1.6cm; }
+      body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; line-height: 1.38; margin: 0; }
       .page-break { page-break-before: always; break-before: page; }
-      .tabel-hadir { width: 100%; border-collapse: collapse; margin-top: 15px; }
-      .tabel-hadir th, .tabel-hadir td { border: 1px solid #000; font-size: 11pt; }
-      .tabel-hadir th { background-color: #f0f0f0; padding: 8px; text-align: center; }
-      p { text-align: justify; margin: 8px 0; }
+      .rapat-kop img { max-height: 120px !important; width: auto !important; max-width: 100% !important; object-fit: contain; }
+      .tabel-hadir { width: 100%; border-collapse: collapse; margin-top: 10px; }
+      .tabel-hadir tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+      .tabel-hadir th, .tabel-hadir td { border: 1px solid #000; font-size: 10.5pt; }
+      .tabel-hadir th { background-color: #f0f0f0; padding: 6px; text-align: center; }
+      .ttd-keep, .closing-keep, .foto-card, table.ttd-table, table.ttd-table tr, table.ttd-table td { page-break-inside: avoid !important; break-inside: avoid !important; }
+      table.ttd-table { width: 100%; border-collapse: collapse; }
+      table.ttd-table td { vertical-align: top; }
+      p { text-align: justify; margin: 6px 0; }
     </style>
   </head>
   <body>${bodyDokumen}</body>
@@ -1188,11 +1255,14 @@ export function buildRegisterKasPrintHtml(
   return `<!DOCTYPE html>
   <html><head><title>Register Penutupan Kas - ${namaBulanTeks}</title>
   <style>
-    @page { size: A4 portrait; margin: 2cm; }
+    @page { size: A4 portrait; margin: 1.2cm 1.6cm; }
     body { font-family: "Times New Roman", Times, serif; font-size: 10pt; color: #000; margin: 0; line-height: 1.25; }
-    .header { text-align: center; font-weight: bold; font-size: 12pt; margin-bottom: 15px; text-transform: uppercase; }
+    .header { text-align: center; font-weight: bold; font-size: 12pt; margin-bottom: 12px; text-transform: uppercase; }
     table.form-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
-    table.form-table th, table.form-table td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; }
+    table.form-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+    table.form-table th, table.form-table td { border: 1px solid #000; padding: 3px 6px; vertical-align: middle; }
+    table.ttd-table, table.ttd-table tr, table.ttd-table td { page-break-inside: avoid !important; break-inside: avoid !important; }
+    table.ttd-table { width: 100%; border-collapse: collapse; }
     .text-center { text-align: center; } .text-right { text-align: right; } .bold { font-weight: bold; } .mt-10 { margin-top: 10px; }
   </style></head><body>
     <div class="header">REGISTER PENUTUPAN KAS<br>BULAN : ${namaBulanTeks.toUpperCase()}</div>
@@ -1230,7 +1300,7 @@ export function buildRegisterKasPrintHtml(
       <tr><td width="30%">Perbedaan (A - B)</td><td width="2%" class="text-center">:</td><td width="68%">Rp ${res.selisih}</td></tr>
       <tr><td>Penjelasan perbedaan</td><td class="text-center">:</td><td>${teksPenjelasan}</td></tr>
     </table>
-    <table style="width: 100%; margin-top: 30px; page-break-inside: avoid;">
+    <table class="ttd-table" style="margin-top: 24px;">
       <tr>
         <td style="text-align: center; width: 50%; vertical-align: top;"><br>Yang diperiksa<br>Bendahara / Pemegang Kas<br><br><br><br><br><strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
         <td style="text-align: center; width: 50%; vertical-align: top;">Bandung Barat, ${lastDay} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah<br><br><br><br><strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
@@ -1259,6 +1329,8 @@ export function buildPemeriksaanKasPrintHtml(
     .header { text-align: center; font-weight: bold; font-size: 12pt; margin-bottom: 25px; text-transform: uppercase; }
     table.detail-table { width: 100%; border-collapse: collapse; margin: 5px 0; }
     table.detail-table td { padding: 2px 4px; vertical-align: top; }
+    table.detail-table tr, table.ttd-table, table.ttd-table tr, table.ttd-table td { page-break-inside: avoid !important; break-inside: avoid !important; }
+    table.ttd-table { width: 100%; border-collapse: collapse; }
     .text-right { text-align: right; } .bold { font-weight: bold; }
   </style></head><body>
     <div class="header">BERITA ACARA PEMERIKSAAN KAS<br>BULAN : ${namaBulanTeks.toUpperCase()}</div>
@@ -1283,7 +1355,7 @@ export function buildPemeriksaanKasPrintHtml(
       <tr><td colspan="2">Saldo uang menurut Buku Kas Umum</td><td>Rp</td><td class="text-right">${String(res.saldobuku || '0').replace(/^Rp\s*/i, '')}</td></tr>
       <tr><td colspan="2">Perbedaan antara saldo kas dan saldo buku</td><td>Rp</td><td class="text-right">${res.selisih && res.selisih !== '0' ? String(res.selisih).replace(/^Rp\s*/i, '') : '-'}</td></tr>
     </table>
-    <table style="width: 100%; margin-top: 40px; page-break-inside: avoid;">
+    <table class="ttd-table" style="margin-top: 32px;">
       <tr>
         <td style="text-align: left; width: 50%; vertical-align: top; padding-left: 30px;">Yang diperiksa<br>Bendahara/Pemegang Kas<br><br><br><br><br><strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
         <td style="text-align: left; width: 50%; vertical-align: top; padding-left: 30px;">Bandung Barat, ${tglAkhir} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah<br><br><br><br><br><strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
@@ -1321,6 +1393,7 @@ export function buildTaxRecapPrintHtml(
     h2 { text-align: center; margin-bottom: 4px; font-size: 14pt; }
     p.sub { text-align: center; margin-top: 0; margin-bottom: 20px; font-size: 11pt; }
     table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+    tr, table.ttd-table, table.ttd-table tr, table.ttd-table td { page-break-inside: avoid !important; break-inside: avoid !important; }
     th { border: 1px solid #000; padding: 7px; background: #f3f4f6; }
   </style></head><body>
     <h2>REKAPITULASI PAJAK DANA BOSP</h2>
@@ -1346,10 +1419,10 @@ export function buildTaxRecapPrintHtml(
         </tr>
       </tbody>
     </table>
-    <table style="width:100%; margin-top:36px;">
+    <table class="ttd-table" style="width:100%; margin-top:32px;">
       <tr>
-        <td style="width:50%; text-align:center;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong>${identitas.namaKepsek}</strong><br>${identitas.nipKepsek ? `NIP. ${identitas.nipKepsek}` : ''}</td>
-        <td style="width:50%; text-align:center;">Bendahara BOSP<br><br><br><br><br><strong>${identitas.namaBendahara}</strong><br>${identitas.nipBendahara ? `NIP. ${identitas.nipBendahara}` : ''}</td>
+        <td style="width:50%; text-align:center; vertical-align:top;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong>${identitas.namaKepsek}</strong><br>${identitas.nipKepsek ? `NIP. ${identitas.nipKepsek}` : ''}</td>
+        <td style="width:50%; text-align:center; vertical-align:top;">Bendahara BOSP<br><br><br><br><br><strong>${identitas.namaBendahara}</strong><br>${identitas.nipBendahara ? `NIP. ${identitas.nipBendahara}` : ''}</td>
       </tr>
     </table>
   </body></html>`;
