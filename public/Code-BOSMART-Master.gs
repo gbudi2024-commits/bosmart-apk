@@ -89,14 +89,14 @@ function doPost(e) {
 
     if (action === "verifySuperAdmin") {
       var uInput = String(body.username || "").trim().toLowerCase();
-      var pInput = String(body.password || "");
+      var pInput = String(body.password || "").trim();
       var saRows = sheets.shSuperAdmin.getDataRange().getDisplayValues();
       var valid = false;
       var matchedUsername = "";
       for (var i = 1; i < saRows.length; i++) {
         var uRaw = String(saRows[i][0] || "").trim();
         var uCell = uRaw.toLowerCase();
-        var pCell = String(saRows[i][1] || "");
+        var pCell = String(saRows[i][1] || "").trim();
         if (uCell && uCell === uInput && pCell === pInput) {
           valid = true;
           matchedUsername = uRaw;

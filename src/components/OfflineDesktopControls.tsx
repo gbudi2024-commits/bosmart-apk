@@ -6,13 +6,17 @@ import {
   FolderArchive,
   HardDriveDownload,
   Laptop,
+  Loader2,
+  Lock,
   MonitorDown,
+  ShieldCheck,
   Upload,
   WifiOff,
   X,
 } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 import { exportAllOfflineDataJson, importOfflineDataJson } from '../utils/offlineBackup';
+import { verifikasiLoginSuperAdmin } from '../services/superAdminApi';
 
 export const OfflineIndicator: React.FC = () => {
   const isOnline = useOnlineStatus();
@@ -29,11 +33,13 @@ export const OfflineIndicator: React.FC = () => {
 
 interface PWAInstallButtonProps {
   compact?: boolean;
+  locked?: boolean;
   onOpenDesktopModal?: () => void;
 }
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   compact = false,
+  locked = false,
   onOpenDesktopModal,
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -102,11 +108,16 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <button
         type="button"
         onClick={onOpenDesktopModal}
+        title={locked ? 'Terkunci — khusus Superuser' : 'Buka opsi Desktop & Offline'}
         className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold transition cursor-pointer whitespace-nowrap ${
           compact ? 'px-3 py-1.5 text-[11px]' : 'px-3.5 py-2 text-xs'
         }`}
       >
-        <Laptop className="w-3.5 h-3.5 shrink-0 text-indigo-600" />
+        {locked ? (
+          <Lock className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+        ) : (
+          <Laptop className="w-3.5 h-3.5 shrink-0 text-indigo-600" />
+        )}
         <span>Versi Desktop &amp; Offline</span>
       </button>
     );
@@ -118,18 +129,55 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 interface OfflineDesktopLauncherProps {
   currentApp: 'bosmart' | 'arb' | 'library' | 'suite';
   onSwitchApp?: (app: 'bosmart' | 'arb' | 'library') => void;
+  requireSuperAdmin?: boolean;
 }
 
 export const OfflineDesktopLauncher: React.FC<OfflineDesktopLauncherProps> = ({
   currentApp,
   onSwitchApp,
+  requireSuperAdmin = false,
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authUser, setAuthUser] = useState('');
+  const [authPass, setAuthPass] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [statusMsg, setStatusMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const { isInstallable, isInstalled, install } = usePWAInstall();
   const isFileProtocol =
     typeof window !== 'undefined' && window.location.protocol === 'file:';
+
+  const handleRequestOpen = () => {
+    if (requireSuperAdmin) {
+      setAuthError('');
+      setAuthPass('');
+      setAuthModalOpen(true);
+      return;
+    }
+    setModalOpen(true);
+  };
+
+  const handleVerifySuperAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthLoading(true);
+    try {
+      const ok = await verifikasiLoginSuperAdmin(authUser.trim(), authPass.trim());
+      if (ok) {
+        setAuthModalOpen(false);
+        setAuthPass('');
+        setModalOpen(true);
+      } else {
+        setAuthError('Username atau password Superuser tidak sesuai.');
+      }
+    } catch {
+      setAuthError('Gagal memverifikasi akses Superuser.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
   const handleExport = () => {
     const res = exportAllOfflineDataJson();
@@ -195,18 +243,122 @@ export const OfflineDesktopLauncher: React.FC<OfflineDesktopLauncherProps> = ({
   return (
     <>
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <PWAInstallButton compact onOpenDesktopModal={() => setModalOpen(true)} />
+        <PWAInstallButton
+          compact
+          locked={requireSuperAdmin}
+          onOpenDesktopModal={handleRequestOpen}
+        />
         {(isInstallable || isInstalled) && (
           <button
             type="button"
-            onClick={() => setModalOpen(true)}
+            onClick={handleRequestOpen}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold px-3 py-1.5 text-[11px] transition cursor-pointer whitespace-nowrap"
           >
-            <HardDriveDownload className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+            {requireSuperAdmin ? (
+              <Lock className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+            ) : (
+              <HardDriveDownload className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+            )}
             <span>Offline &amp; Backup</span>
           </button>
         )}
       </div>
+
+      {authModalOpen && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setAuthModalOpen(false);
+              setAuthPass('');
+              setAuthError('');
+            }
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-left">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-amber-600" />
+                  <span>Akses Terkunci (Superuser)</span>
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Masukkan akun Superuser untuk membuka menu unduhan Versi Desktop &amp; Offline.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthModalOpen(false);
+                  setAuthPass('');
+                  setAuthError('');
+                }}
+                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleVerifySuperAdmin} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  Username Superuser
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={authUser}
+                  onChange={(e) => setAuthUser(e.target.value)}
+                  placeholder="superadmin"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  Password Superuser
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={authPass}
+                  onChange={(e) => setAuthPass(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              {authError && (
+                <div className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 font-medium text-center">
+                  {authError}
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthModalOpen(false);
+                    setAuthPass('');
+                    setAuthError('');
+                  }}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {authLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Lock className="w-3.5 h-3.5" />
+                  )}
+                  <span>{authLoading ? 'Memeriksa...' : 'Buka Kunci'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {modalOpen && (
         <div

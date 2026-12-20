@@ -716,7 +716,26 @@ export async function verifikasiLoginSuperAdmin(
     }
   }
 
-  // 2. Hash lokal bila sudah tersimpan di browser ini
+  // 2. Cek tab "Super Admin" di Google Spreadsheet Portal Bosmart (sumber live)
+  //    sebelum fallback ke hash localStorage yang mungkin sudah usang.
+  const portalUrl = (cfg.portalSpreadsheetUrl || DEFAULT_PORTAL_SHEET_URL).trim();
+  if (portalUrl) {
+    const portalCreds = await pullSuperAdminCredsFromPortalCsv(portalUrl);
+    if (portalCreds && portalCreds.length > 0) {
+      const matched = portalCreds.find(
+        (c) => c.username.trim().toLowerCase() === cleanUser && c.password.trim() === password.trim()
+      );
+      if (matched) {
+        saveSuperAdminConfig({ ...cfg, adminUsername: matched.username.trim() });
+        const hashed = await hashPasswordWithSalt(password.trim(), BOSMART_SUPERADMIN_PASS_CONTEXT);
+        localStorage.setItem(SA_KEYS.PASSWORD, hashed);
+        return true;
+      }
+      return false;
+    }
+  }
+
+  // 3. Hash lokal bila offline / Portal CSV tidak terjangkau
   const storedPass = localStorage.getItem(SA_KEYS.PASSWORD);
   if (storedPass) {
     if (cleanUser !== expectedUser) return false;
@@ -729,22 +748,6 @@ export async function verifikasiLoginSuperAdmin(
       return true;
     }
     return false;
-  }
-
-  // 3. Cek tab "Super Admin" di Google Spreadsheet Portal Bosmart
-  const portalUrl = (cfg.portalSpreadsheetUrl || DEFAULT_PORTAL_SHEET_URL).trim();
-  if (portalUrl) {
-    const portalCreds = await pullSuperAdminCredsFromPortalCsv(portalUrl);
-    if (portalCreds && portalCreds.length > 0) {
-      const matched = portalCreds.find(
-        (c) => c.username.toLowerCase() === cleanUser && c.password === password
-      );
-      if (matched) {
-        saveSuperAdminConfig({ ...cfg, adminUsername: matched.username });
-        return true;
-      }
-      return false;
-    }
   }
 
   // 4. Fallback awal
@@ -1497,14 +1500,14 @@ function doPost(e) {
 
     if (action === "verifySuperAdmin") {
       var uInput = String(body.username || "").trim().toLowerCase();
-      var pInput = String(body.password || "");
+      var pInput = String(body.password || "").trim();
       var saRows = sheets.shSuperAdmin.getDataRange().getDisplayValues();
       var valid = false;
       var matchedUsername = "";
       for (var i = 1; i < saRows.length; i++) {
         var uRaw = String(saRows[i][0] || "").trim();
         var uCell = uRaw.toLowerCase();
-        var pCell = String(saRows[i][1] || "");
+        var pCell = String(saRows[i][1] || "").trim();
         if (uCell && uCell === uInput && pCell === pInput) {
           valid = true;
           matchedUsername = uRaw;

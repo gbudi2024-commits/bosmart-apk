@@ -283,7 +283,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
         </form>
 
         <div className="pt-4 border-t border-slate-100 space-y-3 text-center text-[11px] text-slate-500">
-          <OfflineDesktopLauncher currentApp="bosmart" />
+          <OfflineDesktopLauncher currentApp="bosmart" requireSuperAdmin />
           <div>
             {role === 'superadmin' ? (
               <span>
