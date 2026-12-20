@@ -1,0 +1,175 @@
+export interface BkuRecord {
+  id_sekolah?: string;
+  tanggal: string;
+  kode_kegiatan: string;
+  kode_rekening: string;
+  no_bukti: string;
+  uraian: string;
+  penerimaan: number;
+  pengeluaran: number;
+  saldo: number;
+  qty?: number;
+  kuantitas?: number;
+  jumlah?: number;
+  satuan?: string;
+  harga_satuan?: number;
+  tipe_dokumen?: string;
+}
+
+export interface IdentitasSekolah {
+  id_sekolah?: string;
+  npsn?: string;
+  namaSekolah: string;
+  namaKepsek: string;
+  nipKepsek: string;
+  skKepsek: string;
+  namaBendahara: string;
+  nipBendahara: string;
+  skBendahara: string;
+  namaPbj: string;
+  nipPbj: string;
+  terkunci?: boolean;
+}
+
+export interface ShopProfile {
+  nama_toko: string;
+  logo_toko: string;
+  logo_render_url?: string;
+  alamat_toko: string;
+  pemilik_toko: string;
+  telepon_toko: string;
+}
+
+export interface MenuMakan {
+  namaMenu: string;
+  harga: number;
+  keterangan: string;
+  diupdate_pada?: string;
+}
+
+export interface PtkRecord {
+  nama: string;
+  nip: string;
+  jabatan: string;
+}
+
+export interface RapbsRow {
+  bu: number | string;
+  bv: number | string;
+  bw: number | string;
+  bx: number | string;
+  by: number | string;
+  bz: number | string;
+  ca: number | string;
+  cb: number | string;
+  cc: number | string;
+  cd: number | string;
+  ce: number | string;
+  cf: number | string;
+}
+
+export interface SummaryBku {
+  penerimaan: number;
+  pengeluaran: number;
+  saldo: number;
+}
+
+export interface DenominationItem {
+  lembar: number;
+  subtotal: number;
+}
+
+export interface RegisterBulananData {
+  identitas: Partial<IdentitasSekolah>;
+  tanggalLalu: string;
+  jumlahpenerimaan: string;
+  jumlahpengeluaran: string;
+  saldobuku: string;
+  kasTunai: string;
+  bank: string;
+  suratBerharga?: string;
+  jumlahKas: string;
+  selisih: string;
+  rincianUang: {
+    k100k: DenominationItem;
+    k50k: DenominationItem;
+    k20k: DenominationItem;
+    k10k: DenominationItem;
+    k5k: DenominationItem;
+    k2k: DenominationItem;
+    k1k: DenominationItem;
+    subKertas: string;
+    l500: DenominationItem;
+    l200: DenominationItem;
+    l100: DenominationItem;
+    subLogam: string;
+  };
+  raw?: {
+    penerimaan: number;
+    pengeluaran: number;
+    saldoBuku: number;
+    kasTunai: number;
+    bank: number;
+  };
+}
+
+export interface GasConfig {
+  gasApiUrl: string;
+  schoolId: string;
+  useLocalFallback: boolean;
+  externalUrls: {
+    rekonsiliasi: string;
+    rekapPajak: string;
+    komponenPenggunaan: string;
+  };
+}
+
+export interface ToastMessage {
+  id: string;
+  message: string;
+  type: 'success' | 'error' | 'info';
+}
+
+export type AuthRole = 'school' | 'superadmin';
+
+export type SchoolRegistryStatus = 'active' | 'locked';
+
+export type SchoolConnectionState = 'untested' | 'connected' | 'error' | 'local';
+
+export interface ManagedSchool {
+  id: string;
+  npsn?: string;
+  namaSekolah: string;
+  tipe?: string;
+  wilayah?: string;
+  kecamatan?: string;
+  kabupaten?: string;
+  kepalaSekolah?: string;
+  bendahara?: string;
+  username?: string;
+  passwordHash?: string;
+  password?: string;
+  gasApiUrl: string;
+  spreadsheetUrl?: string;
+  externalUrls: {
+    rekonsiliasi: string;
+    rekapPajak: string;
+    komponenPenggunaan: string;
+  };
+  useLocalFallback: boolean;
+  status: SchoolRegistryStatus;
+  connectionState?: SchoolConnectionState;
+  lastError?: string;
+  lastSyncedAt?: string;
+  bkuCount?: number;
+  summary?: SummaryBku;
+}
+
+export interface SuperAdminConfig {
+  masterGasUrl: string;
+  portalSpreadsheetUrl?: string;
+  adminUsername: string;
+  namaPengelola: string;
+  wilayahKerja: string;
+  maxSchools: number;
+}

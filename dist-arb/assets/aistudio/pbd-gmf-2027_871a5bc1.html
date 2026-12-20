@@ -1,0 +1,3388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard ARB & RKAS 2027</title>
+    <!-- Tailwind CSS, Chart.js, SheetJS (XLSX), Font Awesome & Google Fonts Inter -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+
+        @keyframes pulseRowHighlight {
+            0% { background-color: rgba(16, 185, 129, 0.25); transform: scale(1.01); }
+            50% { background-color: rgba(16, 185, 129, 0.12); }
+            100% { background-color: transparent; transform: scale(1); }
+        }
+        .row-updated-flash {
+            animation: pulseRowHighlight 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes slideInToast {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .toast-enter {
+            animation: slideInToast 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes popModal {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-pop {
+            animation: popModal 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- SPLASH SCREEN / LOADING AWAL APLIKASI -->
+    <div id="appLoading" class="fixed inset-0 bg-white z-50 flex flex-col items-center justify-center space-y-3 transition-opacity duration-500">
+        <div class="bg-white p-2.5 rounded-2xl shadow-lg border border-slate-100 animate-bounce">
+            <img src="https://drive.google.com/thumbnail?id=1CECWGFH5t1mU8iu-m5uhWkJ8YG7nNfpO&sz=w500"
+                 onerror="this.onerror=null; this.src='https://placehold.co/120x120/059669/ffffff?text=ARB+27';"
+                 alt="Logo ARB 2027"
+                 class="w-16 h-16 object-contain rounded-xl">
+        </div>
+        <h2 class="font-bold text-base text-slate-900 tracking-wide">ARB & RKAS 2027</h2>
+        <div class="flex items-center space-x-2 text-xs text-emerald-600 font-semibold">
+            <i class="fa-solid fa-circle-notch fa-spin"></i>
+            <span>Menyiapkan Dashboard PBD...</span>
+        </div>
+    </div>
+
+    <!-- TOP HEADER DENGAN HAMBURGER MENU (Muncul di Layar HP/Tablet) -->
+    <header class="lg:hidden bg-white border-b border-slate-200 px-4 py-3 flex justify-between items-center sticky top-0 z-40 shadow-sm">
+        <div class="flex items-center space-x-3">
+            <button type="button" onclick="toggleSidebarMobile()" aria-label="Buka Menu" class="text-slate-700 hover:text-emerald-600 p-2.5 text-lg cursor-pointer bg-slate-100 hover:bg-emerald-50 rounded-xl transition-colors">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="flex items-center space-x-2">
+                <img src="https://drive.google.com/thumbnail?id=1CECWGFH5t1mU8iu-m5uhWkJ8YG7nNfpO&sz=w500"
+                     onerror="this.onerror=null; this.src='https://placehold.co/80x80/059669/ffffff?text=ARB';"
+                     alt="Logo"
+                     class="w-8 h-8 object-contain rounded-lg">
+                <span class="font-bold text-sm text-slate-900">ARB & RKAS 2027</span>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-3 py-1.5 rounded-full text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>v13.05.2026</span>
+        </div>
+    </header>
+
+    <!-- OVERLAY BACKGROUND UNTUK MOBILE SAAT SIDEBAR DIBUKA -->
+    <div id="sidebarOverlay" onclick="toggleSidebarMobile()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+    <!-- CONTAINER UTAMA -->
+    <div class="max-w-7xl mx-auto w-full p-4 md:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6 relative">
+        
+        <!-- SIDEBAR MENU DI KIRI -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-72 lg:w-auto lg:col-span-1 bg-white rounded-r-2xl lg:rounded-2xl p-5 shadow-2xl lg:shadow-sm border-r lg:border border-slate-200 space-y-4 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:sticky lg:top-6 h-full lg:h-fit overflow-y-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div class="flex items-center space-x-3">
+                    <img src="https://drive.google.com/thumbnail?id=1CECWGFH5t1mU8iu-m5uhWkJ8YG7nNfpO&sz=w500"
+                         onerror="this.onerror=null; this.src='https://placehold.co/100x100/059669/ffffff?text=ARB';"
+                         alt="Logo"
+                         class="w-11 h-11 object-contain rounded-xl shadow-sm border border-slate-100 p-0.5 bg-white">
+                    <div>
+                        <h1 class="text-sm font-extrabold text-slate-900 leading-tight">ARB & RKAS 2027</h1>
+                        <p id="sidebarNamaSekolah" class="text-[11px] font-medium text-slate-500">Menunggu Login...</p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleSidebarMobile()" aria-label="Tutup Menu" class="lg:hidden text-slate-400 hover:text-slate-600 cursor-pointer p-2">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- NAVIGASI SIDEBAR -->
+            <nav class="space-y-1">
+                <button type="button" onclick="openMenu('Dashboard Utama');" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-semibold text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-house text-sm w-5"></i><span>Dashboard Utama</span>
+                </button>
+                <button type="button" onclick="openInputDataModal();" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-file-arrow-down text-sm w-5"></i><span>Input Data Sekolah</span>
+                </button>
+                <button type="button" onclick="openUploadPegawaiModal();" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-indigo-600 font-medium text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-file-arrow-up text-sm w-5 text-indigo-600"></i><span>Unggah Data Pegawai</span>
+                </button>
+                <button type="button" onclick="openUploadRaporModal();" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-up text-sm w-5"></i><span>Upload Rapor</span>
+                </button>
+                <button type="button" onclick="openIdentifikasiModal();" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-magnifying-glass-plus text-sm w-5"></i><span>Identifikasi Rapor</span>
+                </button>
+                <button type="button" onclick="openPetaBenahiIRBModal();" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-diagram-project text-sm w-5"></i><span>Peta Benahi</span>
+                </button>
+                <button type="button" onclick="openRKASModal();" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-file-invoice-dollar text-sm w-5"></i><span>Penyusunan LKA</span>
+                </button>
+                <button type="button" onclick="handleResetRKJP()" id="btnResetRKJP" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-rose-50 text-rose-600 font-semibold text-xs transition-all cursor-pointer border border-rose-200 bg-rose-50/50">
+                    <i class="fa-solid fa-rotate-left text-sm w-5"></i>
+                    <span>Reset Data PBD</span>
+                </button>
+                <button type="button" onclick="openDownloadModal();" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-download text-sm w-5"></i><span>Download</span>
+                </button>
+                <button type="button" onclick="openMenu('RKAS');" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-chart-column text-sm w-5"></i><span>RKAS</span>
+                </button>
+                <button type="button" onclick="openMenu('RBK');" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-clipboard-check text-sm w-5"></i><span>RBK</span>
+                </button>
+
+                <!-- Menu Dropdown Analisis -->
+                <div class="space-y-1">
+                    <button type="button" onclick="toggleAnalisisDropdown()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-xs transition-all cursor-pointer">
+                        <span class="flex items-center space-x-3">
+                            <i class="fa-solid fa-magnifying-glass-chart text-sm w-5"></i>
+                            <span>Analisis</span>
+                        </span>
+                        <i id="iconChevronAnalisis" class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200"></i>
+                    </button>
+
+                    <!-- Submenu Dropdown -->
+                    <div id="submenuAnalisis" class="hidden pl-8 pr-2 space-y-1">
+                        <button type="button" onclick="openAnalisisHonorModal();" class="w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-[11px] transition-all cursor-pointer">
+                            <i class="fa-solid fa-user-tie text-xs w-4"></i><span>Analisis Honor</span>
+                        </button>
+                        <button type="button" onclick="openAnalisisGugusModal();" class="w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-[11px] transition-all cursor-pointer">
+                            <i class="fa-solid fa-people-group text-xs w-4"></i><span>Analisis Lomba Tk. Gugus</span>
+                        </button>
+                        <button type="button" onclick="openAnalisisWorkshopModal();" class="w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-[11px] transition-all cursor-pointer text-left">
+                            <i class="fa-solid fa-chalkboard-user text-xs w-4"></i><span>Analisis Workshop/KKG/Bimtek</span>
+                        </button>
+                        <button type="button" onclick="openMenu('Analisis Buku');" class="w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-[11px] transition-all cursor-pointer">
+                            <i class="fa-solid fa-book text-xs w-4"></i><span>Analisis Buku</span>
+                        </button>
+                        <button type="button" onclick="openMenu('Analisis Sarpras');" class="w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg hover:bg-slate-50 text-slate-600 hover:text-emerald-600 font-medium text-[11px] transition-all cursor-pointer">
+                            <i class="fa-solid fa-school text-xs w-4"></i><span>Analisis Sarpras</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- TOMBOL LOGOUT DI SIDEBAR -->
+            <div class="pt-4 mt-4 border-t border-slate-100">
+                <button type="button" onclick="handleLogout()" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-rose-50 text-rose-600 font-semibold text-xs transition-all cursor-pointer">
+                    <i class="fa-solid fa-right-from-bracket text-sm w-5"></i>
+                    <span>Keluar (Logout)</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- KONTEN UTAMA DI KANAN -->
+        <main class="lg:col-span-3 space-y-6">
+
+            <!-- BANNER MODE DEMO (Tampil hanya saat Mode Demo / Simulasi aktif) -->
+            <div id="previewModeBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-amber-200/80 text-amber-800 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-flask"></i>
+                    </span>
+                    <p class="font-medium leading-snug">
+                        <strong class="font-bold">Mode Demo (Simulasi) Aktif</strong> — Anda sedang menguji seluruh fitur menggunakan data simulasi lokal. Klik <strong>Keluar (Logout)</strong> untuk masuk dengan akun Google Sheets asli.
+                    </p>
+                </div>
+                <span class="self-start sm:self-center shrink-0 text-[10px] font-bold uppercase tracking-wider bg-amber-200/80 text-amber-900 px-2.5 py-1 rounded-full">
+                    Simulasi
+                </span>
+            </div>
+            
+            <!-- HERO BANNER -->
+            <div class="relative overflow-hidden bg-gradient-to-r from-emerald-700 to-emerald-600 rounded-2xl shadow-md text-white p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="space-y-2 z-10">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-block bg-amber-400 text-slate-900 font-bold text-[10px] uppercase px-3 py-1 rounded-full tracking-wider">
+                            Tahun Anggaran 2027
+                        </span>
+                        <span id="activeUserBadge" class="hidden inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm text-white font-semibold text-[10px] px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-user-check text-amber-300"></i>
+                            <span id="activeUserLabel">Operator</span>
+                        </span>
+                        <span id="connectionStatusBadge" class="inline-flex items-center gap-1.5 bg-emerald-950/40 border border-emerald-300/30 text-emerald-100 font-semibold text-[10px] px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-database text-amber-300"></i>
+                            <span>Terhubung ke Database</span>
+                        </span>
+                    </div>
+                    <h2 class="text-xl font-extrabold tracking-tight">
+                        ANALISIS RENCANA BELANJA (ARB) & RKAS
+                    </h2>
+                    <p class="text-emerald-100 text-xs font-light">
+                        Perencanaan Berbasis Data (PBD) untuk Optimalisasi Mutu Layanan Pendidikan.
+                    </p>
+                </div>
+                <button type="button" onclick="muatDataProporsi(true)" class="z-10 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 transition-all cursor-pointer shrink-0">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                    <span>Segarkan Data</span>
+                </button>
+            </div>
+
+            <!-- BAGIAN GRAFIK PROPORSI KEPATUHAN -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+                <div class="border-b border-slate-100 pb-3 flex justify-between items-center">
+                    <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-emerald-600"></i> GRAFIK PROPORSI KEPATUHAN
+                    </h3>
+                    <span class="text-xs text-slate-400 font-medium">Tahun Anggaran 2027</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <div class="bg-pink-50/50 p-4 rounded-xl border border-pink-200 flex flex-col items-center justify-center relative">
+                        <div class="w-64 h-64">
+                            <canvas id="proporsiChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-700">
+                                    <tr>
+                                        <th class="p-3 font-bold">Jenis Belanja</th>
+                                        <th class="p-3 font-bold text-center">Persentase</th>
+                                        <th class="p-3 font-bold text-right">Jumlah (Rp)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 font-medium">
+                                    <tr>
+                                        <td class="p-2.5 text-slate-700">Belanja Pemeliharaan</td>
+                                        <td id="persenPemeliharaan" class="p-2.5 text-center text-slate-600">0%</td>
+                                        <td id="valPemeliharaan" class="p-2.5 text-right font-bold">0</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2.5 text-slate-700">Belanja Buku</td>
+                                        <td id="persenBuku" class="p-2.5 text-center text-rose-600 font-bold">0%</td>
+                                        <td id="valBuku" class="p-2.5 text-right font-bold">0</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2.5 text-slate-700">Belanja Honor</td>
+                                        <td id="persenHonor" class="p-2.5 text-center text-rose-600 font-bold">0%</td>
+                                        <td id="valHonor" class="p-2.5 text-right font-bold">0</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2.5 text-slate-700">Anggaran Rapor Pendidikan</td>
+                                        <td id="persenRapor" class="p-2.5 text-center text-slate-600">0%</td>
+                                        <td id="valRapor" class="p-2.5 text-right font-bold">0</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2.5 text-slate-700">Belanja Lainnya</td>
+                                        <td id="persenLainnya" class="p-2.5 text-center text-slate-600">0%</td>
+                                        <td id="valLainnya" class="p-2.5 text-right font-bold">0</td>
+                                    </tr>
+                                    <tr class="bg-slate-50 font-bold">
+                                        <td colspan="2" class="p-2.5 text-right">Total:</td>
+                                        <td id="valTotal" class="p-2.5 text-right text-emerald-700">0</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- FOOTER COPYRIGHT -->
+    <footer class="w-full text-center py-4 text-[11px] text-slate-400 border-t border-slate-200 bg-white">
+        &copy; 2026 ARB & RKAS PBD By Give Me Five.
+    </footer>
+
+    <!-- MODAL UMUM -->
+    <div id="modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 modal-pop">
+            <div class="flex justify-between items-center">
+                <h3 id="modalTitle" class="text-sm font-bold text-slate-900">Judul Menu</h3>
+                <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="modalDesc" class="text-slate-600 text-xs leading-relaxed">Deskripsi modul...</p>
+            <div class="flex justify-end pt-2">
+                <button type="button" onclick="closeModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2 rounded-xl cursor-pointer">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL MESSAGE BOX (PENGGANTI ALERT & CONFIRM) -->
+    <div id="sysDialogModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 z-[60]">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 modal-pop border border-slate-200">
+            <div class="flex items-start space-x-3">
+                <div id="sysDialogIconWrap" class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <i id="sysDialogIcon" class="fa-solid fa-circle-info text-base"></i>
+                </div>
+                <div class="space-y-1 flex-1">
+                    <h3 id="sysDialogTitle" class="text-sm font-bold text-slate-900">Informasi</h3>
+                    <p id="sysDialogMessage" class="text-xs text-slate-600 whitespace-pre-line leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                <button type="button" id="sysDialogCancelBtn" class="hidden px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer transition-colors">
+                    Batal
+                </button>
+                <button type="button" id="sysDialogOkBtn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL UNGGAH FILE PEGAWAI -->
+    <div id="uploadPegawaiModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-upload text-indigo-600"></i> Unggah File Data Pegawai
+                </h3>
+                <button type="button" onclick="closeUploadPegawaiModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-500">Pilih file Excel (.xlsx, .xls) atau CSV yang berisi data pegawai (Nama | NUPTK | JK | Tempat Lahir | Tanggal Lahir | NIP) untuk diimpor otomatis.</p>
+            <div>
+                <input type="file" id="filePegawaiInput" accept=".xlsx, .xls, .csv, .txt" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+            </div>
+            <div class="flex justify-end space-x-2 pt-3 border-t">
+                <button type="button" onclick="closeUploadPegawaiModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Batal</button>
+                <button type="button" id="btnUpload" onclick="processUploadFile()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl cursor-pointer">Proses & Unggah</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL UNGGAH RAPOR PENDIDIKAN -->
+    <div id="uploadRaporModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up text-emerald-600"></i> Unggah File Rapor Pendidikan
+                </h3>
+                <button type="button" onclick="closeUploadRaporModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-500">Pilih file Excel Rapor Pendidikan (.xlsx / .xls).</p>
+            <div>
+                <input type="file" id="fileRaporInput" accept=".xlsx, .xls" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
+            </div>
+            <div class="flex justify-end space-x-2 pt-3 border-t">
+                <button type="button" onclick="closeUploadRaporModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Batal</button>
+                <button type="button" id="btnUploadRapor" onclick="processUploadRaporFile()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer">Proses & Simpan Rapor</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FORM INPUT DATA MASTER SEKOLAH -->
+    <div id="inputDataModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 id="modalMasterTitle" class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-school-flag text-emerald-600"></i> Input Data Sekolah
+                </h3>
+                <button type="button" onclick="closeInputDataModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div id="formLoadingIndicator" class="hidden flex items-center justify-center py-8 space-x-2 text-emerald-600 text-xs font-semibold">
+                <i class="fa-solid fa-circle-notch fa-spin text-lg"></i>
+                <span>Sedang menarik data...</span>
+            </div>
+
+            <p id="modalMasterDesc" class="text-xs text-slate-500">Masukkan data identitas sekolah.</p>
+            
+            <form id="masterSekolahForm" onsubmit="submitMasterSekolah(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">NPSN</label>
+                    <input type="text" id="mNpsn" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500" placeholder="Masukkan NPSN">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Sekolah</label>
+                    <input type="text" id="mSekolah" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500" placeholder="Contoh: SDN 2 Rajamandalawetan">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Kepala Sekolah</label>
+                        <input type="text" id="mKepala" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500" placeholder="Nama Kepala Sekolah">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">NIP Kepala Sekolah</label>
+                        <input type="text" id="mNipKepala" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500" placeholder="NIP Kepala Sekolah">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Bendahara</label>
+                        <input type="text" id="mBendahara" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500" placeholder="Nama Bendahara">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">NIP Bendahara</label>
+                        <input type="text" id="mNipBendahara" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500" placeholder="NIP Bendahara">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Komite Sekolah</label>
+                    <input type="text" id="mKomite" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500" placeholder="Nama Ketua Komite">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Pengawas Bina</label>
+                        <input type="text" id="mPengawas" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500" placeholder="Nama Pengawas Bina">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">NIP Pengawas Bina</label>
+                        <input type="text" id="mNipPengawas" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500" placeholder="NIP Pengawas Bina">
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200">
+                    <label for="mPenerimaanBosp" class="block text-[11px] font-bold text-emerald-700 mb-1">
+                        <i class="fa-solid fa-sack-dollar mr-1"></i> Penerimaan Dana BOSP Tahun 2027 (Rp)
+                    </label>
+                    <input type="number" id="mPenerimaanBosp" min="0" step="any" required
+                        class="w-full px-3 py-2 border border-emerald-300 bg-emerald-50/40 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 disabled:bg-slate-100 disabled:text-slate-500 disabled:border-slate-300"
+                        placeholder="Contoh: 140160000">
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3 border-t">
+                    <button type="button" onclick="closeInputDataModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Tutup</button>
+                    <button type="submit" id="btnSimpanMaster" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DOWNLOAD DOKUMEN -->
+    <div id="downloadModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-file-arrow-down text-emerald-600"></i> Download Dokumen
+                </h3>
+                <button type="button" onclick="closeDownloadModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <!-- Input Pemilihan Tanggal Analisis & Tanggal Titimangsa Verifikasi -->
+            <div class="bg-amber-50/70 border border-amber-200 p-3 rounded-xl space-y-2.5">
+                <div>
+                    <label for="dlTanggalAnalisis" class="block text-[11px] font-bold text-slate-700 mb-1">
+                        <i class="fa-regular fa-calendar text-amber-600 mr-1"></i> Tanggal Analisis (Bandung Barat)
+                    </label>
+                    <input type="date" id="dlTanggalAnalisis" onchange="updateDownloadDates()" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-emerald-600">
+                </div>
+
+                <div class="pt-2 border-t border-amber-200/70">
+                    <label for="dlTanggalTitimangsa" class="block text-[11px] font-bold text-slate-700 mb-1">
+                        <i class="fa-regular fa-calendar-check text-emerald-600 mr-1"></i> Tanggal Titimangsa Verifikasi
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="date" id="dlTanggalTitimangsa" onchange="updateDownloadDates()" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-emerald-600">
+                        <button type="button" onclick="updateDownloadDates()" id="btnTerapkanTanggal" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold rounded-lg shrink-0 cursor-pointer">
+                            Terapkan
+                        </button>
+                    </div>
+                </div>
+                <p class="text-[10px] text-slate-500">Otomatis mengisi tanggal pembuatan analisis & tanggal verifikasi Pengawas Bina.</p>
+            </div>
+            
+            <div id="downloadLoading" class="flex items-center justify-center py-6 space-x-2 text-emerald-600 text-xs font-semibold">
+                <i class="fa-solid fa-circle-notch fa-spin text-base"></i>
+                <span>Menyiapkan dokumen...</span>
+            </div>
+
+            <!-- Wadah Seluruh Daftar Dokumen (5 Dokumen Utama) -->
+            <div id="downloadListContainer" class="hidden space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
+                <!-- Item 1: Identifikasi Rapor Pendidikan (IRB) -->
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-amber-100 text-amber-700 w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-magnifying-glass-chart text-base"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800">Identifikasi Rapor (IRB)</h4>
+                            <p class="text-[10px] text-slate-500">Identifikasi, Refleksi & Benahi</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1.5 shrink-0">
+                        <a id="dlIrbXlsx" href="javascript:void(0)" title="Download Excel dinonaktifkan" class="px-2.5 py-1.5 bg-slate-300 text-slate-500 text-[11px] font-semibold rounded-lg flex items-center gap-1 pointer-events-none opacity-60 select-none">
+                            <i class="fa-solid fa-file-excel"></i> Excel
+                        </a>
+                        <a id="dlIrbPdf" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold rounded-lg flex items-center gap-1 transition-colors">
+                            <i class="fa-solid fa-file-pdf"></i> PDF
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Item 2: RKJP -->
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-emerald-100 text-emerald-700 w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-lines text-base"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800">Lembar RKJP</h4>
+                            <p class="text-[10px] text-slate-500">Rencana Kerja Jangka Pendek</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1.5 shrink-0">
+                        <a id="dlRkjpXlsx" href="javascript:void(0)" title="Download Excel dinonaktifkan" class="px-2.5 py-1.5 bg-slate-300 text-slate-500 text-[11px] font-semibold rounded-lg flex items-center gap-1 pointer-events-none opacity-60 select-none">
+                            <i class="fa-solid fa-file-excel"></i> Excel
+                        </a>
+                        <a id="dlRkjpPdf" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold rounded-lg flex items-center gap-1 transition-colors">
+                            <i class="fa-solid fa-file-pdf"></i> PDF
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Item 3: Lembar Kerja ARKAS -->
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-indigo-100 text-indigo-700 w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-invoice-dollar text-base"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800">Lembar Kerja ARKAS</h4>
+                            <p class="text-[10px] text-slate-500">Rincian Rancangan Belanja ARKAS</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1.5 shrink-0">
+                        <a id="dlArkasXlsx" href="javascript:void(0)" title="Download Excel dinonaktifkan" class="px-2.5 py-1.5 bg-slate-300 text-slate-500 text-[11px] font-semibold rounded-lg flex items-center gap-1 pointer-events-none opacity-60 select-none">
+                            <i class="fa-solid fa-file-excel"></i> Excel
+                        </a>
+                        <a id="dlArkasPdf" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold rounded-lg flex items-center gap-1 transition-colors">
+                            <i class="fa-solid fa-file-pdf"></i> PDF
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Item 4: Analisis Honor -->
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-teal-100 text-teal-700 w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-user-tie text-base"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800">Analisis Honor</h4>
+                            <p class="text-[10px] text-slate-500">Kebutuhan Jasa Honorarium</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1.5 shrink-0">
+                        <a id="dlHonorXlsx" href="javascript:void(0)" title="Download Excel dinonaktifkan" class="px-2.5 py-1.5 bg-slate-300 text-slate-500 text-[11px] font-semibold rounded-lg flex items-center gap-1 pointer-events-none opacity-60 select-none">
+                            <i class="fa-solid fa-file-excel"></i> Excel
+                        </a>
+                        <a id="dlHonorPdf" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold rounded-lg flex items-center gap-1 transition-colors">
+                            <i class="fa-solid fa-file-pdf"></i> PDF
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Item 5: Cetak Analisis Kegiatan Gugus -->
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-purple-100 text-purple-700 w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-people-group text-base"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800">Cetak Analisis Kegiatan Gugus</h4>
+                            <p class="text-[10px] text-slate-500">Lomba & Workshop/KKG/Bimtek Gugus</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1.5 shrink-0">
+                        <a id="dlKegiatanGugusXlsx" href="javascript:void(0)" title="Download Excel dinonaktifkan" class="px-2.5 py-1.5 bg-slate-300 text-slate-500 text-[11px] font-semibold rounded-lg flex items-center gap-1 pointer-events-none opacity-60 select-none">
+                            <i class="fa-solid fa-file-excel"></i> Excel
+                        </a>
+                        <a id="dlKegiatanGugusPdf" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold rounded-lg flex items-center gap-1 transition-colors">
+                            <i class="fa-solid fa-file-pdf"></i> PDF
+                        </a>
+                    </div>
+                </div>
+            </div>
+                
+            <div class="flex justify-end pt-3 border-t">
+                <button type="button" onclick="closeDownloadModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FORM IDENTIFIKASI RAPOR PENDIDIKAN (IRB) -->
+    <div id="identifikasiModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass-plus text-emerald-600"></i> Identifikasi, Refleksi & Benahi (IRB)
+                </h3>
+                <button type="button" onclick="closeIdentifikasiModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="irbLoading" class="hidden flex items-center justify-center py-6 space-x-2 text-emerald-600 text-xs font-semibold">
+                <i class="fa-solid fa-circle-notch fa-spin text-lg"></i>
+                <span>Menarik data dari Rapor Pendidikan...</span>
+            </div>
+
+            <form id="formIRB" onsubmit="submitIdentifikasiForm(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">1. Identifikasi (Indikator Prioritas)</label>
+                    <select id="irbIdentifikasi" onchange="onIrbIdentifikasiChange()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Indikator Bermasalah --</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Skor / Capaian Rapor</label>
+                        <input type="text" id="irbSkor" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 font-semibold text-slate-700" readonly placeholder="-">
+                    </div>
+                    <div>
+                        <label id="labelIrbKategori" class="block text-[11px] font-bold text-slate-700 mb-1">Kategori / Status</label>
+                        <input type="text" id="irbKategori" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 font-semibold text-rose-600" readonly placeholder="-">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">2. Refleksi (Akar Masalah & Sub-Indikator)</label>
+                    <select id="irbAkarSelect" onchange="onIrbAkarChange()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Akar Masalah dari Rapor --</option>
+                    </select>
+                    <textarea id="irbRefleksi" rows="3" class="hidden w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600"></textarea>
+                </div>
+
+                <div class="hidden">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Inspirasi Kegiatan Benahi (Contoh kegiatan yang lebih spesifik)</label>
+                    <textarea id="irbInspirasiSpesifik" rows="3" readonly class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 text-slate-700 focus:outline-none" placeholder="Otomatis terisi saat akar masalah dipilih..."></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Kegiatan Benahi</label>
+                    <textarea id="irbKegiatanBenahi" rows="2" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 focus:outline-none focus:border-emerald-600" placeholder="Otomatis terisi saat akar masalah dipilih..."></textarea>
+                </div>
+
+                <div class="hidden">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">3. Benahi (Inspirasi Kegiatan Pembenahan)</label>
+                    <select id="irbBenahiSelect" onchange="onIrbBenahiChange()" class="hidden w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white mb-1.5">
+                        <option value="">-- Pilih Inspirasi Program (Opsional) --</option>
+                    </select>
+                    <textarea id="irbBenahi" rows="3" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600" placeholder="Langkah konkret pembenahan..."></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Tindak Lanjut (Masuk ke RKT / RKAS)</label>
+                    <select id="irbTindakLanjut" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Status Tindak Lanjut --</option>
+                        <option value="Ya (Dianggarkan pada RKAS)">Ya (Dianggarkan pada RKAS)</option>
+                        <option value="Tidak">Tidak</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3 border-t">
+                    <button type="button" onclick="closeIdentifikasiModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Batal</button>
+                    <button type="submit" id="btnSimpanIRB" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FORM PETA BENAHI (DARI IDENTIFIKASI RAPOR PENDIDIKAN) -->
+    <div id="petaBenahiIRBModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-diagram-project text-emerald-600"></i> Peta Benahi
+                </h3>
+                <button type="button" onclick="closePetaBenahiIRBModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="pbIrbLoading" class="hidden flex items-center justify-center py-6 space-x-2 text-emerald-600 text-xs font-semibold">
+                <i class="fa-solid fa-circle-notch fa-spin text-lg"></i>
+                <span>Memuat data dari Identifikasi Rapor Pendidikan...</span>
+            </div>
+
+            <form id="formPetaBenahiIRB" onsubmit="submitPetaBenahiIRBForm(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">1. Identifikasi Masalah</label>
+                    <select id="pbIrbIdentifikasi" onchange="onPbIrbIdentifikasiChange()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Indikator Hasil Identifikasi --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">2. Refleksi / Akar Masalah</label>
+                    <select id="pbIrbAkar" onchange="onPbIrbAkarChange()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Akar Masalah --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">3. Kegiatan Benahi</label>
+                    <textarea id="pbIrbKegiatan" rows="2" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 focus:outline-none focus:border-emerald-600" placeholder="Otomatis terisi dari sheet Identifikasi Rapor..."></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">4. Pilih Inspirasi Kegiatan Pembenahan</label>
+                    <select id="pbIrbInspirasi" onchange="onPbIrbInspirasiChange()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Salah Satu Inspirasi Kegiatan --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="pbIrbSnp" class="block text-[11px] font-bold text-slate-700 mb-1">SNP (Standar Nasional Pendidikan)</label>
+                    <input type="text" id="pbIrbSnp" readonly placeholder="Otomatis terisi saat kegiatan pembenahan dipilih..."
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-100 text-emerald-700 font-bold cursor-not-allowed focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="pbIrbPadanan" class="block text-[11px] font-bold text-slate-700 mb-1">5. Informasi / Padanan</label>
+                    <select id="pbIrbPadanan" onchange="this.title = this.value" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Informasi / Padanan --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="pbIrbAnggaran" class="block text-[11px] font-bold text-slate-700 mb-1">6. Apakah Kegiatan Membutuhkan Biaya?</label>
+                    <select id="pbIrbAnggaran" required tabindex="-1" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-100 text-slate-700 font-semibold pointer-events-none cursor-not-allowed focus:outline-none">
+                        <option value="">-- Otomatis mengikuti Identifikasi Rapor --</option>
+                        <option value="Ya">Ya</option>
+                        <option value="Tidak">Tidak</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3 border-t">
+                    <button type="button" onclick="closePetaBenahiIRBModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Batal</button>
+                    <button type="submit" id="btnSimpanPbIrb" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FORM ANALISIS HONOR -->
+    <div id="analisisHonorModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-user-tie text-emerald-600"></i> Analisis Honor
+                </h3>
+                <button type="button" onclick="closeAnalisisHonorModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="formAnalisisHonor" onsubmit="submitAnalisisHonorForm(event)" class="space-y-3">
+                <div>
+                    <label for="ahNama" class="block text-[11px] font-bold text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="ahNama" required placeholder="Masukkan nama penerima honor..."
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="ahStatusPegawai" class="block text-[11px] font-bold text-slate-700 mb-1">Status Pegawai</label>
+                        <select id="ahStatusPegawai" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="">-- Pilih Status --</option>
+                            <option value="PPPK PW">PPPK PW</option>
+                            <option value="Honorer">Honorer</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="ahJabatan" class="block text-[11px] font-bold text-slate-700 mb-1">Jabatan</label>
+                        <input type="text" id="ahJabatan" required placeholder="Contoh: Operator / Guru"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="ahStatusDapodik" class="block text-[11px] font-bold text-slate-700 mb-1">Status Dapodik</label>
+                        <select id="ahStatusDapodik" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="">-- Pilih Status --</option>
+                            <option value="Aktif">Aktif</option>
+                            <option value="Belum">Belum</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="ahNuptk" class="block text-[11px] font-bold text-slate-700 mb-1">NUPTK</label>
+                        <select id="ahNuptk" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="">-- Pilih NUPTK --</option>
+                            <option value="Ada">Ada</option>
+                            <option value="Tidak">Tidak</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="ahHonorBulan" class="block text-[11px] font-bold text-slate-700 mb-1">Honor / Bulan (Rp)</label>
+                    <input type="number" id="ahHonorBulan" min="0" step="any" required oninput="hitungTotalHonorSetahun()"
+                        placeholder="Contoh: 950000"
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600">
+                </div>
+
+                <div>
+                    <label for="ahTotalSetahunDisplay" class="block text-[11px] font-bold text-slate-700 mb-1">Total dalam Setahun (12 × Honor/Bulan)</label>
+                    <input type="text" id="ahTotalSetahunDisplay" readonly value="Rp 0"
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-100 text-emerald-700 font-bold cursor-not-allowed focus:outline-none">
+                    <input type="hidden" id="ahTotalSetahun" value="0">
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t">
+                    <button type="button" id="btnBersihkanHonor" onclick="confirmClearAnalisisHonor()"
+                        class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors">
+                        <i class="fa-solid fa-trash-can"></i> Bersihkan
+                    </button>
+                    <div class="flex space-x-2">
+                        <button type="button" onclick="closeAnalisisHonorModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Batal</button>
+                        <button type="submit" id="btnSimpanAnalisisHonor" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer">Simpan</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FORM ANALISIS KEGIATAN WORKSHOP / KKG / BIMTEK TK. GUGUS -->
+    <div id="analisisWorkshopModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-chalkboard-user text-emerald-600"></i> Analisis Workshop/KKG/Bimtek Tk. Gugus
+                </h3>
+                <button type="button" onclick="closeAnalisisWorkshopModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="awLoading" class="flex items-center justify-center py-6 space-x-2 text-emerald-600 text-xs font-semibold">
+                <i class="fa-solid fa-circle-notch fa-spin text-base"></i>
+                <span>Memuat daftar kegiatan gugus...</span>
+            </div>
+
+            <form id="formAnalisisWorkshop" onsubmit="submitAnalisisWorkshopForm(event)" class="hidden space-y-3">
+                <div>
+                    <label for="awNamaKegiatan" class="block text-[11px] font-bold text-slate-700 mb-1">Nama Kegiatan</label>
+                    <select id="awNamaKegiatan" required onchange="onAwNamaKegiatanChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:outline-none focus:border-emerald-600">
+                        <option value="">-- Pilih Nama Kegiatan --</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="awPesertaKegiatan" class="block text-[11px] font-bold text-slate-700 mb-1">Peserta Kegiatan</label>
+                        <input type="text" id="awPesertaKegiatan" readonly placeholder="Otomatis dari Kolom K..."
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-100 text-slate-700 font-semibold cursor-not-allowed focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="awBentukKegiatan" class="block text-[11px] font-bold text-slate-700 mb-1">Bentuk Kegiatan</label>
+                        <input type="text" id="awBentukKegiatan" readonly placeholder="Otomatis dari Kolom J..."
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-100 text-slate-700 font-semibold cursor-not-allowed focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="awJumlahPeserta" class="block text-[11px] font-bold text-slate-700 mb-1">Jumlah Peserta</label>
+                        <input type="number" id="awJumlahPeserta" min="1" required oninput="hitungTotalAnalisisWorkshop()"
+                            placeholder="Contoh: 6"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600">
+                    </div>
+
+                    <div>
+                        <label for="awBiayaPeserta" class="block text-[11px] font-bold text-slate-700 mb-1">Biaya Pendaftaran (Rp)</label>
+                        <input type="number" id="awBiayaPeserta" min="0" step="any" required oninput="hitungTotalAnalisisWorkshop()"
+                            placeholder="Contoh: 100000"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="awJumlahTotalDisplay" class="block text-[11px] font-bold text-slate-700 mb-1">Jumlah (Rp)</label>
+                        <input type="text" id="awJumlahTotalDisplay" readonly value="Rp 0"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-100 text-emerald-700 font-bold cursor-not-allowed focus:outline-none">
+                        <input type="hidden" id="awJumlahTotal" value="0">
+                    </div>
+
+                    <div>
+                        <label for="awWaktuPelaksanaan" class="block text-[11px] font-bold text-slate-700 mb-1">Waktu Pelaksanaan</label>
+                        <select id="awWaktuPelaksanaan" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="">-- Pilih Bulan --</option>
+                            <option value="Januari">Januari</option>
+                            <option value="Februari">Februari</option>
+                            <option value="Maret">Maret</option>
+                            <option value="April">April</option>
+                            <option value="Mei">Mei</option>
+                            <option value="Juni">Juni</option>
+                            <option value="Juli">Juli</option>
+                            <option value="Agustus">Agustus</option>
+                            <option value="September">September</option>
+                            <option value="Oktober">Oktober</option>
+                            <option value="November">November</option>
+                            <option value="Desember">Desember</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="awKodeKegiatan" class="block text-[11px] font-bold text-slate-700 mb-1">Kode Kegiatan</label>
+                    <input type="text" id="awKodeKegiatan" placeholder="Ketik kode kegiatan manual (opsional)..."
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600">
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t">
+                    <button type="button" id="btnBersihkanWorkshop" onclick="confirmClearAnalisisWorkshop()"
+                        class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors">
+                        <i class="fa-solid fa-trash-can"></i> Bersihkan
+                    </button>
+                    <div class="flex space-x-2">
+                        <button type="button" onclick="closeAnalisisWorkshopModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Batal</button>
+                        <button type="submit" id="btnSimpanAnalisisWorkshop" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer">Simpan</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FORM ANALISIS GUGUS -->
+    <div id="analisisGugusModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-people-group text-emerald-600"></i> Analisis Lomba Tk. Gugus
+                </h3>
+                <button type="button" onclick="closeAnalisisGugusModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="agLoading" class="flex items-center justify-center py-6 space-x-2 text-emerald-600 text-xs font-semibold">
+                <i class="fa-solid fa-circle-notch fa-spin text-base"></i>
+                <span>Memuat referensi lomba & kode kegiatan...</span>
+            </div>
+
+            <form id="formAnalisisGugus" onsubmit="submitAnalisisGugusForm(event)" class="hidden space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="agJenisLomba" class="block text-[11px] font-bold text-slate-700 mb-1">Pilihan Lomba</label>
+                        <select id="agJenisLomba" required onchange="onAgJenisLombaChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="">-- Pilih Lomba --</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="agMataLomba" class="block text-[11px] font-bold text-slate-700 mb-1">Pilihan Mata Lomba</label>
+                        <select id="agMataLomba" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="">-- Pilih Mata Lomba --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="agJumlahPeserta" class="block text-[11px] font-bold text-slate-700 mb-1">Jumlah Peserta</label>
+                        <input type="number" id="agJumlahPeserta" min="1" required oninput="hitungTotalAnalisisGugus()"
+                            placeholder="Contoh: 2"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600">
+                    </div>
+
+                    <div>
+                        <label for="agBiayaPeserta" class="block text-[11px] font-bold text-slate-700 mb-1">Biaya Pendaftaran / Peserta (Rp)</label>
+                        <input type="number" id="agBiayaPeserta" min="0" step="any" required oninput="hitungTotalAnalisisGugus()"
+                            placeholder="Contoh: 150000"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="agJumlahTotalDisplay" class="block text-[11px] font-bold text-slate-700 mb-1">Jumlah Total (Rp)</label>
+                        <input type="text" id="agJumlahTotalDisplay" readonly value="Rp 0"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-100 text-emerald-700 font-bold cursor-not-allowed focus:outline-none">
+                        <input type="hidden" id="agJumlahTotal" value="0">
+                    </div>
+
+                    <div>
+                        <label for="agWaktuPelaksanaan" class="block text-[11px] font-bold text-slate-700 mb-1">Waktu Pelaksanaan</label>
+                        <select id="agWaktuPelaksanaan" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:outline-none focus:border-emerald-600">
+                            <option value="">-- Pilih Bulan --</option>
+                            <option value="Januari">Januari</option>
+                            <option value="Februari">Februari</option>
+                            <option value="Maret">Maret</option>
+                            <option value="April">April</option>
+                            <option value="Mei">Mei</option>
+                            <option value="Juni">Juni</option>
+                            <option value="Juli">Juli</option>
+                            <option value="Agustus">Agustus</option>
+                            <option value="September">September</option>
+                            <option value="Oktober">Oktober</option>
+                            <option value="November">November</option>
+                            <option value="Desember">Desember</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="agKodeKegiatan" class="block text-[11px] font-bold text-slate-700 mb-1">Pilihan Kode Kegiatan</label>
+                    <select id="agKodeKegiatan" required onchange="onAgKodeKegiatanChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:outline-none focus:border-emerald-600">
+                        <option value="">-- Pilih Kode Kegiatan --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="agUraianKegiatan" class="block text-[11px] font-bold text-slate-700 mb-1">Uraian Program / Kegiatan Sekolah</label>
+                    <textarea id="agUraianKegiatan" rows="2" readonly placeholder="Otomatis terisi saat Kode Kegiatan dipilih..."
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-100 text-slate-700 cursor-not-allowed focus:outline-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t">
+                    <button type="button" id="btnBersihkanLomba" onclick="confirmClearAnalisisLomba()"
+                        class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors">
+                        <i class="fa-solid fa-trash-can"></i> Bersihkan
+                    </button>
+                    <div class="flex space-x-2">
+                        <button type="button" onclick="closeAnalisisGugusModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Batal</button>
+                        <button type="submit" id="btnSimpanAnalisisGugus" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer">Simpan</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FORM LEMBAR RKAS (PENYUSUNAN LKA) -->
+    <div id="rkasModal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto modal-pop">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-file-invoice-dollar text-emerald-600"></i> Input Lembar Kerja ARKAS
+                </h3>
+                <button type="button" onclick="closeRKASModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <form id="formRKAS" onsubmit="submitRKASForm(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Kegiatan Benahi</label>
+                    <select id="rkasKegiatanBenahi" onchange="autofillRKASData()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Kegiatan Benahi --</option>
+                    </select>
+                </div>
+
+                <div class="hidden">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Penjelasan Implementasi Kegiatan</label>
+                    <textarea id="rkasPenjelasan" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 text-slate-600" readonly></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Kegiatan ARKAS (Padanan)</label>
+                    <input type="text" id="rkasKegiatanArkas" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 text-slate-600" readonly>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Uraian Kegiatan ARKAS</label>
+                    <div class="relative mb-1.5">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
+                            <i class="fa-solid fa-magnifying-glass text-[11px]"></i>
+                        </span>
+                        <input type="text" id="rkasCariUraian" oninput="filterUraianArkas()"
+                            placeholder="Ketik kata kunci untuk mencari uraian barang/jasa..."
+                            class="w-full pl-8 pr-8 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600">
+                        <button type="button" id="btnResetCariUraian" onclick="resetCariUraian()" title="Hapus pencarian"
+                            class="hidden absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-rose-500 cursor-pointer">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                    <select id="rkasUraianArkas" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Uraian Kegiatan ARKAS --</option>
+                    </select>
+                    <p id="rkasUraianInfo" class="text-[10px] text-slate-400 mt-1 hidden"></p>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Bulan Dianggarkan</label>
+                    <select id="rkasBulan" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600 bg-white">
+                        <option value="">-- Pilih Bulan --</option>
+                        <option value="Januari">Januari</option>
+                        <option value="Februari">Februari</option>
+                        <option value="Maret">Maret</option>
+                        <option value="April">April</option>
+                        <option value="Mei">Mei</option>
+                        <option value="Juni">Juni</option>
+                        <option value="Juli">Juli</option>
+                        <option value="Agustus">Agustus</option>
+                        <option value="September">September</option>
+                        <option value="Oktober">Oktober</option>
+                        <option value="November">November</option>
+                        <option value="Desember">Desember</option>
+                    </select>
+                </div>
+
+                <div class="hidden">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Kode Kegiatan</label>
+                    <input type="text" id="rkasKodeKegiatan" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 text-slate-600" readonly>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Jumlah Barang/Jasa</label>
+                        <input type="number" id="rkasJumlah" min="1" oninput="hitungTotalRKAS()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Satuan Barang</label>
+                        <input type="text" id="rkasSatuan" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600" placeholder="Contoh: rim, buah">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Harga Satuan (Rp)</label>
+                        <input type="number" id="rkasHargaSatuan" min="0" oninput="hitungTotalRKAS()" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Total (Rp)</label>
+                        <input type="text" id="rkasTotalText" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50 font-semibold text-emerald-700" readonly value="Rp 0">
+                        <input type="hidden" id="rkasTotalVal" value="0">
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3 border-t">
+                    <button type="button" onclick="closeRKASModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">Batal</button>
+                    <button type="submit" id="btnSimpanRKAS" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL / HALAMAN LOGIN -->
+    <div id="loginModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 modal-pop">
+            <div class="text-center space-y-1.5">
+                <img src="https://drive.google.com/thumbnail?id=1CECWGFH5t1mU8iu-m5uhWkJ8YG7nNfpO&sz=w500"
+                     onerror="this.onerror=null; this.src='https://placehold.co/120x120/059669/ffffff?text=ARB+27';"
+                     alt="Logo Login"
+                     class="w-16 h-16 object-contain mx-auto mb-2 rounded-2xl">
+                <h3 class="font-bold text-base text-slate-900">Silahkan Login</h3>
+                
+                <!-- Badge Indikator Status Koneksi API -->
+                <div class="flex justify-center pt-0.5">
+                    <span id="loginConnectionBadge" class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px] px-3 py-1 rounded-full">
+                        <i class="fa-solid fa-database"></i>
+                        <span>Terhubung ke Database</span>
+                    </span>
+                </div>
+
+                <p class="text-xs text-slate-500 pt-0.5">Masukkan akun Anda untuk mengakses dashboard</p>
+            </div>
+            
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Username</label>
+                    <input type="text" id="loginUser" required class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600" placeholder="Masukan User">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Password</label>
+                    <input type="password" id="loginPass" required class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-emerald-600" placeholder="••••••••">
+                </div>
+                
+                <div id="loginError" class="bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 rounded-xl text-[11px] font-medium hidden text-center leading-relaxed"></div>
+                
+                <button type="submit" id="btnLoginSubmit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition-colors cursor-pointer">
+                    Masuk ke Sistem
+                </button>
+
+                <!-- Opsi Sekunder: Masuk Mode Demo (Simulasi) -->
+                <div class="hidden pt-2 border-t border-slate-100 text-center space-y-1.5">
+                    <button type="button" onclick="enterDemoMode()" class="w-full py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-flask text-amber-600"></i>
+                        <span>Masuk Mode Demo (Simulasi)</span>
+                    </button>
+                    <p class="text-[10px] text-slate-400">Gunakan Mode Demo untuk mencoba tampilan tanpa koneksi server.</p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI REAL-TIME DASHBOARD -->
+    <div id="dashboardToast" class="fixed bottom-5 right-5 z-50 hidden items-center space-x-3 bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl border border-emerald-500/40 text-xs font-medium">
+        <div class="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+            <i id="dashboardToastIcon" class="fa-solid fa-arrows-rotate fa-spin"></i>
+        </div>
+        <div>
+            <p id="dashboardToastTitle" class="font-bold text-white leading-tight">Menyinkronkan Dashboard</p>
+            <p id="dashboardToastDesc" class="text-[11px] text-slate-300">Memperbarui grafik & proporsi anggaran...</p>
+        </div>
+    </div>
+
+    <!-- SCRIPT UTAMA: STORAGE AMAN, REST API CLIENT, CHART & INTERAKSI -->
+    <script>
+        /**
+         * ============================================================================
+         * 1. KONFIGURASI BACKEND REST API (GOOGLE APPS SCRIPT)
+         * ============================================================================
+         */
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz-6Mp3GhGiqGUl3k_kqhwVC5ucxXaGv6N7i42UXusnkcAlcEf5t0Q5eYCWDUn2gLU2/exec";
+        const API_SECRET_TOKEN = ""; // Opsional: samakan dengan API_SECRET_TOKEN di Code.gs jika diaktifkan
+
+        let forceDemoMode = false;
+
+        function isDemoModeActive() {
+            if (forceDemoMode) return true;
+            const url = String(GAS_API_URL || "").trim();
+            return !url || url.includes("PASTE_URL");
+        }
+
+        /**
+         * ============================================================================
+         * 2. SAFE STORAGE HELPERS (ANTI SECURITYERROR DI SANDBOXED IFRAME)
+         * ============================================================================
+         */
+        const memoryStorage = {};
+
+        function safeStorageGet(key) {
+            try {
+                if (typeof window !== "undefined" && window.sessionStorage) {
+                    const val = window.sessionStorage.getItem(key);
+                    if (val !== null) return val;
+                }
+            } catch (e) {}
+            return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+        }
+
+        function safeStorageSet(key, value) {
+            memoryStorage[key] = value;
+            try {
+                if (typeof window !== "undefined" && window.sessionStorage) {
+                    window.sessionStorage.setItem(key, value);
+                }
+            } catch (e) {}
+        }
+
+        function safeStorageRemove(key) {
+            delete memoryStorage[key];
+            try {
+                if (typeof window !== "undefined" && window.sessionStorage) {
+                    window.sessionStorage.removeItem(key);
+                }
+            } catch (e) {}
+            try {
+                if (typeof window !== "undefined" && window.localStorage) {
+                    window.localStorage.removeItem(key);
+                }
+            } catch (e) {}
+        }
+
+        /**
+         * ============================================================================
+         * 3. CUSTOM DIALOG PENGANTI ALERT() & CONFIRM()
+         * ============================================================================
+         */
+        function showAppDialog(options) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById("sysDialogModal");
+                const titleEl = document.getElementById("sysDialogTitle");
+                const msgEl = document.getElementById("sysDialogMessage");
+                const iconWrap = document.getElementById("sysDialogIconWrap");
+                const iconEl = document.getElementById("sysDialogIcon");
+                const okBtn = document.getElementById("sysDialogOkBtn");
+                const cancelBtn = document.getElementById("sysDialogCancelBtn");
+
+                if (!modal) {
+                    resolve(true);
+                    return;
+                }
+
+                const type = options.type || "info";
+                const isConfirm = Boolean(options.isConfirm);
+
+                titleEl.textContent = options.title || (isConfirm ? "Konfirmasi" : "Informasi");
+                msgEl.textContent = options.message || "";
+
+                iconWrap.className = "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5";
+                okBtn.className = "px-4 py-2 text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors";
+
+                if (type === "error") {
+                    iconWrap.classList.add("bg-rose-100", "text-rose-600");
+                    iconEl.className = "fa-solid fa-circle-exclamation text-base";
+                    okBtn.classList.add("bg-rose-600", "hover:bg-rose-700");
+                } else if (type === "warning") {
+                    iconWrap.classList.add("bg-amber-100", "text-amber-600");
+                    iconEl.className = "fa-solid fa-triangle-exclamation text-base";
+                    okBtn.classList.add("bg-amber-600", "hover:bg-amber-700");
+                } else if (type === "success") {
+                    iconWrap.classList.add("bg-emerald-100", "text-emerald-600");
+                    iconEl.className = "fa-solid fa-circle-check text-base";
+                    okBtn.classList.add("bg-emerald-600", "hover:bg-emerald-700");
+                } else {
+                    iconWrap.classList.add("bg-sky-100", "text-sky-600");
+                    iconEl.className = "fa-solid fa-circle-info text-base";
+                    okBtn.classList.add("bg-emerald-600", "hover:bg-emerald-700");
+                }
+
+                okBtn.textContent = options.okText || (isConfirm ? "Ya, Lanjutkan" : "OK");
+                cancelBtn.textContent = options.cancelText || "Batal";
+
+                if (isConfirm) {
+                    cancelBtn.classList.remove("hidden");
+                } else {
+                    cancelBtn.classList.add("hidden");
+                }
+
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+
+                const cleanup = (result) => {
+                    modal.classList.add("hidden");
+                    modal.classList.remove("flex");
+                    okBtn.onclick = null;
+                    cancelBtn.onclick = null;
+                    resolve(result);
+                };
+
+                okBtn.onclick = () => cleanup(true);
+                cancelBtn.onclick = () => cleanup(false);
+            });
+        }
+
+        function showAppAlert(message, title = "Informasi", type = "info") {
+            return showAppDialog({ message, title, type, isConfirm: false });
+        }
+
+        function showAppConfirm(message, title = "Konfirmasi", type = "warning") {
+            return showAppDialog({ message, title, type, isConfirm: true });
+        }
+
+        /**
+         * ============================================================================
+         * 4. DATABASE SIMULASI LOKAL (MODE DEMO)
+         * ============================================================================
+         */
+        const mockDb = {
+            masterSekolah: {
+                npsn: "20206789",
+                sekolah: "SDN Demo PBD 2027 (Mode Simulasi)",
+                kepala: "Drs. Ahmad Hidayat, M.Pd.",
+                nipKepala: "197005121995121001",
+                bendahara: "Siti Aminah, S.Pd.",
+                nipBendahara: "198508172010012014",
+                komite: "H. Dedi Supriadi",
+                pengawas: "Dra. Hj. Nining Suryani, M.Pd.",
+                nipPengawas: "196803201993032005",
+                penerimaanBosp: 140160000
+            },
+            grafik: {
+                pemeliharaan: 14016000,
+                buku: 21024000,
+                honor: 28032000,
+                raporPendidikan: 42048000,
+                lainnya: 35040000,
+                total: 140160000,
+                persenPemeliharaan: 10.0,
+                persenBuku: 15.0,
+                persenHonor: 20.0,
+                persenRapor: 30.0,
+                persenLainnya: 25.0
+            },
+            raporList: [
+                {
+                    identifikasi: "A.1 Kemampuan Literasi",
+                    capaian: "Sedang (62,5% peserta didik mencapai kompetensi minimum)",
+                    skor: "62.5",
+                    labelKategori: "Kategori / Status",
+                    kategoriAP: "Sedang",
+                    akarMasalah: "D.1 Kualitas Pembelajaran - Metode pembelajaran interaktif",
+                    kegiatanBenahi: "Peningkatan kompetensi guru dalam literasi terintegrasi",
+                    inspirasiSpesifik: "Pelatihan dan pendampingan penyusunan modul ajar berbasis literasi",
+                    inspirasiList: [
+                        "Pelatihan guru tentang strategi pembelajaran literasi",
+                        "Pengadaan buku pengayaan dan pojok baca kelas"
+                    ],
+                    arkasList: [
+                        "03.03.01 - Pengembangan Perpustakaan dan Pojok Baca (Standar Sarana dan Prasarana)"
+                    ]
+                },
+                {
+                    identifikasi: "A.2 Kemampuan Numerasi",
+                    capaian: "Kurang (44,0% peserta didik mencapai kompetensi minimum)",
+                    skor: "44.0",
+                    labelKategori: "Kategori / Status",
+                    kategoriAP: "Kurang",
+                    akarMasalah: "D.1.3 Metode pembelajaran numerasi kontekstual",
+                    kegiatanBenahi: "Penguatan pembelajaran numerasi melalui KKG dan alat peraga",
+                    inspirasiSpesifik: "Workshop pembelajaran numerasi berbasis pemecahan masalah",
+                    inspirasiList: [
+                        "Workshop peningkatan kompetensi numerasi guru di KKG",
+                        "Pengadaan alat peraga matematika manipulatif"
+                    ],
+                    arkasList: [
+                        "04.06.02 - Peningkatan Kompetensi Guru Numerasi (Standar Tenaga Kependidikan)"
+                    ]
+                }
+            ],
+            irbList: [
+                {
+                    identifikasi: "A.2 Kemampuan Numerasi",
+                    skor: "44.0",
+                    kategori: "Kurang",
+                    refleksi: "D.1.3 Metode pembelajaran numerasi kontekstual",
+                    kegiatanBenahi: "Penguatan pembelajaran numerasi melalui KKG dan alat peraga",
+                    inspirasiList: [
+                        "Workshop peningkatan kompetensi numerasi guru di KKG",
+                        "Pengadaan alat peraga matematika manipulatif"
+                    ],
+                    padananRWList: [
+                        "04.06.02 - Peningkatan Kompetensi Guru Numerasi (Standar Tenaga Kependidikan)"
+                    ],
+                    tindakLanjut: "Ya (Dianggarkan pada RKAS)"
+                }
+            ],
+            snpRefList: [
+                { kode: "04.06.02", snp: "Standar Tenaga Kependidikan", uraian: "Workshop peningkatan kompetensi numerasi guru di KKG" },
+                { kode: "05.02.01", snp: "Standar Sarana dan Prasarana", uraian: "Pengadaan alat peraga matematika manipulatif" },
+                { kode: "03.03.01", snp: "Standar Sarana dan Prasarana", uraian: "Pengadaan buku pengayaan dan pojok baca kelas" }
+            ],
+            rkjpList: [
+                {
+                    kegiatanBenahi: "Penguatan pembelajaran numerasi melalui KKG dan alat peraga",
+                    penjelasan: "04.06.02 - Peningkatan Kompetensi Guru Numerasi",
+                    kegiatanArkas: "Workshop peningkatan kompetensi numerasi guru di KKG",
+                    kodeKegiatan: "04.06.02"
+                }
+            ],
+            uraianList: [
+                "Kertas HVS A4 70 gram",
+                "Spidol Whiteboard Hitam",
+                "Konsumsi Rapat / Workshop KKG",
+                "Buku Pengayaan Literasi & Numerasi",
+                "Honorarium Guru Tidak Tetap (GTT)",
+                "Alat Peraga Matematika SD"
+            ],
+            lombaMap: {
+                "FLS2N": ["Menyanyi Tunggal", "Seni Tari", "Gambar Bercerita", "Pantomim"],
+                "O2SN": ["Atletik Kids", "Renang", "Bulu Tangkis", "Pencak Silat"],
+                "OSN": ["Matematika", "Ilmu Pengetahuan Alam (IPA)"],
+                "FTBI": ["Ngadongeng", "Biantara", "Maca Sajak", "Nulis Carpon"]
+            },
+            kodeList: [
+                { kode: "03.03.11", rekening: "5.1.02.01.01.0055", uraian: "Pelaksanaan Lomba-Lomba Tingkat Gugus / Kecamatan" },
+                { kode: "04.06.05", rekening: "5.1.02.04.01.0001", uraian: "Kegiatan Pengembangan Minat dan Bakat Peserta Didik" }
+            ],
+            workshopList: [
+                { nama: "Workshop Implementasi Kurikulum & Pembelajaran Mendalam", bentuk: "Workshop", peserta: "Guru Kelas & Guru Mapel" },
+                { nama: "Kegiatan Rutin KKG Gugus", bentuk: "KKG", peserta: "Seluruh Guru SD" },
+                { nama: "Bimtek Penyusunan ARKAS & Pelaporan BOSP", bentuk: "Bimtek", peserta: "Kepala Sekolah & Bendahara" }
+            ]
+        };
+
+        async function handleMockGasApi(action, payload) {
+            await new Promise((r) => setTimeout(r, 220));
+            switch (action) {
+                case "verifyLogin":
+                    return {
+                        success: true,
+                        nama: payload.username ? `${payload.username} (Demo)` : "Operator Sekolah (Demo)",
+                        role: "operator"
+                    };
+                case "getNamaSekolahMaster":
+                    return mockDb.masterSekolah.sekolah;
+                case "getMasterSekolahData":
+                    return Object.assign({}, mockDb.masterSekolah);
+                case "saveMasterSekolahData":
+                    Object.assign(mockDb.masterSekolah, payload);
+                    if (payload.penerimaanBosp) {
+                        const bosp = Number(payload.penerimaanBosp) || 140160000;
+                        mockDb.grafik.total = bosp;
+                        mockDb.grafik.pemeliharaan = Math.round(bosp * 0.1);
+                        mockDb.grafik.buku = Math.round(bosp * 0.15);
+                        mockDb.grafik.honor = Math.round(bosp * 0.2);
+                        mockDb.grafik.raporPendidikan = Math.round(bosp * 0.3);
+                        mockDb.grafik.lainnya = bosp - (mockDb.grafik.pemeliharaan + mockDb.grafik.buku + mockDb.grafik.honor + mockDb.grafik.raporPendidikan);
+                    }
+                    return "Berhasil";
+                case "getGrafikProporsi":
+                    return Object.assign({}, mockDb.grafik);
+                case "importDataPegawaiFromCSV":
+                case "importRaporPendidikan":
+                    return "Berhasil";
+                case "getIdentifikasiList":
+                    return mockDb.raporList;
+                case "saveIdentifikasiRapor":
+                    mockDb.irbList.push({
+                        identifikasi: payload.identifikasi,
+                        skor: payload.skor,
+                        kategori: payload.kategori,
+                        refleksi: payload.refleksi,
+                        kegiatanBenahi: payload.kegiatanBenahi,
+                        inspirasiList: String(payload.benahi || "").split("\n").map(s => s.replace(/^\d+\.\s*/, "").trim()).filter(Boolean),
+                        padananRWList: ["04.06.02 - Peningkatan Kompetensi Guru"],
+                        tindakLanjut: payload.tindakLanjut
+                    });
+                    return "Success";
+                case "getIRBForPetaBenahi":
+                    return { irbList: mockDb.irbList, snpRefList: mockDb.snpRefList };
+                case "savePetaBenahiToRKJP":
+                    if (payload.membutuhkanBiaya === "Ya") {
+                        mockDb.rkjpList.push({
+                            kegiatanBenahi: payload.kegiatanBenahi,
+                            penjelasan: payload.arkasText,
+                            kegiatanArkas: payload.inspirasiText,
+                            kodeKegiatan: "04.06.02"
+                        });
+                    }
+                    return "Berhasil";
+                case "getDataForRKASForm":
+                    return { rkjpList: mockDb.rkjpList, uraianList: mockDb.uraianList };
+                case "saveLembarRKAS": {
+                    const tambah = Number(payload.totalHarga) || 0;
+                    mockDb.grafik.raporPendidikan += tambah;
+                    mockDb.grafik.total += tambah;
+                    const tot = mockDb.grafik.total || 1;
+                    mockDb.grafik.persenPemeliharaan = Number(((mockDb.grafik.pemeliharaan / tot) * 100).toFixed(1));
+                    mockDb.grafik.persenBuku = Number(((mockDb.grafik.buku / tot) * 100).toFixed(1));
+                    mockDb.grafik.persenHonor = Number(((mockDb.grafik.honor / tot) * 100).toFixed(1));
+                    mockDb.grafik.persenRapor = Number(((mockDb.grafik.raporPendidikan / tot) * 100).toFixed(1));
+                    mockDb.grafik.persenLainnya = Number(((mockDb.grafik.lainnya / tot) * 100).toFixed(1));
+                    return { status: "Success", grafik: Object.assign({}, mockDb.grafik) };
+                }
+                case "clearTabelRKJPFromWeb":
+                    mockDb.irbList = [];
+                    mockDb.rkjpList = [];
+                    mockDb.grafik.raporPendidikan = 0;
+                    return "Berhasil";
+                case "getDownloadLinks":
+                    return {
+                        irb: { pdf: "#demo-pdf-irb", xlsx: "#demo-xlsx-irb" },
+                        rkjp: { pdf: "#demo-pdf-rkjp", xlsx: "#demo-xlsx-rkjp" },
+                        arkas: { pdf: "#demo-pdf-arkas", xlsx: "#demo-xlsx-arkas" },
+                        honor: { pdf: "#demo-pdf-honor", xlsx: "#demo-xlsx-honor" },
+                        kegiatanGugus: { pdf: "#demo-pdf-gugus", xlsx: "#demo-xlsx-gugus" }
+                    };
+                case "saveAnalisisHonor":
+                case "clearAnalisisHonor":
+                case "saveAnalisisGugus":
+                case "clearAnalisisLombaGugus":
+                case "saveAnalisisWorkshop":
+                case "clearAnalisisWorkshopGugus":
+                    return "Success";
+                case "getDataForAnalisisGugus":
+                    return { lombaMap: mockDb.lombaMap, kodeList: mockDb.kodeList };
+                case "getDataForAnalisisWorkshop":
+                    return mockDb.workshopList;
+                default:
+                    return "OK";
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 5. CLIENT REST API (FETCH KE GOOGLE APPS SCRIPT)
+         * ============================================================================
+         */
+        async function callGasApi(action, payload = {}) {
+            if (isDemoModeActive()) {
+                return handleMockGasApi(action, payload);
+            }
+
+            let response;
+            try {
+                response = await fetch(GAS_API_URL, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: {
+                        "Content-Type": "text/plain;charset=utf-8"
+                    },
+                    body: JSON.stringify({
+                        action: action,
+                        payload: payload,
+                        token: API_SECRET_TOKEN
+                    })
+                });
+            } catch (networkErr) {
+                throw new Error(
+                    "Gagal terhubung ke server Google Apps Script. Pastikan koneksi internet stabil, " +
+                    "aplikasi diakses lewat HTTP/HTTPS (Netlify/Localhost), dan izin Web App diatur ke 'Anyone' (Siapa saja)."
+                );
+            }
+
+            const rawText = await response.text();
+            const trimmedText = String(rawText || "").trim();
+
+            if (!trimmedText) {
+                throw new Error("Server Google Apps Script mengembalikan respons kosong. Pastikan fungsi doPost(e) mengembalikan ContentService JSON.");
+            }
+
+            if (trimmedText.startsWith("<")) {
+                throw new Error(
+                    "Google Apps Script mengembalikan halaman HTML/Login (bukan JSON). " +
+                    "Pastikan Anda sudah me-deploy ulang (New version) Web App dengan pengaturan 'Who has access: Anyone' (Siapa saja)."
+                );
+            }
+
+            let json;
+            try {
+                json = JSON.parse(trimmedText);
+            } catch (parseErr) {
+                throw new Error("Format respons dari server bukan JSON yang valid.");
+            }
+
+            if (json.status === "error") {
+                throw new Error(json.message || "Terjadi kesalahan pada server Google Apps Script.");
+            }
+
+            return json.data;
+        }
+
+        /**
+         * ============================================================================
+         * 6. SINKRONISASI BADGE STATUS KONEKSI & SPLASH SCREEN
+         * ============================================================================
+         */
+        function syncConnectionBadges() {
+            const demoActive = isDemoModeActive();
+            const banner = document.getElementById("previewModeBanner");
+            const heroBadge = document.getElementById("connectionStatusBadge");
+            const loginBadge = document.getElementById("loginConnectionBadge");
+
+            if (banner) {
+                banner.classList.toggle("hidden", !demoActive);
+            }
+
+            if (heroBadge) {
+                if (demoActive) {
+                    heroBadge.className = "inline-flex items-center gap-1.5 bg-amber-300 text-slate-900 font-bold text-[10px] px-3 py-1 rounded-full shadow-sm";
+                    heroBadge.innerHTML = '<i class="fa-solid fa-flask"></i><span>Mode Demo (Simulasi)</span>';
+                } else {
+                    heroBadge.className = "inline-flex items-center gap-1.5 bg-emerald-950/40 border border-emerald-300/30 text-emerald-100 font-semibold text-[10px] px-3 py-1 rounded-full";
+                    heroBadge.innerHTML = '<i class="fa-solid fa-database text-amber-300"></i><span>Terhubung ke Database</span>';
+                }
+            }
+
+            if (loginBadge) {
+                if (demoActive) {
+                    loginBadge.className = "inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 border border-amber-300 font-semibold text-[10px] px-3 py-1 rounded-full";
+                    loginBadge.innerHTML = '<i class="fa-solid fa-flask"></i><span>Mode Demo (Simulasi)</span>';
+                } else {
+                    loginBadge.className = "inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px] px-3 py-1 rounded-full";
+                    loginBadge.innerHTML = '<i class="fa-solid fa-database"></i><span>Terhubung ke Database</span>';
+                }
+            }
+        }
+
+        function hideSplashScreen() {
+            const loader = document.getElementById("appLoading");
+            if (!loader || loader.style.display === "none") return;
+            loader.style.opacity = "0";
+            setTimeout(() => {
+                loader.style.display = "none";
+            }, 350);
+        }
+
+        // Sembunyikan splash screen secepatnya saat DOM siap + fallback 1000ms
+        document.addEventListener("DOMContentLoaded", hideSplashScreen);
+        setTimeout(hideSplashScreen, 1000);
+
+        function toggleSidebarMobile() {
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("sidebarOverlay");
+            if (!sidebar || !overlay) return;
+            if (sidebar.classList.contains("-translate-x-full")) {
+                sidebar.classList.remove("-translate-x-full");
+                overlay.classList.remove("hidden");
+            } else {
+                sidebar.classList.add("-translate-x-full");
+                overlay.classList.add("hidden");
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 7. AUTENTIKASI LOGIN, MODE DEMO & MANAJEMEN SESI
+         * ============================================================================
+         */
+        let currentUser = null;
+        const SESSION_KEY = "arb_rkas_2027_tab_session";
+
+        function onAuthenticatedSuccess(userObj) {
+            currentUser = userObj;
+            safeStorageSet(SESSION_KEY, JSON.stringify(userObj));
+
+            const loginModal = document.getElementById("loginModal");
+            if (loginModal) {
+                loginModal.classList.add("hidden");
+                loginModal.classList.remove("flex");
+            }
+
+            const badge = document.getElementById("activeUserBadge");
+            const label = document.getElementById("activeUserLabel");
+            if (badge && label) {
+                label.textContent = `${userObj.nama || "Operator"} (${String(userObj.role || "USER").toUpperCase()})`;
+                badge.classList.remove("hidden");
+            }
+
+            syncConnectionBadges();
+            applyRolePermissions(userObj.role, userObj.nama);
+            loadSidebarNamaSekolah();
+            muatDataProporsi(false);
+        }
+
+        async function enterDemoMode() {
+            forceDemoMode = true;
+            syncConnectionBadges();
+            const userInput = document.getElementById("loginUser")?.value.trim() || "Operator Demo";
+            const demoUser = {
+                success: true,
+                nama: userInput,
+                role: "operator"
+            };
+            onAuthenticatedSuccess(demoUser);
+            await showAppAlert(
+                "Anda masuk menggunakan Mode Demo (Simulasi). Seluruh form dan grafik dapat diuji tanpa mengubah data asli di Google Sheets.",
+                "Mode Demo Aktif",
+                "info"
+            );
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            syncConnectionBadges();
+            updateGrafik([0, 0, 0, 0, 0]);
+
+            // Bersihkan sisa kunci lama jika ada
+            safeStorageRemove("arb_rkas_2027_auth_v2");
+            safeStorageRemove("arb_rkas_user_session");
+
+            const savedSession = safeStorageGet(SESSION_KEY);
+            const loginModal = document.getElementById("loginModal");
+
+            if (savedSession) {
+                try {
+                    const parsedUser = JSON.parse(savedSession);
+                    if (parsedUser && parsedUser.success === true) {
+                        onAuthenticatedSuccess(parsedUser);
+                        return;
+                    }
+                } catch (e) {
+                    safeStorageRemove(SESSION_KEY);
+                }
+            }
+
+            if (loginModal) {
+                loginModal.classList.remove("hidden");
+                loginModal.classList.add("flex");
+            }
+        });
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            const user = document.getElementById("loginUser").value.trim();
+            const pass = document.getElementById("loginPass").value;
+            const errBox = document.getElementById("loginError");
+            const btn = document.getElementById("btnLoginSubmit");
+
+            btn.innerText = "Memeriksa...";
+            btn.disabled = true;
+            errBox.classList.add("hidden");
+
+            try {
+                const res = await callGasApi("verifyLogin", { username: user, password: pass });
+                if (res && (res.success === true || res === true)) {
+                    const userObj = (typeof res === "object")
+                        ? res
+                        : { success: true, nama: user, role: "operator" };
+                    onAuthenticatedSuccess(userObj);
+                    await showAppAlert(
+                        `Selamat datang, ${userObj.nama || user} (${String(userObj.role || "OPERATOR").toUpperCase()})!`,
+                        "Login Berhasil",
+                        "success"
+                    );
+                } else {
+                    errBox.innerText = (res && res.message) ? res.message : "Username atau Password salah!";
+                    errBox.classList.remove("hidden");
+                }
+            } catch (err) {
+                errBox.innerText = err.message || "Gagal menghubungi server.";
+                errBox.classList.remove("hidden");
+            } finally {
+                btn.innerText = "Masuk ke Sistem";
+                btn.disabled = false;
+            }
+        }
+
+        function applyRolePermissions(role, nama) {
+            const isReadOnly = (role === "bendahara" || role === "pengawas");
+            if (isReadOnly) {
+                console.log("Mode Read-Only Aktif untuk:", role, nama);
+            }
+        }
+
+        async function handleLogout() {
+            const confirmed = await showAppConfirm(
+                "Apakah Anda yakin ingin keluar dari sistem?",
+                "Konfirmasi Keluar",
+                "warning"
+            );
+            if (!confirmed) return;
+
+            currentUser = null;
+            forceDemoMode = false;
+            safeStorageRemove(SESSION_KEY);
+            syncConnectionBadges();
+
+            document.getElementById("loginUser").value = "";
+            document.getElementById("loginPass").value = "";
+            document.getElementById("loginError").classList.add("hidden");
+            document.getElementById("activeUserBadge")?.classList.add("hidden");
+            document.getElementById("sidebarNamaSekolah").innerText = "Menunggu Login...";
+
+            const loginModal = document.getElementById("loginModal");
+            loginModal.classList.remove("hidden");
+            loginModal.classList.add("flex");
+
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("sidebarOverlay");
+            if (sidebar && !sidebar.classList.contains("-translate-x-full")) {
+                sidebar.classList.add("-translate-x-full");
+                overlay.classList.add("hidden");
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 8. MODUL UMUM & DATA MASTER SEKOLAH
+         * ============================================================================
+         */
+        function openMenu(menuName) {
+            const modal = document.getElementById("modal");
+            document.getElementById("modalTitle").innerText = "Modul: " + menuName;
+            document.getElementById("modalDesc").innerText = "Anda membuka fitur " + menuName + " untuk pengelolaan data PBD 2027.";
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeModal() {
+            document.getElementById("modal").classList.remove("flex");
+            document.getElementById("modal").classList.add("hidden");
+        }
+
+        async function openInputDataModal() {
+            const modal = document.getElementById("inputDataModal");
+            const loadingIndicator = document.getElementById("formLoadingIndicator");
+            const form = document.getElementById("masterSekolahForm");
+            const desc = document.getElementById("modalMasterDesc");
+            const title = document.getElementById("modalMasterTitle");
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+
+            loadingIndicator.classList.remove("hidden");
+            form.classList.add("hidden");
+            desc.classList.add("hidden");
+            title.innerHTML = '<i class="fa-solid fa-school-flag text-emerald-600"></i> Memuat Data Master...';
+
+            try {
+                const data = await callGasApi("getMasterSekolahData");
+                loadingIndicator.classList.add("hidden");
+                form.classList.remove("hidden");
+                desc.classList.remove("hidden");
+
+                const schoolInputs = [
+                    "mNpsn", "mSekolah", "mKepala", "mNipKepala",
+                    "mBendahara", "mNipBendahara", "mKomite", "mPengawas", "mNipPengawas"
+                ];
+                const bospInput = document.getElementById("mPenerimaanBosp");
+                const btnSimpan = document.getElementById("btnSimpanMaster");
+
+                const hasSchoolData = data && data.npsn;
+                const hasBospData = data && data.penerimaanBosp !== "" && data.penerimaanBosp !== null;
+
+                if (data) {
+                    document.getElementById("mNpsn").value = data.npsn || "";
+                    document.getElementById("mSekolah").value = data.sekolah || "";
+                    document.getElementById("mKepala").value = data.kepala || "";
+                    document.getElementById("mNipKepala").value = data.nipKepala || "";
+                    document.getElementById("mBendahara").value = data.bendahara || "";
+                    document.getElementById("mNipBendahara").value = data.nipBendahara || "";
+                    document.getElementById("mKomite").value = data.komite || "";
+                    document.getElementById("mPengawas").value = data.pengawas || "";
+                    document.getElementById("mNipPengawas").value = data.nipPengawas || "";
+                    bospInput.value = hasBospData ? data.penerimaanBosp : "";
+                }
+
+                schoolInputs.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.disabled = Boolean(hasSchoolData);
+                });
+
+                bospInput.disabled = Boolean(hasBospData);
+
+                if (hasSchoolData && hasBospData) {
+                    btnSimpan.classList.add("hidden");
+                    title.innerHTML = '<i class="fa-solid fa-lock text-amber-500"></i> Data Sekolah (Terkunci)';
+                    desc.innerText = "Data sudah lengkap terisi dan terkunci secara otomatis (Hubungi Admin).";
+                } else if (hasSchoolData && !hasBospData) {
+                    btnSimpan.classList.remove("hidden");
+                    title.innerHTML = '<i class="fa-solid fa-sack-dollar text-emerald-600"></i> Input Penerimaan Dana BOSP 2027';
+                    desc.innerText = "Identitas sekolah sudah terkunci. Silakan masukkan nominal Penerimaan Dana BOSP Tahun 2027.";
+                } else {
+                    btnSimpan.classList.remove("hidden");
+                    title.innerHTML = '<i class="fa-solid fa-school-flag text-emerald-600"></i> Input Data Sekolah';
+                    desc.innerText = "Masukkan data identitas sekolah dan penerimaan Dana BOSP Tahun 2027.";
+                }
+            } catch (error) {
+                loadingIndicator.classList.add("hidden");
+                form.classList.remove("hidden");
+                desc.classList.remove("hidden");
+                await showAppAlert("Gagal memuat data master: " + error.message, "Kesalahan", "error");
+            }
+        }
+
+        function closeInputDataModal() {
+            document.getElementById("inputDataModal").classList.remove("flex");
+            document.getElementById("inputDataModal").classList.add("hidden");
+            document.getElementById("masterSekolahForm").reset();
+        }
+
+        async function submitMasterSekolah(event) {
+            event.preventDefault();
+            const btn = document.getElementById("btnSimpanMaster");
+            btn.innerText = "Menyimpan...";
+            btn.disabled = true;
+
+            const data = {
+                npsn: document.getElementById("mNpsn").value,
+                sekolah: document.getElementById("mSekolah").value,
+                kepala: document.getElementById("mKepala").value,
+                nipKepala: document.getElementById("mNipKepala").value,
+                bendahara: document.getElementById("mBendahara").value,
+                nipBendahara: document.getElementById("mNipBendahara").value,
+                komite: document.getElementById("mKomite").value,
+                pengawas: document.getElementById("mPengawas").value,
+                nipPengawas: document.getElementById("mNipPengawas").value,
+                penerimaanBosp: document.getElementById("mPenerimaanBosp").value
+            };
+
+            try {
+                await callGasApi("saveMasterSekolahData", data);
+                const elSekolah = document.getElementById("sidebarNamaSekolah");
+                if (elSekolah && data.sekolah) {
+                    elSekolah.innerText = data.sekolah.trim();
+                }
+                muatDataProporsi(false);
+                await showAppAlert("Sukses! Data sekolah dan anggaran BOSP berhasil disimpan.", "Berhasil", "success");
+                closeInputDataModal();
+            } catch (error) {
+                await showAppAlert("Gagal menyimpan data: " + error.message, "Gagal Menyimpan", "error");
+            } finally {
+                btn.innerText = "Simpan";
+                btn.disabled = false;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 9. UNGGAH DATA PEGAWAI & RAPOR PENDIDIKAN (SHEETJS XLSX GUARDED)
+         * ============================================================================
+         */
+        function openUploadPegawaiModal() {
+            document.getElementById("uploadPegawaiModal").classList.remove("hidden");
+            document.getElementById("uploadPegawaiModal").classList.add("flex");
+        }
+
+        function closeUploadPegawaiModal() {
+            document.getElementById("uploadPegawaiModal").classList.remove("flex");
+            document.getElementById("uploadPegawaiModal").classList.add("hidden");
+            document.getElementById("filePegawaiInput").value = "";
+        }
+
+        function openUploadRaporModal() {
+            document.getElementById("uploadRaporModal").classList.remove("hidden");
+            document.getElementById("uploadRaporModal").classList.add("flex");
+        }
+
+        function closeUploadRaporModal() {
+            document.getElementById("uploadRaporModal").classList.remove("flex");
+            document.getElementById("uploadRaporModal").classList.add("hidden");
+            document.getElementById("fileRaporInput").value = "";
+        }
+
+        async function processUploadFile() {
+            const fileInput = document.getElementById("filePegawaiInput");
+            if (!fileInput.files || fileInput.files.length === 0) {
+                await showAppAlert("Silakan pilih file terlebih dahulu!", "Peringatan", "warning");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            const btn = document.getElementById("btnUpload");
+            btn.innerText = "Mengunggah...";
+            btn.disabled = true;
+
+            if (file.name.endsWith(".xlsx") || file.name.endsWith(".xls")) {
+                if (typeof XLSX === "undefined") {
+                    await showAppAlert("Library pembaca Excel (SheetJS) belum termuat. Silakan unggah file format .CSV.", "Peringatan", "warning");
+                    btn.innerText = "Proses & Unggah";
+                    btn.disabled = false;
+                    return;
+                }
+                reader.onload = async function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: "array" });
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        const csvContent = XLSX.utils.sheet_to_csv(worksheet);
+                        await sendDataToGoogleScript(csvContent, btn);
+                    } catch (err) {
+                        await showAppAlert("Gagal membaca file Excel: " + err.message, "Kesalahan File", "error");
+                        btn.innerText = "Proses & Unggah";
+                        btn.disabled = false;
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                reader.onload = async function(e) {
+                    await sendDataToGoogleScript(e.target.result, btn);
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        async function sendDataToGoogleScript(content, btn) {
+            try {
+                await callGasApi("importDataPegawaiFromCSV", { csvContent: content });
+                await showAppAlert("Sukses! Data pegawai berhasil disimpan.", "Berhasil", "success");
+                closeUploadPegawaiModal();
+            } catch (error) {
+                await showAppAlert("Gagal memproses ke server: " + error.message, "Gagal Unggah", "error");
+            } finally {
+                btn.innerText = "Proses & Unggah";
+                btn.disabled = false;
+            }
+        }
+
+        async function processUploadRaporFile() {
+            const fileInput = document.getElementById("fileRaporInput");
+            if (!fileInput.files || fileInput.files.length === 0) {
+                await showAppAlert("Silakan pilih file Rapor Pendidikan terlebih dahulu!", "Peringatan", "warning");
+                return;
+            }
+
+            if (typeof XLSX === "undefined") {
+                await showAppAlert("Library pembaca Excel (SheetJS) belum termuat.", "Kesalahan", "error");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            const btn = document.getElementById("btnUploadRapor");
+            btn.innerText = "Memproses...";
+            btn.disabled = true;
+
+            reader.onload = async function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: "array" });
+
+                    let targetSheetName = null;
+                    workbook.SheetNames.forEach((name) => {
+                        if (name.trim().toLowerCase().includes("2.2 rekom. prioritas")) {
+                            targetSheetName = name;
+                        }
+                    });
+
+                    if (!targetSheetName) {
+                        targetSheetName = workbook.SheetNames[0];
+                    }
+
+                    const worksheet = workbook.Sheets[targetSheetName];
+                    const csvContent = XLSX.utils.sheet_to_csv(worksheet);
+
+                    await callGasApi("importRaporPendidikan", { csvContent: csvContent });
+                    await showAppAlert("Sukses! Data Rekomendasi Prioritas Rapor Pendidikan berhasil disimpan.", "Berhasil", "success");
+                    closeUploadRaporModal();
+                } catch (err) {
+                    await showAppAlert("Gagal memproses file Rapor: " + err.message, "Gagal Unggah", "error");
+                } finally {
+                    btn.innerText = "Proses & Simpan Rapor";
+                    btn.disabled = false;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        /**
+         * ============================================================================
+         * 10. MODUL PENYUSUNAN LKA (LEMBAR KERJA ARKAS)
+         * ============================================================================
+         */
+        let rkasMasterData = [];
+        let rkasUraianMasterList = [];
+
+        function renderUraianArkasOptions(keyword = "") {
+            const selectUraian = document.getElementById("rkasUraianArkas");
+            const infoEl = document.getElementById("rkasUraianInfo");
+            const clearBtn = document.getElementById("btnResetCariUraian");
+            const previousValue = selectUraian.value;
+
+            const cleanKey = keyword.trim().toLowerCase();
+            if (clearBtn) {
+                clearBtn.classList.toggle("hidden", cleanKey === "");
+            }
+
+            const filtered = cleanKey === ""
+                ? rkasUraianMasterList
+                : rkasUraianMasterList.filter((u) => u.toLowerCase().includes(cleanKey));
+
+            selectUraian.innerHTML = '<option value="">-- Pilih Uraian Kegiatan ARKAS --</option>';
+            filtered.forEach((uraian) => {
+                const opt = document.createElement("option");
+                opt.value = uraian;
+                opt.textContent = uraian;
+                selectUraian.appendChild(opt);
+            });
+
+            if (previousValue && filtered.includes(previousValue)) {
+                selectUraian.value = previousValue;
+            } else if (cleanKey !== "" && filtered.length === 1) {
+                selectUraian.value = filtered[0];
+            }
+
+            if (infoEl) {
+                if (cleanKey !== "") {
+                    infoEl.classList.remove("hidden");
+                    infoEl.textContent = filtered.length > 0
+                        ? `Ditemukan ${filtered.length} pilihan yang cocok.`
+                        : "Tidak ada uraian yang cocok dengan kata kunci tersebut.";
+                } else {
+                    infoEl.classList.add("hidden");
+                }
+            }
+        }
+
+        function filterUraianArkas() {
+            const keyword = document.getElementById("rkasCariUraian").value;
+            renderUraianArkasOptions(keyword);
+        }
+
+        function resetCariUraian() {
+            const inputCari = document.getElementById("rkasCariUraian");
+            inputCari.value = "";
+            renderUraianArkasOptions("");
+            inputCari.focus();
+        }
+
+        async function openRKASModal() {
+            try {
+                const response = await callGasApi("getDataForRKASForm");
+                rkasMasterData = response.rkjpList || [];
+                rkasUraianMasterList = response.uraianList || [];
+
+                const selectBenahi = document.getElementById("rkasKegiatanBenahi");
+                selectBenahi.innerHTML = '<option value="">-- Pilih Kegiatan Benahi --</option>';
+                rkasMasterData.forEach((item, index) => {
+                    const opt = document.createElement("option");
+                    opt.value = String(index);
+                    opt.textContent = item.kegiatanBenahi;
+                    selectBenahi.appendChild(opt);
+                });
+
+                const inputCari = document.getElementById("rkasCariUraian");
+                if (inputCari) inputCari.value = "";
+                renderUraianArkasOptions("");
+
+                const modal = document.getElementById("rkasModal");
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            } catch (err) {
+                await showAppAlert("Gagal memuat data RKAS: " + err.message, "Kesalahan", "error");
+            }
+        }
+
+        function closeRKASModal() {
+            const modal = document.getElementById("rkasModal");
+            modal.classList.remove("flex");
+            modal.classList.add("hidden");
+            document.getElementById("formRKAS").reset();
+            document.getElementById("rkasUraianInfo")?.classList.add("hidden");
+            document.getElementById("btnResetCariUraian")?.classList.add("hidden");
+        }
+
+        function autofillRKASData() {
+            const idx = document.getElementById("rkasKegiatanBenahi").value;
+            if (idx === "") {
+                document.getElementById("rkasPenjelasan").value = "";
+                document.getElementById("rkasKegiatanArkas").value = "";
+                document.getElementById("rkasKodeKegiatan").value = "";
+                return;
+            }
+            const selected = rkasMasterData[idx];
+            document.getElementById("rkasPenjelasan").value = selected.penjelasan || "";
+            document.getElementById("rkasKegiatanArkas").value = selected.kegiatanArkas || "";
+            document.getElementById("rkasKodeKegiatan").value = selected.kodeKegiatan || "";
+        }
+
+        function hitungTotalRKAS() {
+            const jumlah = parseFloat(document.getElementById("rkasJumlah").value) || 0;
+            const harga = parseFloat(document.getElementById("rkasHargaSatuan").value) || 0;
+            const total = jumlah * harga;
+
+            document.getElementById("rkasTotalVal").value = total;
+            document.getElementById("rkasTotalText").value = "Rp " + total.toLocaleString("id-ID");
+        }
+
+        async function submitRKASForm(event) {
+            event.preventDefault();
+            const selectedIdx = document.getElementById("rkasKegiatanBenahi").value;
+            const selectedData = rkasMasterData[selectedIdx] || {};
+
+            const payload = {
+                kegiatanBenahi: selectedData.kegiatanBenahi || "",
+                penjelasan: selectedData.penjelasan || "",
+                kegiatanArkas: selectedData.kegiatanArkas || "",
+                uraianArkas: document.getElementById("rkasUraianArkas").value,
+                bulan: document.getElementById("rkasBulan").value,
+                kodeKegiatan: selectedData.kodeKegiatan || "",
+                jumlahBarang: document.getElementById("rkasJumlah").value,
+                satuanBarang: document.getElementById("rkasSatuan").value,
+                hargaSatuan: document.getElementById("rkasHargaSatuan").value,
+                totalHarga: document.getElementById("rkasTotalVal").value
+            };
+
+            const btn = document.getElementById("btnSimpanRKAS");
+            btn.innerText = "Menyimpan...";
+            btn.disabled = true;
+
+            try {
+                const res = await callGasApi("saveLembarRKAS", payload);
+                await showAppAlert("Sukses! Data Lembar Kerja ARKAS berhasil disimpan.", "Berhasil", "success");
+                closeRKASModal();
+
+                if (res && res.grafik && !res.grafik.error) {
+                    terapkanUpdateDashboard(res.grafik, true);
+                } else {
+                    muatDataProporsi(true);
+                }
+            } catch (err) {
+                await showAppAlert("Gagal menyimpan: " + err.message, "Gagal Menyimpan", "error");
+            } finally {
+                btn.innerText = "Simpan";
+                btn.disabled = false;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 11. RESET DATA PBD & DOWNLOAD DOKUMEN
+         * ============================================================================
+         */
+        async function handleResetRKJP() {
+            const confirmed = await showAppConfirm(
+                "Apakah Anda yakin ingin mengosongkan data IRB, RKJP, dan Lembar Kerja ARKAS? Data yang sudah diisi akan terhapus.",
+                "Konfirmasi Reset Data PBD",
+                "warning"
+            );
+            if (!confirmed) return;
+
+            const btn = document.getElementById("btnResetRKJP");
+            const originalHTML = btn ? btn.innerHTML : "";
+
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sm w-5"></i> <span>Sedang menghapus...</span>';
+                btn.disabled = true;
+            }
+
+            try {
+                await callGasApi("clearTabelRKJPFromWeb");
+                await showAppAlert("Berhasil! Data tabel PBD telah dikosongkan.", "Reset Berhasil", "success");
+                muatDataProporsi(true);
+            } catch (err) {
+                await showAppAlert("Gagal mengosongkan data: " + err.message, "Kesalahan", "error");
+            } finally {
+                if (btn) {
+                    btn.innerHTML = originalHTML;
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        function openDownloadModal() {
+            const modal = document.getElementById("downloadModal");
+            const dateInput = document.getElementById("dlTanggalTitimangsa");
+
+            if (!dateInput.value) {
+                const today = new Date().toISOString().split("T")[0];
+                dateInput.value = today;
+            }
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            updateDownloadDates();
+        }
+
+        async function updateDownloadDates() {
+            const loading = document.getElementById("downloadLoading");
+            const listContainer = document.getElementById("downloadListContainer");
+            const tglVerifikasiVal = document.getElementById("dlTanggalTitimangsa").value;
+            const tglAnalisisVal = document.getElementById("dlTanggalAnalisis").value;
+            const btn = document.getElementById("btnTerapkanTanggal");
+
+            loading.classList.remove("hidden");
+            listContainer.classList.add("hidden");
+            if (btn) btn.disabled = true;
+
+            try {
+                const links = await callGasApi("getDownloadLinks", {
+                    tglVerifikasiStr: tglVerifikasiVal,
+                    tglAnalisisStr: tglAnalisisVal
+                });
+
+                if (links.irb) {
+                    document.getElementById("dlIrbXlsx").href = links.irb.xlsx;
+                    document.getElementById("dlIrbPdf").href = links.irb.pdf;
+                }
+                if (links.rkjp) {
+                    document.getElementById("dlRkjpXlsx").href = links.rkjp.xlsx;
+                    document.getElementById("dlRkjpPdf").href = links.rkjp.pdf;
+                }
+                if (links.arkas) {
+                    document.getElementById("dlArkasXlsx").href = links.arkas.xlsx;
+                    document.getElementById("dlArkasPdf").href = links.arkas.pdf;
+                }
+                if (links.honor) {
+                    document.getElementById("dlHonorPdf").href = links.honor.pdf;
+                    document.getElementById("dlHonorXlsx").href = links.honor.xlsx;
+                }
+                if (links.kegiatanGugus) {
+                    document.getElementById("dlKegiatanGugusPdf").href = links.kegiatanGugus.pdf;
+                    document.getElementById("dlKegiatanGugusXlsx").href = links.kegiatanGugus.xlsx;
+                }
+            } catch (err) {
+                await showAppAlert("Gagal memperbarui dokumen: " + err.message, "Kesalahan", "error");
+            } finally {
+                loading.classList.add("hidden");
+                listContainer.classList.remove("hidden");
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function closeDownloadModal() {
+            const modal = document.getElementById("downloadModal");
+            modal.classList.remove("flex");
+            modal.classList.add("hidden");
+        }
+
+        /**
+         * ============================================================================
+         * 12. GRAFIK PROPORSI KEPATUHAN (SINGLE CHART INSTANCE + ANIMASI ANGKA)
+         * ============================================================================
+         */
+        let myProporsiChart = null;
+        let lastDashboardData = {
+            pemeliharaan: 0, buku: 0, honor: 0, raporPendidikan: 0, lainnya: 0, total: 0,
+            persenPemeliharaan: 0, persenBuku: 0, persenHonor: 0, persenRapor: 0, persenLainnya: 0
+        };
+
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat("id-ID").format(Math.round(Number(angka) || 0));
+        }
+
+        function showDashboardToast(title, desc, status = "loading") {
+            const toast = document.getElementById("dashboardToast");
+            const icon = document.getElementById("dashboardToastIcon");
+            const titleEl = document.getElementById("dashboardToastTitle");
+            const descEl = document.getElementById("dashboardToastDesc");
+            if (!toast) return;
+
+            titleEl.textContent = title;
+            descEl.textContent = desc;
+
+            if (status === "done") {
+                icon.className = "fa-solid fa-circle-check text-emerald-400";
+            } else if (status === "error") {
+                icon.className = "fa-solid fa-triangle-exclamation text-amber-400";
+            } else {
+                icon.className = "fa-solid fa-arrows-rotate fa-spin text-emerald-400";
+            }
+
+            toast.classList.remove("hidden", "toast-enter");
+            toast.classList.add("flex");
+            void toast.offsetWidth;
+            toast.classList.add("toast-enter");
+
+            clearTimeout(window._toastTimer);
+            if (status === "done" || status === "error") {
+                window._toastTimer = setTimeout(() => {
+                    toast.classList.add("hidden");
+                    toast.classList.remove("flex");
+                }, 3200);
+            }
+        }
+
+        function animateValue(el, start, end, duration, isPercent = false) {
+            if (!el) return;
+            if (start === end) {
+                el.textContent = isPercent ? end.toLocaleString("id-ID") + "%" : formatRupiah(end);
+                return;
+            }
+
+            const rowEl = el.closest("tr");
+            if (rowEl) {
+                rowEl.classList.remove("row-updated-flash");
+                void rowEl.offsetWidth;
+                rowEl.classList.add("row-updated-flash");
+            }
+
+            const startTime = performance.now();
+            function step(now) {
+                const progress = Math.min((now - startTime) / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                const current = start + (end - start) * ease;
+
+                if (isPercent) {
+                    const valFmt = Number(current.toFixed(1));
+                    el.textContent = valFmt.toLocaleString("id-ID") + "%";
+                } else {
+                    el.textContent = formatRupiah(current);
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    el.textContent = isPercent ? end.toLocaleString("id-ID") + "%" : formatRupiah(end);
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        async function muatDataProporsi(withToast = false) {
+            const chartCard = document.getElementById("proporsiChart")?.closest(".bg-white");
+            if (withToast) {
+                showDashboardToast("Memperbarui Dashboard...", "Menarik kalkulasi terbaru dari Google Sheets", "loading");
+                if (chartCard) chartCard.classList.add("ring-2", "ring-emerald-400/50", "transition-all");
+            }
+
+            try {
+                const data = await callGasApi("getGrafikProporsi");
+                if (chartCard) {
+                    setTimeout(() => chartCard.classList.remove("ring-2", "ring-emerald-400/50"), 600);
+                }
+                if (!data || data.error) {
+                    if (withToast) {
+                        showDashboardToast("Peringatan Data", data ? data.error : "Data grafik kosong", "error");
+                    }
+                    return;
+                }
+
+                terapkanUpdateDashboard(data, false);
+
+                if (withToast) {
+                    showDashboardToast("Dashboard Diperbarui!", "Grafik & proporsi kepatuhan telah sinkron.", "done");
+                }
+            } catch (err) {
+                if (chartCard) chartCard.classList.remove("ring-2", "ring-emerald-400/50");
+                console.error("Gagal memperbarui grafik:", err);
+                if (withToast) {
+                    showDashboardToast("Gagal Sinkronisasi", err.message || "Periksa koneksi backend.", "error");
+                }
+            }
+        }
+
+        function terapkanUpdateDashboard(data, withToast = false) {
+            if (!data || data.error) return;
+
+            animateValue(document.getElementById("valPemeliharaan"), lastDashboardData.pemeliharaan, data.pemeliharaan, 850, false);
+            animateValue(document.getElementById("valBuku"), lastDashboardData.buku, data.buku, 850, false);
+            animateValue(document.getElementById("valHonor"), lastDashboardData.honor, data.honor, 850, false);
+            animateValue(document.getElementById("valRapor"), lastDashboardData.raporPendidikan, data.raporPendidikan, 850, false);
+            animateValue(document.getElementById("valLainnya"), lastDashboardData.lainnya, data.lainnya, 850, false);
+            animateValue(document.getElementById("valTotal"), lastDashboardData.total, data.total, 950, false);
+
+            animateValue(document.getElementById("persenPemeliharaan"), lastDashboardData.persenPemeliharaan, data.persenPemeliharaan, 850, true);
+            animateValue(document.getElementById("persenBuku"), lastDashboardData.persenBuku, data.persenBuku, 850, true);
+            animateValue(document.getElementById("persenHonor"), lastDashboardData.persenHonor, data.persenHonor, 850, true);
+            animateValue(document.getElementById("persenRapor"), lastDashboardData.persenRapor, data.persenRapor, 850, true);
+            animateValue(document.getElementById("persenLainnya"), lastDashboardData.persenLainnya, data.persenLainnya, 850, true);
+
+            lastDashboardData = Object.assign({}, data);
+
+            updateGrafik([
+                data.persenPemeliharaan,
+                data.persenBuku,
+                data.persenHonor,
+                data.persenRapor,
+                data.persenLainnya
+            ]);
+
+            if (withToast) {
+                showDashboardToast("Dashboard Diperbarui!", "Proporsi anggaran LKA otomatis tersinkron.", "done");
+            }
+        }
+
+        function updateGrafik(values) {
+            if (typeof Chart === "undefined") return;
+            const canvasEl = document.getElementById("proporsiChart");
+            if (!canvasEl) return;
+
+            const safeValues = Array.isArray(values) ? values.map((v) => Number(v) || 0) : [0, 0, 0, 0, 0];
+            const totalNilai = safeValues.reduce((acc, curr) => acc + curr, 0);
+            const isSemuaNol = (totalNilai === 0);
+
+            const chartLabels = isSemuaNol
+                ? ["Belum Ada Data Anggaran"]
+                : ["Belanja Pemeliharaan", "Belanja Buku", "Belanja Honor", "Anggaran Rapor Pendidikan", "Belanja Lainnya"];
+
+            const chartData = isSemuaNol ? [100] : safeValues;
+            const chartColors = isSemuaNol
+                ? ["#e2e8f0"]
+                : ["#3b82f6", "#f59e0b", "#ec4899", "#10b981", "#6366f1"];
+
+            // Hanya buat 1 instance Chart pada #proporsiChart, lalu update()
+            if (myProporsiChart) {
+                myProporsiChart.data.labels = chartLabels;
+                myProporsiChart.data.datasets[0].data = chartData;
+                myProporsiChart.data.datasets[0].backgroundColor = chartColors;
+                myProporsiChart.options.plugins.tooltip.enabled = !isSemuaNol;
+                myProporsiChart.update();
+                return;
+            }
+
+            const ctx = canvasEl.getContext("2d");
+            myProporsiChart = new Chart(ctx, {
+                type: "pie",
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        data: chartData,
+                        backgroundColor: chartColors,
+                        borderColor: "#ffffff",
+                        borderWidth: 2,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        animateRotate: true,
+                        animateScale: true,
+                        duration: 900,
+                        easing: "easeOutQuart"
+                    },
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: {
+                                boxWidth: 12,
+                                padding: 12,
+                                font: { size: 10, family: "'Inter', sans-serif" }
+                            }
+                        },
+                        tooltip: {
+                            enabled: !isSemuaNol,
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.parsed.toLocaleString("id-ID");
+                                    return " " + context.label + ": " + val + "%";
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 13. MODUL IDENTIFIKASI RAPOR PENDIDIKAN (IRB)
+         * ============================================================================
+         */
+        let irbMasterList = [];
+
+        async function openIdentifikasiModal() {
+            const modal = document.getElementById("identifikasiModal");
+            const loading = document.getElementById("irbLoading");
+            const form = document.getElementById("formIRB");
+            const selectId = document.getElementById("irbIdentifikasi");
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            loading.classList.remove("hidden");
+            form.classList.add("hidden");
+
+            try {
+                const dataList = await callGasApi("getIdentifikasiList");
+                loading.classList.add("hidden");
+                form.classList.remove("hidden");
+                irbMasterList = dataList || [];
+
+                if (irbMasterList.length > 0 && irbMasterList[0].labelKategori) {
+                    const lbl = document.getElementById("labelIrbKategori");
+                    if (lbl) lbl.innerText = irbMasterList[0].labelKategori;
+                }
+
+                selectId.innerHTML = '<option value="">-- Pilih Indikator Bermasalah --</option>';
+                const uniqueIds = [];
+                irbMasterList.forEach((item) => {
+                    if (uniqueIds.indexOf(item.identifikasi) === -1) {
+                        uniqueIds.push(item.identifikasi);
+                        const opt = document.createElement("option");
+                        opt.value = item.identifikasi;
+                        opt.textContent = item.identifikasi;
+                        selectId.appendChild(opt);
+                    }
+                });
+            } catch (err) {
+                loading.classList.add("hidden");
+                form.classList.remove("hidden");
+                await showAppAlert("Gagal memuat data Rapor Pendidikan: " + err.message, "Kesalahan", "error");
+            }
+        }
+
+        function onIrbIdentifikasiChange() {
+            const val = document.getElementById("irbIdentifikasi").value;
+            const akarSel = document.getElementById("irbAkarSelect");
+            const benahiSel = document.getElementById("irbBenahiSelect");
+
+            akarSel.innerHTML = '<option value="">-- Pilih Akar Masalah dari Rapor --</option>';
+            benahiSel.innerHTML = '<option value="">-- Pilih Inspirasi Program --</option>';
+            document.getElementById("irbRefleksi").value = "";
+            document.getElementById("irbInspirasiSpesifik").value = "";
+            document.getElementById("irbKegiatanBenahi").value = "";
+            document.getElementById("irbBenahi").value = "";
+
+            if (!val) {
+                document.getElementById("irbSkor").value = "";
+                document.getElementById("irbKategori").value = "";
+                return;
+            }
+
+            const matches = irbMasterList.filter((item) => item.identifikasi === val);
+            if (matches.length > 0) {
+                document.getElementById("irbSkor").value = matches[0].skor || "-";
+
+                const statusVal = matches[0].kategoriAP || "-";
+                const elKategori = document.getElementById("irbKategori");
+                elKategori.value = statusVal;
+
+                elKategori.classList.remove("text-rose-600", "text-amber-600", "text-emerald-600");
+                if (statusVal.toLowerCase() === "kurang") {
+                    elKategori.classList.add("text-rose-600");
+                } else if (statusVal.toLowerCase() === "sedang") {
+                    elKategori.classList.add("text-amber-600");
+                } else {
+                    elKategori.classList.add("text-emerald-600");
+                }
+
+                matches.forEach((m, idx) => {
+                    const opt = document.createElement("option");
+                    opt.value = String(idx);
+                    opt.textContent = m.akarMasalah.length > 75 ? m.akarMasalah.substring(0, 75) + "..." : m.akarMasalah;
+                    akarSel.appendChild(opt);
+                });
+
+                if (matches.length === 1) {
+                    akarSel.value = "0";
+                    onIrbAkarChange();
+                }
+            }
+        }
+
+        function onIrbAkarChange() {
+            const idVal = document.getElementById("irbIdentifikasi").value;
+            const idx = document.getElementById("irbAkarSelect").value;
+            const benahiSel = document.getElementById("irbBenahiSelect");
+            const matches = irbMasterList.filter((item) => item.identifikasi === idVal);
+
+            benahiSel.innerHTML = '<option value="">-- Pilih Inspirasi Program --</option>';
+            if (idx === "" || !matches[idx]) {
+                document.getElementById("irbRefleksi").value = "";
+                document.getElementById("irbInspirasiSpesifik").value = "";
+                document.getElementById("irbKegiatanBenahi").value = "";
+                document.getElementById("irbBenahi").value = "";
+                return;
+            }
+
+            const selected = matches[idx];
+            document.getElementById("irbRefleksi").value = selected.akarMasalah;
+            document.getElementById("irbInspirasiSpesifik").value = selected.inspirasiSpesifik || "-";
+            document.getElementById("irbKegiatanBenahi").value = selected.kegiatanBenahi || "-";
+
+            const listInsp = selected.inspirasiList || [];
+            listInsp.forEach((insp) => {
+                const opt = document.createElement("option");
+                opt.value = insp;
+                opt.textContent = insp.length > 75 ? insp.substring(0, 75) + "..." : insp;
+                benahiSel.appendChild(opt);
+            });
+
+            if (listInsp.length > 0) {
+                document.getElementById("irbBenahi").value = listInsp.map((t, i) => `${i + 1}. ${t}`).join("\n");
+            } else {
+                document.getElementById("irbBenahi").value = selected.kegiatanBenahi || "";
+            }
+        }
+
+        function onIrbBenahiChange() {
+            const val = document.getElementById("irbBenahiSelect").value;
+            if (val) {
+                const current = document.getElementById("irbBenahi").value;
+                document.getElementById("irbBenahi").value = current ? current + "\n- " + val : val;
+            }
+        }
+
+        function closeIdentifikasiModal() {
+            const modal = document.getElementById("identifikasiModal");
+            modal.classList.remove("flex");
+            modal.classList.add("hidden");
+            document.getElementById("formIRB").reset();
+        }
+
+        async function submitIdentifikasiForm(event) {
+            event.preventDefault();
+            const btn = document.getElementById("btnSimpanIRB");
+            btn.innerText = "Menyimpan...";
+            btn.disabled = true;
+
+            const payload = {
+                identifikasi: document.getElementById("irbIdentifikasi").value,
+                skor: document.getElementById("irbSkor").value,
+                kategori: document.getElementById("irbKategori").value,
+                refleksi: document.getElementById("irbRefleksi").value,
+                kegiatanBenahi: document.getElementById("irbKegiatanBenahi").value,
+                inspirasiSpesifik: document.getElementById("irbInspirasiSpesifik").value,
+                benahi: document.getElementById("irbBenahi").value,
+                tindakLanjut: document.getElementById("irbTindakLanjut").value
+            };
+
+            try {
+                await callGasApi("saveIdentifikasiRapor", payload);
+                await showAppAlert("Sukses! Data berhasil disimpan ke sheet IDENTIFIKASI RAPOR PENDIDIKAN.", "Berhasil", "success");
+                closeIdentifikasiModal();
+            } catch (err) {
+                await showAppAlert("Gagal menyimpan: " + err.message, "Gagal Menyimpan", "error");
+            } finally {
+                btn.innerText = "Simpan";
+                btn.disabled = false;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 14. MODUL PETA BENAHI (DARI IRB KE RKJP)
+         * ============================================================================
+         */
+        let pbIrbDataList = [];
+        let pbSnpRefList = [];
+
+        async function openPetaBenahiIRBModal() {
+            const modal = document.getElementById("petaBenahiIRBModal");
+            const loading = document.getElementById("pbIrbLoading");
+            const form = document.getElementById("formPetaBenahiIRB");
+            const selectId = document.getElementById("pbIrbIdentifikasi");
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            loading.classList.remove("hidden");
+            form.classList.add("hidden");
+            document.getElementById("pbIrbSnp").value = "";
+
+            try {
+                const res = await callGasApi("getIRBForPetaBenahi");
+                loading.classList.add("hidden");
+                form.classList.remove("hidden");
+
+                pbIrbDataList = (res && res.irbList) ? res.irbList : (Array.isArray(res) ? res : []);
+                pbSnpRefList = (res && res.snpRefList) ? res.snpRefList : [];
+
+                selectId.innerHTML = '<option value="">-- Pilih Indikator Hasil Identifikasi --</option>';
+                if (pbIrbDataList.length === 0) {
+                    await showAppAlert(
+                        "Belum ada data pada sheet IDENTIFIKASI RAPOR PENDIDIKAN. Silakan isi Form Identifikasi Rapor (IRB) terlebih dahulu.",
+                        "Data Belum Tersedia",
+                        "warning"
+                    );
+                    return;
+                }
+
+                const uniqueIds = [];
+                pbIrbDataList.forEach((item) => {
+                    if (uniqueIds.indexOf(item.identifikasi) === -1) {
+                        uniqueIds.push(item.identifikasi);
+                        const opt = document.createElement("option");
+                        opt.value = item.identifikasi;
+                        opt.textContent = item.identifikasi;
+                        selectId.appendChild(opt);
+                    }
+                });
+            } catch (err) {
+                loading.classList.add("hidden");
+                form.classList.remove("hidden");
+                await showAppAlert("Gagal mengambil data dari Identifikasi Rapor: " + err.message, "Kesalahan", "error");
+            }
+        }
+
+        function onPbIrbIdentifikasiChange() {
+            const idVal = document.getElementById("pbIrbIdentifikasi").value;
+            const akarSel = document.getElementById("pbIrbAkar");
+            const inspSel = document.getElementById("pbIrbInspirasi");
+            const padananSel = document.getElementById("pbIrbPadanan");
+
+            akarSel.innerHTML = '<option value="">-- Pilih Akar Masalah --</option>';
+            inspSel.innerHTML = '<option value="">-- Pilih Salah Satu Inspirasi Kegiatan --</option>';
+            padananSel.innerHTML = '<option value="">-- Pilih Informasi / Padanan --</option>';
+            document.getElementById("pbIrbKegiatan").value = "";
+            document.getElementById("pbIrbSnp").value = "";
+            document.getElementById("pbIrbAnggaran").value = "";
+
+            if (!idVal) return;
+
+            const matches = pbIrbDataList.filter((item) => item.identifikasi === idVal);
+            matches.forEach((m, idx) => {
+                const opt = document.createElement("option");
+                opt.value = String(idx);
+                opt.textContent = m.refleksi;
+                akarSel.appendChild(opt);
+            });
+
+            if (matches.length === 1) {
+                akarSel.value = "0";
+                onPbIrbAkarChange();
+            }
+        }
+
+        function onPbIrbAkarChange() {
+            const idVal = document.getElementById("pbIrbIdentifikasi").value;
+            const idx = document.getElementById("pbIrbAkar").value;
+            const inspSel = document.getElementById("pbIrbInspirasi");
+            const padananSel = document.getElementById("pbIrbPadanan");
+            const matches = pbIrbDataList.filter((item) => item.identifikasi === idVal);
+
+            inspSel.innerHTML = '<option value="">-- Pilih Salah Satu Inspirasi Kegiatan --</option>';
+            padananSel.innerHTML = '<option value="">-- Pilih Informasi / Padanan --</option>';
+            document.getElementById("pbIrbSnp").value = "";
+
+            if (idx === "" || !matches[idx]) {
+                document.getElementById("pbIrbKegiatan").value = "";
+                document.getElementById("pbIrbAnggaran").value = "";
+                return;
+            }
+
+            const selected = matches[idx];
+            document.getElementById("pbIrbKegiatan").value = selected.kegiatanBenahi;
+
+            const statusTL = (selected.tindakLanjut || "").trim().toLowerCase();
+            const isButuhBiaya = statusTL.indexOf("dianggarkan") !== -1;
+            document.getElementById("pbIrbAnggaran").value = isButuhBiaya ? "Ya" : "Tidak";
+
+            const inspList = selected.inspirasiList || [];
+            inspList.forEach((insp) => {
+                const opt = document.createElement("option");
+                opt.value = insp;
+                opt.textContent = insp;
+                opt.title = insp;
+                inspSel.appendChild(opt);
+            });
+
+            if (inspList.length === 1) {
+                inspSel.value = inspList[0];
+                onPbIrbInspirasiChange();
+            }
+
+            const listRW = selected.padananRWList || [];
+            if (listRW.length > 0) {
+                listRW.forEach((itemRW) => {
+                    const opt = document.createElement("option");
+                    opt.value = itemRW;
+                    opt.textContent = itemRW.length > 85 ? itemRW.substring(0, 85) + "..." : itemRW;
+                    opt.title = itemRW;
+                    padananSel.appendChild(opt);
+                });
+                if (listRW.length === 1) {
+                    padananSel.value = listRW[0];
+                }
+                padananSel.title = padananSel.value;
+            } else {
+                const opt = document.createElement("option");
+                opt.value = "-";
+                opt.textContent = "- (Tidak ada rincian padanan)";
+                opt.title = "Tidak ada rincian padanan";
+                padananSel.appendChild(opt);
+                padananSel.value = "-";
+                padananSel.title = "Tidak ada rincian padanan";
+            }
+        }
+
+        function onPbIrbInspirasiChange() {
+            const dipilih = document.getElementById("pbIrbInspirasi").value;
+            const snpInput = document.getElementById("pbIrbSnp");
+            if (!dipilih) {
+                snpInput.value = "";
+                return;
+            }
+
+            const normText = (str) => String(str || "").toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+            const target = normText(dipilih);
+
+            const exactMatch = pbSnpRefList.find((item) => normText(item.uraian) === target);
+            if (exactMatch) {
+                snpInput.value = exactMatch.snp;
+                return;
+            }
+
+            const targetWords = target.split(" ").filter((w) => w.length > 3);
+            let bestMatch = null;
+            let bestScore = 0;
+
+            pbSnpRefList.forEach((item) => {
+                const refNorm = normText(item.uraian);
+                let score = 0;
+                if (refNorm.includes(target) || target.includes(refNorm)) {
+                    score += 10;
+                }
+                targetWords.forEach((w) => {
+                    if (refNorm.includes(w)) score += 1;
+                });
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = item;
+                }
+            });
+
+            snpInput.value = (bestMatch && bestScore >= 2) ? bestMatch.snp : "-";
+        }
+
+        function closePetaBenahiIRBModal() {
+            const modal = document.getElementById("petaBenahiIRBModal");
+            modal.classList.remove("flex");
+            modal.classList.add("hidden");
+            document.getElementById("formPetaBenahiIRB").reset();
+        }
+
+        async function submitPetaBenahiIRBForm(event) {
+            event.preventDefault();
+            const btn = document.getElementById("btnSimpanPbIrb");
+            btn.innerText = "Menyimpan...";
+            btn.disabled = true;
+
+            const akarSel = document.getElementById("pbIrbAkar");
+            const akarTeks = akarSel.options[akarSel.selectedIndex]?.text || "";
+            const pilihanInspirasi = document.getElementById("pbIrbInspirasi").value;
+            const pilihanPadananRW = document.getElementById("pbIrbPadanan").value;
+            const statusBiaya = document.getElementById("pbIrbAnggaran").value;
+
+            const payload = {
+                identifikasi: document.getElementById("pbIrbIdentifikasi").value,
+                akarMasalah: akarTeks,
+                kegiatanBenahi: document.getElementById("pbIrbKegiatan").value,
+                inspirasiText: pilihanInspirasi,
+                membutuhkanBiaya: statusBiaya,
+                arkasText: pilihanPadananRW
+            };
+
+            try {
+                await callGasApi("savePetaBenahiToRKJP", payload);
+                await showAppAlert("Sukses! Data Peta Benahi berhasil disimpan ke sheet RKJP.", "Berhasil", "success");
+                closePetaBenahiIRBModal();
+            } catch (err) {
+                await showAppAlert("Gagal menyimpan: " + err.message, "Gagal Menyimpan", "error");
+            } finally {
+                btn.innerText = "Simpan";
+                btn.disabled = false;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 15. SUBMENU ANALISIS (HONOR, LOMBA GUGUS, WORKSHOP/KKG/BIMTEK)
+         * ============================================================================
+         */
+        function toggleAnalisisDropdown() {
+            const submenu = document.getElementById("submenuAnalisis");
+            const chevron = document.getElementById("iconChevronAnalisis");
+            if (submenu) submenu.classList.toggle("hidden");
+            if (chevron) chevron.classList.toggle("rotate-180");
+        }
+
+        function openAnalisisHonorModal() {
+            const modal = document.getElementById("analisisHonorModal");
+            const form = document.getElementById("formAnalisisHonor");
+            if (form) form.reset();
+            document.getElementById("ahTotalSetahunDisplay").value = "Rp 0";
+            document.getElementById("ahTotalSetahun").value = 0;
+
+            if (modal) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            }
+        }
+
+        function closeAnalisisHonorModal() {
+            const modal = document.getElementById("analisisHonorModal");
+            if (modal) {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        }
+
+        function hitungTotalHonorSetahun() {
+            const honorBulan = parseFloat(document.getElementById("ahHonorBulan").value) || 0;
+            const totalSetahun = honorBulan * 12;
+
+            document.getElementById("ahTotalSetahun").value = totalSetahun;
+            document.getElementById("ahTotalSetahunDisplay").value = "Rp " + totalSetahun.toLocaleString("id-ID");
+        }
+
+        async function submitAnalisisHonorForm(event) {
+            event.preventDefault();
+            const btn = document.getElementById("btnSimpanAnalisisHonor");
+            btn.innerText = "Menyimpan...";
+            btn.disabled = true;
+
+            const payload = {
+                nama: document.getElementById("ahNama").value.trim(),
+                statusPegawai: document.getElementById("ahStatusPegawai").value,
+                jabatan: document.getElementById("ahJabatan").value.trim(),
+                statusDapodik: document.getElementById("ahStatusDapodik").value,
+                nuptk: document.getElementById("ahNuptk").value,
+                honorBulan: parseFloat(document.getElementById("ahHonorBulan").value) || 0,
+                totalSetahun: parseFloat(document.getElementById("ahTotalSetahun").value) || 0
+            };
+
+            try {
+                await callGasApi("saveAnalisisHonor", payload);
+                await showAppAlert("Sukses! Data Analisis Honor berhasil disimpan.", "Berhasil", "success");
+                closeAnalisisHonorModal();
+            } catch (err) {
+                await showAppAlert("Gagal menyimpan: " + err.message, "Gagal Menyimpan", "error");
+            } finally {
+                btn.innerText = "Simpan";
+                btn.disabled = false;
+            }
+        }
+
+        let agDataCache = { lombaMap: {}, kodeList: [] };
+
+        async function openAnalisisGugusModal() {
+            const modal = document.getElementById("analisisGugusModal");
+            const loading = document.getElementById("agLoading");
+            const form = document.getElementById("formAnalisisGugus");
+
+            if (form) {
+                form.reset();
+                form.classList.add("hidden");
+            }
+            if (loading) loading.classList.remove("hidden");
+            document.getElementById("agJumlahTotalDisplay").value = "Rp 0";
+            document.getElementById("agJumlahTotal").value = 0;
+            document.getElementById("agUraianKegiatan").value = "";
+
+            if (modal) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            }
+
+            try {
+                const res = await callGasApi("getDataForAnalisisGugus");
+                agDataCache = res || { lombaMap: {}, kodeList: [] };
+
+                const selLomba = document.getElementById("agJenisLomba");
+                selLomba.innerHTML = '<option value="">-- Pilih Lomba --</option>';
+                Object.keys(agDataCache.lombaMap).forEach((jenis) => {
+                    const opt = document.createElement("option");
+                    opt.value = jenis;
+                    opt.textContent = jenis;
+                    selLomba.appendChild(opt);
+                });
+
+                document.getElementById("agMataLomba").innerHTML = '<option value="">-- Pilih Mata Lomba --</option>';
+
+                const selKode = document.getElementById("agKodeKegiatan");
+                selKode.innerHTML = '<option value="">-- Pilih Kode Kegiatan --</option>';
+                agDataCache.kodeList.forEach((item, idx) => {
+                    const label = item.kode + " - " + item.uraian;
+                    const opt = document.createElement("option");
+                    opt.value = String(idx);
+                    opt.title = label;
+                    opt.textContent = label;
+                    selKode.appendChild(opt);
+                });
+
+                if (loading) loading.classList.add("hidden");
+                if (form) form.classList.remove("hidden");
+            } catch (err) {
+                if (loading) loading.classList.add("hidden");
+                await showAppAlert("Gagal memuat data Analisis Gugus: " + err.message, "Kesalahan", "error");
+            }
+        }
+
+        function closeAnalisisGugusModal() {
+            const modal = document.getElementById("analisisGugusModal");
+            if (modal) {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        }
+
+        function onAgJenisLombaChange() {
+            const jenis = document.getElementById("agJenisLomba").value;
+            const selMata = document.getElementById("agMataLomba");
+            selMata.innerHTML = '<option value="">-- Pilih Mata Lomba --</option>';
+
+            const listMata = agDataCache.lombaMap[jenis] || [];
+            listMata.forEach((mata) => {
+                const opt = document.createElement("option");
+                opt.value = mata;
+                opt.textContent = mata;
+                selMata.appendChild(opt);
+            });
+        }
+
+        function onAgKodeKegiatanChange() {
+            const idx = document.getElementById("agKodeKegiatan").value;
+            const uraianEl = document.getElementById("agUraianKegiatan");
+            if (idx !== "" && agDataCache.kodeList[idx]) {
+                uraianEl.value = agDataCache.kodeList[idx].uraian;
+            } else {
+                uraianEl.value = "";
+            }
+        }
+
+        function hitungTotalAnalisisGugus() {
+            const jml = parseFloat(document.getElementById("agJumlahPeserta").value) || 0;
+            const biaya = parseFloat(document.getElementById("agBiayaPeserta").value) || 0;
+            const total = jml * biaya;
+
+            document.getElementById("agJumlahTotal").value = total;
+            document.getElementById("agJumlahTotalDisplay").value = "Rp " + total.toLocaleString("id-ID");
+        }
+
+        async function submitAnalisisGugusForm(event) {
+            event.preventDefault();
+            const btn = document.getElementById("btnSimpanAnalisisGugus");
+            const idxKode = document.getElementById("agKodeKegiatan").value;
+            const selectedKodeObj = agDataCache.kodeList[idxKode] || { kode: "", uraian: "" };
+
+            btn.innerText = "Menyimpan...";
+            btn.disabled = true;
+
+            const payload = {
+                jenisLomba: document.getElementById("agJenisLomba").value,
+                mataLomba: document.getElementById("agMataLomba").value,
+                jumlahPeserta: parseFloat(document.getElementById("agJumlahPeserta").value) || 0,
+                biayaPeserta: parseFloat(document.getElementById("agBiayaPeserta").value) || 0,
+                jumlahTotal: parseFloat(document.getElementById("agJumlahTotal").value) || 0,
+                waktuPelaksanaan: document.getElementById("agWaktuPelaksanaan").value,
+                kodeKegiatan: selectedKodeObj.kode,
+                uraianKegiatan: selectedKodeObj.uraian
+            };
+
+            try {
+                await callGasApi("saveAnalisisGugus", payload);
+                await showAppAlert("Sukses! Data Analisis Lomba Tk. Gugus berhasil disimpan.", "Berhasil", "success");
+                closeAnalisisGugusModal();
+            } catch (err) {
+                await showAppAlert("Gagal menyimpan: " + err.message, "Gagal Menyimpan", "error");
+            } finally {
+                btn.innerText = "Simpan";
+                btn.disabled = false;
+            }
+        }
+
+        let awDataCache = [];
+
+        async function openAnalisisWorkshopModal() {
+            const modal = document.getElementById("analisisWorkshopModal");
+            const loading = document.getElementById("awLoading");
+            const form = document.getElementById("formAnalisisWorkshop");
+
+            if (form) {
+                form.reset();
+                form.classList.add("hidden");
+            }
+            if (loading) loading.classList.remove("hidden");
+
+            document.getElementById("awPesertaKegiatan").value = "";
+            document.getElementById("awBentukKegiatan").value = "";
+            document.getElementById("awJumlahTotalDisplay").value = "Rp 0";
+            document.getElementById("awJumlahTotal").value = 0;
+
+            if (modal) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            }
+
+            const renderOptions = (list) => {
+                const selNama = document.getElementById("awNamaKegiatan");
+                selNama.innerHTML = '<option value="">-- Pilih Nama Kegiatan --</option>';
+                (list || []).forEach((item, idx) => {
+                    const opt = document.createElement("option");
+                    opt.value = String(idx);
+                    opt.title = item.nama;
+                    opt.textContent = item.nama;
+                    selNama.appendChild(opt);
+                });
+
+                if (loading) loading.classList.add("hidden");
+                if (form) form.classList.remove("hidden");
+            };
+
+            if (Array.isArray(awDataCache) && awDataCache.length > 0) {
+                renderOptions(awDataCache);
+            } else {
+                try {
+                    const res = await callGasApi("getDataForAnalisisWorkshop");
+                    awDataCache = res || [];
+                    renderOptions(awDataCache);
+                } catch (err) {
+                    if (loading) loading.classList.add("hidden");
+                    if (form) form.classList.remove("hidden");
+                    await showAppAlert("Gagal memuat daftar kegiatan: " + err.message, "Kesalahan", "error");
+                }
+            }
+        }
+
+        function closeAnalisisWorkshopModal() {
+            const modal = document.getElementById("analisisWorkshopModal");
+            if (modal) {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        }
+
+        function onAwNamaKegiatanChange() {
+            const idx = document.getElementById("awNamaKegiatan").value;
+            const pesertaEl = document.getElementById("awPesertaKegiatan");
+            const bentukEl = document.getElementById("awBentukKegiatan");
+
+            if (idx !== "" && awDataCache[idx]) {
+                pesertaEl.value = awDataCache[idx].peserta || "";
+                bentukEl.value = awDataCache[idx].bentuk || "";
+            } else {
+                pesertaEl.value = "";
+                bentukEl.value = "";
+            }
+        }
+
+        function hitungTotalAnalisisWorkshop() {
+            const jml = parseFloat(document.getElementById("awJumlahPeserta").value) || 0;
+            const biaya = parseFloat(document.getElementById("awBiayaPeserta").value) || 0;
+            const total = jml * biaya;
+
+            document.getElementById("awJumlahTotal").value = total;
+            document.getElementById("awJumlahTotalDisplay").value = "Rp " + total.toLocaleString("id-ID");
+        }
+
+        async function submitAnalisisWorkshopForm(event) {
+            event.preventDefault();
+            const btn = document.getElementById("btnSimpanAnalisisWorkshop");
+            const idx = document.getElementById("awNamaKegiatan").value;
+            const selectedObj = awDataCache[idx] || { nama: "", bentuk: "", peserta: "" };
+
+            btn.innerText = "Menyimpan...";
+            btn.disabled = true;
+
+            const payload = {
+                namaKegiatan: selectedObj.nama,
+                pesertaKegiatan: selectedObj.peserta || document.getElementById("awPesertaKegiatan").value.trim(),
+                bentukKegiatan: selectedObj.bentuk || document.getElementById("awBentukKegiatan").value.trim(),
+                jumlahPeserta: parseFloat(document.getElementById("awJumlahPeserta").value) || 0,
+                biayaPeserta: parseFloat(document.getElementById("awBiayaPeserta").value) || 0,
+                jumlahTotal: parseFloat(document.getElementById("awJumlahTotal").value) || 0,
+                waktuPelaksanaan: document.getElementById("awWaktuPelaksanaan").value,
+                kodeKegiatan: document.getElementById("awKodeKegiatan").value.trim()
+            };
+
+            try {
+                await callGasApi("saveAnalisisWorkshop", payload);
+                await showAppAlert("Sukses! Data Kegiatan Workshop/KKG/Bimtek berhasil disimpan.", "Berhasil", "success");
+                closeAnalisisWorkshopModal();
+            } catch (err) {
+                await showAppAlert("Gagal menyimpan: " + err.message, "Gagal Menyimpan", "error");
+            } finally {
+                btn.innerText = "Simpan";
+                btn.disabled = false;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 16. PEMBERSIHAN TABEL ANALISIS & NAMA SEKOLAH SIDEBAR
+         * ============================================================================
+         */
+        async function confirmClearAnalisisHonor() {
+            const confirmed = await showAppConfirm(
+                "Yakin ingin mengosongkan seluruh data pada tabel Analisis Honor? Tindakan ini tidak dapat dibatalkan.",
+                "Konfirmasi Bersihkan",
+                "warning"
+            );
+            if (!confirmed) return;
+
+            const btn = document.getElementById("btnBersihkanHonor");
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Membersihkan...';
+            btn.disabled = true;
+
+            try {
+                await callGasApi("clearAnalisisHonor");
+                await showAppAlert("Tabel Analisis Honor berhasil dibersihkan.", "Berhasil", "success");
+                closeAnalisisHonorModal();
+            } catch (err) {
+                await showAppAlert("Gagal membersihkan tabel: " + err.message, "Kesalahan", "error");
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Bersihkan';
+                btn.disabled = false;
+            }
+        }
+
+        async function confirmClearAnalisisLomba() {
+            const confirmed = await showAppConfirm(
+                "Yakin ingin mengosongkan seluruh data pada tabel Analisis Lomba Tk. Gugus?",
+                "Konfirmasi Bersihkan",
+                "warning"
+            );
+            if (!confirmed) return;
+
+            const btn = document.getElementById("btnBersihkanLomba");
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Membersihkan...';
+            btn.disabled = true;
+
+            try {
+                await callGasApi("clearAnalisisLombaGugus");
+                await showAppAlert("Tabel Analisis Lomba Tk. Gugus berhasil dibersihkan.", "Berhasil", "success");
+                closeAnalisisGugusModal();
+            } catch (err) {
+                await showAppAlert("Gagal membersihkan tabel: " + err.message, "Kesalahan", "error");
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Bersihkan';
+                btn.disabled = false;
+            }
+        }
+
+        async function confirmClearAnalisisWorkshop() {
+            const confirmed = await showAppConfirm(
+                "Yakin ingin mengosongkan seluruh data pada tabel Analisis Kegiatan Workshop/KKG/Bimtek Tk. Gugus?",
+                "Konfirmasi Bersihkan",
+                "warning"
+            );
+            if (!confirmed) return;
+
+            const btn = document.getElementById("btnBersihkanWorkshop");
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Membersihkan...';
+            btn.disabled = true;
+
+            try {
+                await callGasApi("clearAnalisisWorkshopGugus");
+                await showAppAlert("Tabel Analisis Kegiatan Workshop/KKG/Bimtek berhasil dibersihkan.", "Berhasil", "success");
+                closeAnalisisWorkshopModal();
+            } catch (err) {
+                await showAppAlert("Gagal membersihkan tabel: " + err.message, "Kesalahan", "error");
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Bersihkan';
+                btn.disabled = false;
+            }
+        }
+
+        async function loadSidebarNamaSekolah() {
+            try {
+                const namaSekolah = await callGasApi("getNamaSekolahMaster");
+                const el = document.getElementById("sidebarNamaSekolah");
+                if (el && namaSekolah) {
+                    el.innerText = namaSekolah;
+                }
+            } catch (err) {
+                console.warn("Gagal memuat nama sekolah:", err);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1805 @@
+/**
+ * ============================================================================
+ * KONFIGURASI BACKEND API - ARB & RKAS 2027
+ * Kompatibel dengan Frontend di Netlify + Database Google Spreadsheets
+ * ============================================================================
+ */
+
+// Opsional: Isi ID Spreadsheet jika script berdiri sendiri (standalone).
+// Jika script terikat langsung dengan Spreadsheet (Container-bound), biarkan kosong "".
+const SPREADSHEET_ID = "";
+
+// Opsional: Token keamanan sederhana agar endpoint tidak sembarang diakses orang lain.
+// Jika diisi (misal: "ARB2027_RAHASIA"), pastikan token yang sama dipasang di HTML Netlify.
+const API_SECRET_TOKEN = "";
+
+/**
+ * Helper untuk mengambil instance Spreadsheet dengan aman
+ */
+function getSpreadsheet() {
+  if (SPREADSHEET_ID && SPREADSHEET_ID.trim() !== "") {
+    return SpreadsheetApp.openById(SPREADSHEET_ID.trim());
+  }
+  return SpreadsheetApp.getActiveSpreadsheet();
+}
+
+/**
+ * Helper untuk membentuk respons JSON standar ke Frontend (Netlify)
+ */
+function createJsonResponse(status, data, message) {
+  var output = {
+    status: status,
+    data: data !== undefined ? data : null,
+    message: message || ""
+  };
+  return ContentService
+    .createTextOutput(JSON.stringify(output))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Endpoint GET: Digunakan untuk mengecek status API (Health Check)
+ */
+function doGet(e) {
+  return createJsonResponse(
+    "success",
+    { service: "ARB & RKAS 2027 API", version: "13.05.2026" },
+    "API Backend ARB & RKAS 2027 aktif dan siap menerima request POST."
+  );
+}
+
+/**
+ * Endpoint POST: Router utama untuk menangani seluruh aksi dari Frontend Netlify
+ */
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return createJsonResponse("error", null, "Payload request kosong.");
+    }
+
+    var requestBody = JSON.parse(e.postData.contents);
+    var action = requestBody.action;
+    var payload = requestBody.payload || {};
+
+    // Validasi Token Keamanan (jika API_SECRET_TOKEN diaktifkan)
+    if (API_SECRET_TOKEN !== "" && requestBody.token !== API_SECRET_TOKEN) {
+      return createJsonResponse("error", null, "Akses ditolak: Token API tidak valid.");
+    }
+
+    if (!action) {
+      return createJsonResponse("error", null, "Parameter 'action' wajib disertakan.");
+    }
+
+    var result;
+
+    switch (action) {
+      // 1. Autentikasi & Identitas Sekolah
+      case "verifyLogin":
+        result = verifyLogin(payload.username, payload.password);
+        break;
+      case "getNamaSekolahMaster":
+        result = getNamaSekolahMaster();
+        break;
+      case "getMasterSekolahData":
+        result = getMasterSekolahData();
+        break;
+      case "saveMasterSekolahData":
+        result = saveMasterSekolahData(payload);
+        break;
+
+      // 2. Dashboard Grafik Proporsi
+      case "getGrafikProporsi":
+        result = getGrafikProporsi();
+        if (result && result.error) {
+          return createJsonResponse("error", null, result.error);
+        }
+        break;
+
+      // 3. Impor Data CSV/Excel
+      case "importDataPegawaiFromCSV":
+        result = importDataPegawaiFromCSV(payload.csvContent);
+        break;
+      case "importRaporPendidikan":
+        result = importRaporPendidikan(payload.csvContent);
+        break;
+
+      // 4. Identifikasi Rapor Pendidikan (IRB)
+      case "getIdentifikasiList":
+        result = getIdentifikasiList();
+        break;
+      case "saveIdentifikasiRapor":
+        result = saveIdentifikasiRapor(payload);
+        break;
+
+      // 5. Peta Benahi & RKJP
+      case "getIRBForPetaBenahi":
+        result = getIRBForPetaBenahi();
+        break;
+      case "savePetaBenahiToRKJP":
+        result = savePetaBenahiToRKJP(payload);
+        break;
+
+      // 6. Lembar Kerja ARKAS (LKA)
+      case "getDataForRKASForm":
+        result = getDataForRKASForm();
+        break;
+      case "saveLembarRKAS":
+        result = saveLembarRKAS(payload);
+        break;
+
+      // 7. Reset & Download Dokumen (Privat)
+      case "clearTabelRKJPFromWeb":
+        result = clearTabelRKJPFromWeb();
+        break;
+      case "getDownloadLinks":
+        result = getDownloadLinks(payload.tglVerifikasiStr, payload.tglAnalisisStr);
+        break;
+      case "downloadDocumentFile":
+        result = downloadDocumentFile(
+          payload.docKey,
+          payload.format,
+          payload.tglVerifikasiStr,
+          payload.tglAnalisisStr
+        );
+        break;
+
+      // 8. Modul Analisis Honor
+      case "saveAnalisisHonor":
+        result = saveAnalisisHonor(payload);
+        break;
+      case "clearAnalisisHonor":
+        result = clearAnalisisHonor();
+        break;
+
+      // 9. Modul Analisis Lomba Tk. Gugus
+      case "getDataForAnalisisGugus":
+        result = getDataForAnalisisGugus();
+        break;
+      case "saveAnalisisGugus":
+        result = saveAnalisisGugus(payload);
+        break;
+      case "clearAnalisisLombaGugus":
+        result = clearAnalisisLombaGugus();
+        break;
+
+      // 10. Modul Analisis Workshop / KKG / Bimtek
+      case "getDataForAnalisisWorkshop":
+        result = getDataForAnalisisWorkshop();
+        break;
+      case "saveAnalisisWorkshop":
+        result = saveAnalisisWorkshop(payload);
+        break;
+      case "clearAnalisisWorkshopGugus":
+        result = clearAnalisisWorkshopGugus();
+        break;
+        // 11. Modul Analisis Kebutuhan Buku & Sarpras
+      case "saveAnalisisBuku":
+        result = saveAnalisisBuku(payload);
+        break;
+      case "clearAnalisisBuku":
+        result = clearAnalisisBuku();
+        break;
+      case "saveAnalisisSarpras":
+        result = saveAnalisisSarpras(payload);
+        break;
+      case "clearAnalisisSarpras":
+        result = clearAnalisisSarpras();
+        break;
+
+      default:
+        return createJsonResponse("error", null, "Action tidak dikenali: " + action);
+    }
+
+    return createJsonResponse("success", result, "OK");
+
+  } catch (err) {
+    return createJsonResponse("error", null, err.message || String(err));
+  }
+}
+
+/* ============================================================================
+ * FUNGSI UTILITAS INTERNAL GOOGLE SHEETS (MENU SPREADSHEET)
+ * ============================================================================ */
+
+function setupSheets() {
+  var ss = getSpreadsheet();
+  var sheets = ['Input Data', 'Rapor Pendidikan', 'Peta Benahi', 'RKT', 'RKAS', 'RBK', 'Analisis'];
+
+  sheets.forEach(function(sheetName) {
+    var sheet = ss.getSheetByName(sheetName);
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+      sheet.getRange('A1').setValue('Data ' + sheetName + ' - Tahun Anggaran 2027');
+      sheet.getRange('A1').setFontWeight('bold');
+      sheet.getRange('A1').setFontSize(12);
+    }
+  });
+
+  try {
+    SpreadsheetApp.getUi().alert('Berhasil!', 'Struktur lembar kerja ARB & RKAS 2027 telah disiapkan.', SpreadsheetApp.getUi().Button.OK);
+  } catch (e) {}
+  return "Berhasil";
+}
+
+function validateBudget() {
+  var sheet = getSpreadsheet().getSheetByName('RKAS');
+  if (!sheet) {
+    try {
+      SpreadsheetApp.getUi().alert('Peringatan', 'Sheet RKAS tidak ditemukan!', SpreadsheetApp.getUi().Button.OK);
+    } catch (e) {}
+    return "Sheet RKAS tidak ditemukan";
+  }
+
+  try {
+    SpreadsheetApp.getUi().alert('Validasi Selesai', 'Data anggaran pada RKAS valid.', SpreadsheetApp.getUi().Button.OK);
+  } catch (e) {}
+  return "Valid";
+}
+
+function showAbout() {
+  try {
+    var htmlOutput = HtmlService.createHtmlOutput(
+      '<div style="font-family: Arial; padding: 10px;">' +
+      '<h3>Analisis Rencana Belanja (ARB) & RKAS 2027</h3>' +
+      '<p>Versi Google Apps Script terintegrasi untuk Perencanaan Berbasis Data (PBD).</p>' +
+      '</div>'
+    ).setWidth(400).setHeight(200);
+    SpreadsheetApp.getUi().showModalDialog(htmlOutput, 'Informasi Sistem');
+  } catch (e) {}
+}
+
+/* ============================================================================
+ * HELPER KOLOM & NORMALISASI TEKS
+ * ============================================================================ */
+
+function colIdx_(colLetter) {
+  var col = 0;
+  var letters = String(colLetter || "").trim().toUpperCase();
+  for (var i = 0; i < letters.length; i++) {
+    col = col * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return col - 1;
+}
+
+function normMatchText_(str) {
+  return String(str || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function readRaporRowSlices_(row) {
+  var cleanCell = function(val) {
+    var s = String(val || "").trim();
+    if (!s || s === "-" || s.indexOf("#") === 0) return "";
+    return s;
+  };
+
+  // Kolom Y sampai AF -> 4. Pilih Inspirasi Kegiatan Pembenahan
+  var inspirasiList = [];
+  var seenInsp = {};
+  for (var cInsp = colIdx_("Y"); cInsp <= colIdx_("AF"); cInsp++) {
+    var vInsp = cleanCell(row[cInsp]);
+    if (vInsp && !seenInsp[vInsp]) {
+      seenInsp[vInsp] = true;
+      inspirasiList.push(vInsp);
+    }
+  }
+
+  // Kolom S sampai V -> 5. Informasi / Padanan ARKAS
+  var arkasList = [];
+  var seenArkas = {};
+  for (var cArk = colIdx_("S"); cArk <= colIdx_("V"); cArk++) {
+    var vArk = cleanCell(row[cArk]);
+    if (vArk && !seenArkas[vArk]) {
+      seenArkas[vArk] = true;
+      arkasList.push(vArk);
+    }
+  }
+
+  return {
+    inspirasiList: inspirasiList,
+    arkasList: arkasList
+  };
+}
+
+/* ============================================================================
+ * FUNGSI LOGIKA BISNIS & OPERASI DATABASE SPREADSHEET
+ * ============================================================================ */
+
+function importDataPegawaiFromCSV(csvContent) {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName('Data Pegawai');
+
+  if (!sheet) {
+    throw new Error('Sheet "Data Pegawai" tidak ditemukan di Google Sheets!');
+  }
+
+  if (!csvContent || String(csvContent).trim() === "") {
+    throw new Error('File kosong atau tidak dapat dibaca!');
+  }
+
+  var firstLines = csvContent.split(/\r?\n/).slice(0, 5).join("\n");
+  var delimiter = (firstLines.match(/;/g) || []).length > (firstLines.match(/,/g) || []).length ? ';' : ',';
+  var parsed = Utilities.parseCsv(csvContent, delimiter);
+
+  if (!parsed || parsed.length < 2) {
+    throw new Error('Format file tidak sesuai! File harus memiliki baris judul kolom dan minimal 1 baris data pegawai.');
+  }
+
+  var headerRow = parsed[0].map(function(cell) {
+    return String(cell || "").trim().toLowerCase();
+  });
+
+  var hasNoCol = (headerRow[0] === "no");
+  var offset = hasNoCol ? 1 : 0;
+
+  var isHeaderValid =
+    headerRow.length >= (6 + offset) &&
+    headerRow[0 + offset] === "nama" &&
+    headerRow[1 + offset] === "nuptk" &&
+    (headerRow[2 + offset] === "jk" || headerRow[2 + offset] === "jenis kelamin") &&
+    headerRow[3 + offset].indexOf("tempat") !== -1 &&
+    headerRow[4 + offset].indexOf("tanggal") !== -1 &&
+    headerRow[5 + offset] === "nip";
+
+  if (!isHeaderValid) {
+    throw new Error(
+      'Format file ditolak! Pastikan baris pertama file memiliki kolom berurutan:\n' +
+      'Nama | NUPTK | JK | Tempat Lahir | Tanggal Lahir | NIP'
+    );
+  }
+
+  var validRows = [];
+  var lastRow = sheet.getLastRow();
+  var writeStartRow = Math.max(lastRow + 1, 2);
+  var currentNo = writeStartRow - 1;
+
+  var existingNames = {};
+  if (lastRow >= 2) {
+    var existingVals = sheet.getRange(2, 2, lastRow - 1, 1).getDisplayValues();
+    for (var k = 0; k < existingVals.length; k++) {
+      var exName = String(existingVals[k][0] || "").trim().toLowerCase();
+      if (exName !== "") existingNames[exName] = true;
+    }
+  }
+
+  for (var i = 1; i < parsed.length; i++) {
+    var cols = parsed[i];
+    if (!cols || cols.length === 0) continue;
+
+    var nama = String(cols[0 + offset] || "").trim();
+    var nuptk = String(cols[1 + offset] || "").trim();
+    var jk = String(cols[2 + offset] || "").trim().toUpperCase();
+    var tempatLahir = String(cols[3 + offset] || "").trim();
+    var tglLahir = String(cols[4 + offset] || "").trim();
+    var nip = String(cols[5 + offset] || "").trim();
+
+    if (nama === "") continue;
+
+    if (jk !== "" && jk !== "L" && jk !== "P") {
+      throw new Error('Format data pada baris ' + (i + 1) + ' tidak valid! Kolom JK harus berisi "L" atau "P".');
+    }
+
+    if (existingNames[nama.toLowerCase()]) {
+      continue;
+    }
+
+    validRows.push([
+      currentNo,
+      nama,
+      nuptk,
+      jk,
+      tempatLahir,
+      tglLahir,
+      nip
+    ]);
+    existingNames[nama.toLowerCase()] = true;
+    currentNo++;
+  }
+
+  if (validRows.length === 0) {
+    throw new Error('Tidak ada data pegawai baru yang ditambahkan (semua data sudah ada atau kosong).');
+  }
+
+  sheet.getRange(writeStartRow, 1, validRows.length, 7).setValues(validRows);
+  SpreadsheetApp.flush();
+  return "Berhasil";
+}
+
+function saveMasterSekolahData(data) {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName('Data Master Sekolah');
+  if (!sheet) {
+    throw new Error('Sheet "Data Master Sekolah" tidak ditemukan di Google Sheets!');
+  }
+
+  var existingNpsn = String(sheet.getRange("A2").getValue() || "").trim();
+  if ((existingNpsn === "" || data.forceUnlock === true) && (data.npsn || data.sekolah)) {
+    sheet.getRange(2, 1, 1, 9).setValues([[
+      data.npsn || "",
+      data.sekolah || "",
+      data.kepala || "",
+      data.nipKepala || "",
+      data.bendahara || "",
+      data.nipBendahara || "",
+      data.komite || "",
+      data.pengawas || "",
+      data.nipPengawas || ""
+    ]]);
+  }
+
+  var sheetGrafik = ss.getSheetByName('GRAFIK PROPORSI KEPATUHAN');
+  if (!sheetGrafik) {
+    throw new Error('Sheet "GRAFIK PROPORSI KEPATUHAN" tidak ditemukan!');
+  }
+
+  var nominalBosp = parseFloat(data.penerimaanBosp) || 0;
+  var cellB2 = sheetGrafik.getRange("B2");
+  cellB2.setValue(nominalBosp);
+  cellB2.setNumberFormat("#,##0");
+
+  SpreadsheetApp.flush();
+  return "Berhasil";
+}
+
+function getMasterSekolahData() {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName('Data Master Sekolah');
+  var sheetGrafik = ss.getSheetByName('GRAFIK PROPORSI KEPATUHAN');
+
+  var bospVal = "";
+  if (sheetGrafik) {
+    var rawBosp = sheetGrafik.getRange("B2").getValue();
+    if (rawBosp !== "" && rawBosp !== null && !isNaN(rawBosp) && Number(rawBosp) > 0) {
+      bospVal = Number(rawBosp);
+    }
+  }
+
+  if (!sheet) {
+    return null;
+  }
+
+  var range = sheet.getRange(2, 1, 1, 9);
+  var values = range.getValues()[0];
+
+  if (!values[0] && bospVal === "") {
+    return null;
+  }
+
+  return {
+    npsn: values[0] || "",
+    sekolah: values[1] || "",
+    kepala: values[2] || "",
+    nipKepala: values[3] || "",
+    bendahara: values[4] || "",
+    nipBendahara: values[5] || "",
+    komite: values[6] || "",
+    pengawas: values[7] || "",
+    nipPengawas: values[8] || "",
+    penerimaanBosp: bospVal
+  };
+}
+
+function importRaporPendidikan(csvContent) {
+  var ss = getSpreadsheet();
+  var targetSheet = ss.getSheetByName('Rapor Pendidikan');
+
+  if (!targetSheet) {
+    targetSheet = ss.insertSheet('Rapor Pendidikan');
+  }
+
+  var firstLines = csvContent.split(/\r?\n/).slice(0, 10).join("\n");
+  var countSemi = (firstLines.match(/;/g) || []).length;
+  var countComma = (firstLines.match(/,/g) || []).length;
+  var delimiter = countSemi > countComma ? ';' : ',';
+
+  var parsedData = Utilities.parseCsv(csvContent, delimiter);
+  if (!parsedData || parsedData.length === 0) {
+    throw new Error("File CSV kosong atau tidak dapat dibaca.");
+  }
+
+  var dataStartIdx = 0;
+  for (var i = 0; i < parsedData.length; i++) {
+    var col0 = String(parsedData[i][0] || "").trim().toLowerCase();
+    var col1 = String(parsedData[i][1] || "").trim().toLowerCase();
+    if (col0 === "no" || col1.indexOf("identifikasi") !== -1 || col1.indexOf("indikator") !== -1) {
+      dataStartIdx = i + 1;
+      if (dataStartIdx < parsedData.length) {
+        var nextCol4 = String(parsedData[dataStartIdx][4] || "").trim().toLowerCase();
+        var nextCol5 = String(parsedData[dataStartIdx][5] || "").trim().toLowerCase();
+        if (nextCol4.indexOf("level 1") !== -1 || nextCol5.indexOf("level 2") !== -1) {
+          dataStartIdx++;
+        }
+      }
+      break;
+    }
+  }
+
+  var finalRows = [];
+  var lastNo = "";
+  var lastIdentifikasi = "";
+  var lastCapaian = "";
+  var lastSkor = "";
+
+  for (var j = dataStartIdx; j < parsedData.length; j++) {
+    var row = parsedData[j];
+    var sliced = [];
+    for (var c = 0; c < 10; c++) {
+      sliced.push(row[c] !== undefined ? String(row[c]).trim() : "");
+    }
+
+    var hasContent = sliced.some(function(cell) { return cell !== ""; });
+    if (!hasContent) continue;
+
+    if (sliced[1] !== "") {
+      lastNo = sliced[0];
+      lastIdentifikasi = sliced[1];
+      lastCapaian = sliced[2];
+      lastSkor = sliced[3];
+    } else if (sliced[4] !== "" || sliced[5] !== "") {
+      sliced[0] = lastNo;
+      sliced[1] = lastIdentifikasi;
+      if (sliced[2] === "") sliced[2] = lastCapaian;
+      if (sliced[3] === "") sliced[3] = lastSkor;
+    }
+
+    if (sliced[1] !== "") {
+      finalRows.push(sliced);
+    }
+  }
+
+  if (finalRows.length === 0) {
+    throw new Error("Tidak ada baris data valid yang ditemukan di dalam file.");
+  }
+
+  var lastSheetRow = targetSheet.getLastRow();
+  if (lastSheetRow >= 3) {
+    targetSheet.getRange(3, 1, lastSheetRow - 2, 10).clearContent();
+  }
+
+  targetSheet.getRange(3, 1, finalRows.length, 10).setValues(finalRows);
+  SpreadsheetApp.flush();
+
+  return "Berhasil";
+}
+
+function getIdentifikasiList() {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName('Rapor Pendidikan');
+
+  if (!sheet) {
+    return [];
+  }
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 3) {
+    return [];
+  }
+
+  var headerKategori =
+    String(sheet.getRange("AQ1").getDisplayValue() || "").trim() ||
+    String(sheet.getRange("AR1").getDisplayValue() || "").trim() ||
+    String(sheet.getRange("AP1").getDisplayValue() || "").trim() ||
+    "Kategori / Status";
+
+  // Baca kolom A sampai AR (minimal 44 kolom)
+  var maxCols = Math.max(sheet.getLastColumn(), 44);
+  var values = sheet.getRange(3, 1, lastRow - 2, maxCols).getDisplayValues();
+  var idxAQ = colIdx_("AQ");
+  var idxAR = colIdx_("AR");
+  var idxAP = colIdx_("AP");
+
+  var dataList = [];
+  for (var i = 0; i < values.length; i++) {
+    var row = values[i];
+    var identifikasi = String(row[1] || "").trim();
+
+    if (identifikasi !== "") {
+      var slices = readRaporRowSlices_(row);
+      var kategori =
+        String(row[idxAQ] || "").trim() ||
+        String(row[idxAR] || "").trim() ||
+        String(row[idxAP] || "").trim() ||
+        "-";
+
+      dataList.push({
+        identifikasi: identifikasi,
+        capaian: row[2] || "-",
+        skor: row[3] || "-",
+        labelKategori: headerKategori,
+        kategoriAP: kategori,
+        akarMasalah: row[5] || "-",
+        kegiatanBenahi: row[6] || "-",
+        inspirasiSpesifik: row[7] ? String(row[7]).trim() : "-",
+        inspirasiList: slices.inspirasiList,
+        arkasList: slices.arkasList
+      });
+    }
+  }
+
+  return dataList;
+}
+
+function savePetaBenahiToRKJP(data) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    throw new Error("Server sedang sibuk memproses input lain. Silakan klik Simpan kembali.");
+  }
+
+  try {
+    var ss = getSpreadsheet();
+    var sheetRKJP = ss.getSheetByName('RKJP');
+
+    if (!sheetRKJP) {
+      throw new Error('Sheet "RKJP" tidak ditemukan!');
+    }
+
+    var startRow = 10;
+    var maxRow = 34;
+
+    var valIdentifikasi = data.identifikasi ? String(data.identifikasi).trim() : "";
+    var valAkarMasalah = data.akarMasalah ? String(data.akarMasalah).trim() : "";
+    var valKegiatanBenahi = data.kegiatanBenahi ? String(data.kegiatanBenahi).trim() : "";
+    var valSnp = data.snp ? String(data.snp).trim() : "";
+    var valPenjelasan = data.inspirasiText ? String(data.inspirasiText).trim() : valKegiatanBenahi;
+
+    var normB = normMatchText_(valIdentifikasi);
+    var normC = normMatchText_(valAkarMasalah);
+    var normD = normMatchText_(valKegiatanBenahi);
+    var normE = normMatchText_(valSnp);
+    var normF = normMatchText_(valPenjelasan);
+
+    var existingData = sheetRKJP.getRange(startRow, 1, maxRow - startRow + 1, 6).getDisplayValues();
+
+    // Hanya gagalkan jika kolom B sampai dengan F sama persis
+    for (var i = 0; i < existingData.length; i++) {
+      var cekB = normMatchText_(existingData[i][1]);
+      var cekC = normMatchText_(existingData[i][2]);
+      var cekD = normMatchText_(existingData[i][3]);
+      var cekE = normMatchText_(existingData[i][4]);
+      var cekF = normMatchText_(existingData[i][5]);
+
+      var snpSama = (normE === "" || normE === "-" || cekE === "" || cekE === "-")
+        ? true
+        : (cekE === normE);
+
+      if (
+        cekB !== "" &&
+        cekB === normB &&
+        cekC === normC &&
+        cekD === normD &&
+        snpSama &&
+        cekF === normF
+      ) {
+        throw new Error('Gagal menyimpan: Data yang sama persis (kolom B s.d. F) sudah ada!');
+      }
+    }
+
+    var targetRow = -1;
+    for (var j = 0; j < existingData.length; j++) {
+      var valId = String(existingData[j][1]).trim();
+      if (valId === "") {
+        targetRow = startRow + j;
+        break;
+      }
+    }
+
+    if (targetRow === -1) {
+      throw new Error('Tabel RKJP sudah penuh (maksimal baris 34)!');
+    }
+
+    var currentNo = targetRow - startRow + 1;
+
+    sheetRKJP.getRange(targetRow, 1).setValue(currentNo);
+    sheetRKJP.getRange(targetRow, 2).setValue(valIdentifikasi);
+    sheetRKJP.getRange(targetRow, 3).setValue(valAkarMasalah);
+    sheetRKJP.getRange(targetRow, 4).setValue(valKegiatanBenahi);
+    sheetRKJP.getRange(targetRow, 6).setValue(valPenjelasan);
+    sheetRKJP.getRange(targetRow, 7).setValue(data.membutuhkanBiaya || "Tidak");
+    sheetRKJP.getRange(targetRow, 9).setValue(data.arkasText || "-");
+
+    SpreadsheetApp.flush();
+    return "Berhasil";
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getDataForRKASForm() {
+  var ss = getSpreadsheet();
+  var sheetRKJP = ss.getSheetByName("RKJP");
+  var rkjpList = [];
+
+  if (sheetRKJP) {
+    // Baris 10 s.d. 34 (25 baris), kolom A s.d. K
+    var data = sheetRKJP.getRange(10, 1, 25, 11).getDisplayValues();
+    for (var i = 0; i < data.length; i++) {
+      var row = data[i];
+      var kegiatanBenahi = String(row[3] || "").trim();
+      var membutuhkanBiaya = String(row[6] || "").trim().toLowerCase();
+
+      if (kegiatanBenahi !== "" && membutuhkanBiaya === "ya") {
+        rkjpList.push({
+          kegiatanBenahi: kegiatanBenahi,
+          penjelasan: row[8] || "",
+          kegiatanArkas: row[5] || "",
+          kodeKegiatan: row[10] || ""
+        });
+      }
+    }
+  }
+
+  var sheetRef = ss.getSheetByName("Kode Referensi");
+  var uraianList = [];
+
+  if (sheetRef) {
+    var lastRefRow = sheetRef.getLastRow();
+    if (lastRefRow >= 2) {
+      var dataRef = sheetRef.getRange(2, 9, lastRefRow - 1, 1).getDisplayValues();
+      var seenUraian = {};
+      for (var j = 0; j < dataRef.length; j++) {
+        var valUraian = String(dataRef[j][0] || "").trim();
+        if (valUraian !== "" && !seenUraian[valUraian]) {
+          seenUraian[valUraian] = true;
+          uraianList.push(valUraian);
+        }
+      }
+    }
+  }
+
+  return {
+    rkjpList: rkjpList,
+    uraianList: uraianList
+  };
+}
+
+function saveLembarRKAS(payload) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    throw new Error("Server sedang sibuk memproses input pengguna lain. Silakan klik Simpan kembali.");
+  }
+
+  try {
+    var ss = getSpreadsheet();
+    var sheet = ss.getSheetByName("Lembar Kerja ARKAS");
+
+    if (!sheet) {
+      throw new Error('Data "Lembar Kerja ARKAS" tidak ditemukan!');
+    }
+
+    var startRow = 11;
+    var maxRow = 36;
+
+    var valB = normMatchText_(payload.kegiatanBenahi);
+    var valC = normMatchText_(payload.penjelasan);
+    var valD = normMatchText_(payload.kegiatanArkas);
+    var valE = normMatchText_(payload.uraianArkas);
+    var valF = normMatchText_(payload.bulan);
+
+    var existingData = sheet.getRange(startRow, 1, maxRow - startRow + 1, 6).getDisplayValues();
+
+    // Cek duplikat: hanya gagal jika kolom B, C, D, E, DAN F sama persis
+    for (var i = 0; i < existingData.length; i++) {
+      var sheetB = normMatchText_(existingData[i][1]);
+      var sheetC = normMatchText_(existingData[i][2]);
+      var sheetD = normMatchText_(existingData[i][3]);
+      var sheetE = normMatchText_(existingData[i][4]);
+      var sheetF = normMatchText_(existingData[i][5]);
+
+      if (
+        sheetB !== "" &&
+        sheetB === valB &&
+        sheetC === valC &&
+        sheetD === valD &&
+        sheetE === valE &&
+        sheetF === valF
+      ) {
+        throw new Error("Gagal menyimpan: Data yang sama persis (kolom B s.d. F) sudah ada!");
+      }
+    }
+
+    // Cari baris kosong pertama (cek kolom B)
+    var targetRow = -1;
+    for (var j = 0; j < existingData.length; j++) {
+      var cekKosong = String(existingData[j][1] || "").trim();
+      if (cekKosong === "") {
+        targetRow = startRow + j;
+        break;
+      }
+    }
+
+    if (targetRow === -1) {
+      throw new Error("Tabel Lembar Kerja ARKAS sudah penuh (maksimal baris 36)!");
+    }
+
+    var currentNo = targetRow - startRow + 1;
+
+    sheet.getRange(targetRow, 1).setValue(currentNo);
+    sheet.getRange(targetRow, 2).setValue(payload.kegiatanBenahi || "");
+    sheet.getRange(targetRow, 3).setValue(payload.penjelasan || "");
+    sheet.getRange(targetRow, 4).setValue(payload.kegiatanArkas || "");
+    sheet.getRange(targetRow, 5).setValue(payload.uraianArkas || "");
+    sheet.getRange(targetRow, 6).setValue(payload.bulan || "");
+    sheet.getRange(targetRow, 8).setValue(payload.jumlahBarang || 0);
+    sheet.getRange(targetRow, 9).setValue(payload.satuanBarang || "");
+    sheet.getRange(targetRow, 10).setValue(payload.hargaSatuan || 0);
+    sheet.getRange(targetRow, 11).setValue(payload.totalHarga || 0);
+
+    SpreadsheetApp.flush();
+
+    return {
+      status: "Success",
+      grafik: getGrafikProporsi()
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function verifyLogin(username, password) {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName("Users");
+
+  if (!sheet) {
+    throw new Error('Data "Users" belum dibuat!');
+  }
+
+  var inputUser = String(username || "").trim();
+  var inputPass = String(password || "").trim();
+  var data = sheet.getDataRange().getValues();
+
+  for (var i = 1; i < data.length; i++) {
+    var dbUser = String(data[i][0]).trim();
+    var dbPass = String(data[i][1]).trim();
+    var dbName = String(data[i][2]).trim();
+    var dbRole = String(data[i][3]).trim();
+
+    if (dbUser === inputUser && dbPass === inputPass) {
+      return {
+        success: true,
+        nama: dbName,
+        role: dbRole
+      };
+    }
+  }
+
+  return {
+    success: false,
+    message: "Username atau Password salah!"
+  };
+}
+
+function clearTabelRKJPFromWeb() {
+  var ss = getSpreadsheet();
+
+  var sheetRKJP = ss.getSheetByName('RKJP');
+  if (sheetRKJP) {
+    sheetRKJP.showRows(10, 25);
+    sheetRKJP.getRange("A10:D34").clearContent();
+    sheetRKJP.getRange("F10:I34").clearContent();
+  }
+
+  var sheetArkas = ss.getSheetByName('Lembar Kerja ARKAS');
+  if (sheetArkas) {
+    sheetArkas.showRows(11, 26); // Baris 11 s.d 36 (26 baris)
+    sheetArkas.getRange("B11:C36").clearContent();
+    sheetArkas.getRange("D11:D36").clearContent();
+    sheetArkas.getRange("E11:F36").clearContent();
+    sheetArkas.getRange("H11:K36").clearContent();
+  }
+
+  var sheetIRB = ss.getSheetByName('IDENTIFIKASI RAPOR PENDIDIKAN');
+  if (sheetIRB) {
+    sheetIRB.showRows(9, 31);
+    sheetIRB.getRange("A9:H39").clearContent();
+    sheetIRB.getRange("Q9:Q39").clearContent();
+  }
+
+  SpreadsheetApp.flush();
+  return "Berhasil";
+}
+
+function buildDocExportConfig_(docKey, tglVerifikasiStr, tglAnalisisStr) {
+  var ss = getSpreadsheet();
+  var teksVerifikasi = "";
+  if (tglVerifikasiStr && String(tglVerifikasiStr).trim() !== "") {
+    teksVerifikasi = "Tanggal : " + formatTanggalIndo(tglVerifikasiStr);
+  }
+  var teksAnalisisGugus = "";
+  if (tglAnalisisStr && String(tglAnalisisStr).trim() !== "") {
+    teksAnalisisGugus = "Bandung Barat, " + formatTanggalIndo(tglAnalisisStr);
+  }
+
+  if (docKey === "irb") {
+    var sheetIRB = ss.getSheetByName("IDENTIFIKASI RAPOR PENDIDIKAN");
+    if (!sheetIRB) return null;
+    filterEmptyRows(sheetIRB, 9, 39, 2);
+    if (teksVerifikasi !== "") sheetIRB.getRange("B43").setValue(teksVerifikasi);
+    return { gid: sheetIRB.getSheetId(), fileName: "Identifikasi_Rapor_Pendidikan_2027", portrait: false };
+  }
+  if (docKey === "rkjp") {
+    var sheetRKJP = ss.getSheetByName("RKJP");
+    if (!sheetRKJP) return null;
+    filterEmptyRows(sheetRKJP, 10, 34, 2);
+    if (teksVerifikasi !== "") sheetRKJP.getRange("C41").setValue(teksVerifikasi);
+    return { gid: sheetRKJP.getSheetId(), fileName: "Lembar_RKJP_2027", portrait: false };
+  }
+  if (docKey === "arkas") {
+    var sheetArkas = ss.getSheetByName("Lembar Kerja ARKAS");
+    if (!sheetArkas) return null;
+    filterEmptyRows(sheetArkas, 11, 36, 2);
+    if (teksVerifikasi !== "") sheetArkas.getRange("C39").setValue(teksVerifikasi);
+    return { gid: sheetArkas.getSheetId(), fileName: "Lembar_Kerja_ARKAS_2027", portrait: false };
+  }
+  if (docKey === "honor") {
+    var sheetHonor = ss.getSheetByName("Analisis Honor");
+    if (!sheetHonor) return null;
+    filterEmptyRows(sheetHonor, 10, 37, 2);
+    if (teksVerifikasi !== "") sheetHonor.getRange("B49").setValue(teksVerifikasi);
+    return { gid: sheetHonor.getSheetId(), fileName: "Analisis_Honor_2027", portrait: true };
+  }
+  if (docKey === "kegiatanGugus") {
+    var sheetGugus = ss.getSheetByName("Analisis Gugus");
+    if (!sheetGugus) return null;
+    filterEmptyRows(sheetGugus, 6, 46, 2);
+    filterEmptyRows(sheetGugus, 51, 71, 2);
+    if (teksAnalisisGugus !== "") sheetGugus.getRange("H74").setValue(teksAnalisisGugus);
+    if (teksVerifikasi !== "") sheetGugus.getRange("E85").setValue(teksVerifikasi);
+    return { gid: sheetGugus.getSheetId(), fileName: "Analisis_Kegiatan_Gugus_2027", portrait: true };
+  }
+  return null;
+}
+
+function getDownloadLinks(tglVerifikasiStr, tglAnalisisStr) {
+  var irbCfg = buildDocExportConfig_("irb", tglVerifikasiStr, tglAnalisisStr);
+  var rkjpCfg = buildDocExportConfig_("rkjp", tglVerifikasiStr, tglAnalisisStr);
+  var arkasCfg = buildDocExportConfig_("arkas", tglVerifikasiStr, tglAnalisisStr);
+  var honorCfg = buildDocExportConfig_("honor", tglVerifikasiStr, tglAnalisisStr);
+  var gugusCfg = buildDocExportConfig_("kegiatanGugus", tglVerifikasiStr, tglAnalisisStr);
+
+  SpreadsheetApp.flush();
+
+  return {
+    supportsPrivateDownload: true,
+    irb: irbCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
+    rkjp: rkjpCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
+    arkas: arkasCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
+    honor: honorCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
+    kegiatanGugus: gugusCfg ? { xlsx: "private-export", pdf: "private-export" } : null
+  };
+}
+
+function downloadDocumentFile(docKey, format, tglVerifikasiStr, tglAnalisisStr) {
+  var cfg = buildDocExportConfig_(String(docKey || "").trim(), tglVerifikasiStr, tglAnalisisStr);
+  if (!cfg) {
+    throw new Error("Sheet dokumen tidak ditemukan di Spreadsheet.");
+  }
+  SpreadsheetApp.flush();
+
+  var ss = getSpreadsheet();
+  var ssId = ss.getId();
+  DriveApp.getFileById(ssId).getName();
+
+  var cleanFormat = String(format || "pdf").toLowerCase() === "xlsx" ? "xlsx" : "pdf";
+  var exportUrl = "https://docs.google.com/spreadsheets/d/" + ssId + "/export?format=" + cleanFormat + "&gid=" + cfg.gid;
+  if (cleanFormat === "pdf") {
+    exportUrl += "&size=A4&portrait=" + (cfg.portrait ? "true" : "false") + "&fitw=true&gridlines=false";
+  }
+
+  var res = UrlFetchApp.fetch(exportUrl, {
+    headers: {
+      Authorization: "Bearer " + ScriptApp.getOAuthToken()
+    },
+    muteHttpExceptions: true
+  });
+
+  var code = res.getResponseCode();
+  var blob = res.getBlob();
+  var contentType = String(blob.getContentType() || "").toLowerCase();
+  if (code !== 200 || contentType.indexOf("text/html") !== -1) {
+    throw new Error(
+      "Gagal mengekspor dokumen privat (HTTP " + code + "). Pastikan sudah Deploy versi baru dan memberi izin akses Google Drive."
+    );
+  }
+
+  return {
+    fileName: cfg.fileName + "." + cleanFormat,
+    mimeType: cleanFormat === "xlsx"
+      ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      : "application/pdf",
+    base64: Utilities.base64Encode(blob.getBytes())
+  };
+}
+
+function formatTanggalIndo(isoDate) {
+  var bulanIndo = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
+  var parts = String(isoDate).split("-");
+  if (parts.length !== 3) return isoDate;
+
+  var tahun = parts[0];
+  var bulan = bulanIndo[parseInt(parts[1], 10) - 1];
+  var tanggal = parseInt(parts[2], 10);
+
+  return tanggal + " " + bulan + " " + tahun;
+}
+
+function filterEmptyRows(sheet, startRow, endRow, checkColIndex) {
+  var numRows = endRow - startRow + 1;
+  var values = sheet.getRange(startRow, checkColIndex, numRows, 1).getValues();
+
+  sheet.showRows(startRow, numRows);
+
+  for (var i = 0; i < values.length; i++) {
+    var cellVal = String(values[i][0]).trim();
+    if (cellVal === "" || cellVal === null) {
+      sheet.hideRows(startRow + i);
+    }
+  }
+}
+
+function getGrafikProporsi() {
+  try {
+    var ss = getSpreadsheet();
+    var sheet = ss.getSheetByName("GRAFIK PROPORSI KEPATUHAN");
+
+    if (!sheet) {
+      return { error: "Sheet GRAFIK PROPORSI KEPATUHAN tidak ditemukan" };
+    }
+
+    var getNum = function(cell) {
+      var val = sheet.getRange(cell).getValue();
+      return typeof val === 'number' ? val : (parseFloat(String(val).replace(/[^0-9.-]+/g, "")) || 0);
+    };
+
+    return {
+      pemeliharaan: getNum("D13"),
+      buku: getNum("D14"),
+      honor: getNum("D15"),
+      raporPendidikan: getNum("D16"),
+      lainnya: getNum("D17"),
+      total: getNum("D18"),
+
+      persenPemeliharaan: Number((getNum("C13") * 100).toFixed(1)),
+      persenBuku: Number((getNum("C14") * 100).toFixed(1)),
+      persenHonor: Number((getNum("C15") * 100).toFixed(1)),
+      persenRapor: Number((getNum("C16") * 100).toFixed(1)),
+      persenLainnya: Number((getNum("C17") * 100).toFixed(1))
+    };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+function saveIdentifikasiRapor(payload) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    throw new Error("Server sedang sibuk memproses input pengguna lain. Silakan coba lagi.");
+  }
+
+  try {
+    var ss = getSpreadsheet();
+    var sheet = ss.getSheetByName("IDENTIFIKASI RAPOR PENDIDIKAN");
+
+    if (!sheet) {
+      throw new Error('Sheet "IDENTIFIKASI RAPOR PENDIDIKAN" tidak ditemukan!');
+    }
+
+    var startRow = 9;
+    var maxRow = 39;
+
+    var valIdentifikasi = payload.identifikasi ? String(payload.identifikasi).trim() : "";
+    var valRefleksi = payload.refleksi ? String(payload.refleksi).trim() : "";
+    var normId = normMatchText_(valIdentifikasi);
+    var normRef = normMatchText_(valRefleksi);
+
+    var existingData = sheet.getRange(startRow, 1, maxRow - startRow + 1, 5).getDisplayValues();
+
+    for (var i = 0; i < existingData.length; i++) {
+      var cekB = normMatchText_(existingData[i][1]);
+      var cekE = normMatchText_(existingData[i][4]);
+      if (cekB !== "" && cekB === normId && cekE === normRef) {
+        throw new Error("Data Identifikasi dan Refleksi yang sama sudah tercatat di baris " + (startRow + i) + "!");
+      }
+    }
+
+    var targetRow = -1;
+    for (var j = 0; j < existingData.length; j++) {
+      var cellB = String(existingData[j][1] || "").trim();
+      if (cellB === "" || cellB.indexOf("[Isi Indikator") !== -1) {
+        targetRow = startRow + j;
+        break;
+      }
+    }
+
+    if (targetRow === -1) {
+      throw new Error("Tabel Identifikasi Rapor Pendidikan sudah penuh (maksimal baris 39)!");
+    }
+
+    var noUrut = targetRow - startRow + 1;
+
+    sheet.getRange(targetRow, 1).setValue(noUrut);
+    sheet.getRange(targetRow, 2).setValue(valIdentifikasi);
+    sheet.getRange(targetRow, 3).setValue(payload.skor || "-");
+    sheet.getRange(targetRow, 4).setValue(payload.kategori || "-");
+    sheet.getRange(targetRow, 5).setValue(valRefleksi);
+    sheet.getRange(targetRow, 6).setValue(payload.kegiatanBenahi || "-");
+    sheet.getRange(targetRow, 7).setValue(payload.benahi || "-");
+    sheet.getRange(targetRow, 8).setValue(payload.tindakLanjut || "-");
+    sheet.getRange(targetRow, 17).setValue(payload.inspirasiSpesifik || "-");
+
+    SpreadsheetApp.flush();
+    return "Success";
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getIRBForPetaBenahi() {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName("IDENTIFIKASI RAPOR PENDIDIKAN");
+
+  if (!sheet) {
+    throw new Error('Sheet "IDENTIFIKASI RAPOR PENDIDIKAN" tidak ditemukan.');
+  }
+
+  // Bangun indeks langsung dari sheet "Rapor Pendidikan" (Y s.d. AF dan S s.d. V)
+  var raporByIdAkar = {};
+  var raporByIdBenahi = {};
+  var raporByAkar = {};
+  var sheetRapor = ss.getSheetByName("Rapor Pendidikan");
+  if (sheetRapor && sheetRapor.getLastRow() >= 3) {
+    var lastRaporRow = sheetRapor.getLastRow();
+    var maxRaporCols = Math.max(sheetRapor.getLastColumn(), 44);
+    var raporVals = sheetRapor.getRange(3, 1, lastRaporRow - 2, maxRaporCols).getDisplayValues();
+    for (var r = 0; r < raporVals.length; r++) {
+      var rRow = raporVals[r];
+      var rId = normMatchText_(rRow[1]);
+      var rAkar = normMatchText_(rRow[5]);
+      var rBenahi = normMatchText_(rRow[6]);
+      if (!rId && !rAkar) continue;
+
+      var rSlices = readRaporRowSlices_(rRow);
+      if (rId && rAkar) {
+        raporByIdAkar[rId + "||" + rAkar] = rSlices;
+      }
+      if (rId && rBenahi && !raporByIdBenahi[rId + "||" + rBenahi]) {
+        raporByIdBenahi[rId + "||" + rBenahi] = rSlices;
+      }
+      if (rAkar && !raporByAkar[rAkar]) {
+        raporByAkar[rAkar] = rSlices;
+      }
+    }
+  }
+
+  var startRow = 9;
+  var numRows = 31;
+  var values = sheet.getRange(startRow, 1, numRows, 23).getDisplayValues();
+  var dataList = [];
+
+  for (var i = 0; i < values.length; i++) {
+    var row = values[i];
+    var noUrut = String(row[0]).trim();
+    var identifikasi = String(row[1]).trim();
+    var refleksi = String(row[4]).trim();
+    var kegiatanBenahi = String(row[5]).trim();
+    var benahiRaw = String(row[6]).trim();
+    var tindakLanjut = String(row[7]).trim();
+
+    if (identifikasi !== "" && noUrut !== "" && identifikasi.indexOf("[Isi Indikator") === -1) {
+      var matchedRapor =
+        raporByIdAkar[normMatchText_(identifikasi) + "||" + normMatchText_(refleksi)] ||
+        raporByIdBenahi[normMatchText_(identifikasi) + "||" + normMatchText_(kegiatanBenahi)] ||
+        raporByAkar[normMatchText_(refleksi)] ||
+        null;
+
+      // Prioritaskan kolom Y s.d. AF dari Rapor Pendidikan
+      var inspirasiList =
+        matchedRapor && matchedRapor.inspirasiList.length > 0
+          ? matchedRapor.inspirasiList
+          : benahiRaw
+              .split(/\r?\n/)
+              .map(function(line) {
+                return line.replace(/^\d+\.\s*/, "").trim();
+              })
+              .filter(function(line) {
+                return line !== "" && line !== "-";
+              });
+
+      // Ambil R..W dari IRB; jika kosong/error (#REF!), fallback ke kolom S..V Rapor Pendidikan
+      var padananRWList = [
+        row[17], row[18], row[19], row[20], row[21], row[22]
+      ].map(function(val) {
+        return String(val || "").trim();
+      }).filter(function(val) {
+        return val !== "" && val !== "-" && val.indexOf("#") !== 0;
+      });
+
+      if (padananRWList.length === 0 && matchedRapor && matchedRapor.arkasList.length > 0) {
+        padananRWList = matchedRapor.arkasList;
+      }
+
+      dataList.push({
+        identifikasi: identifikasi,
+        skor: row[2] || "-",
+        kategori: row[3] || "-",
+        refleksi: refleksi,
+        kegiatanBenahi: kegiatanBenahi,
+        inspirasiList: inspirasiList,
+        padananRWList: padananRWList,
+        tindakLanjut: tindakLanjut
+      });
+    }
+  }
+
+  var snpRefList = [];
+  var sheetRef = ss.getSheetByName("Kode Referensi");
+  if (sheetRef) {
+    var lastRefRow = sheetRef.getLastRow();
+    if (lastRefRow >= 2) {
+      var refVals = sheetRef.getRange(2, 1, lastRefRow - 1, 4).getDisplayValues();
+      for (var k = 0; k < refVals.length; k++) {
+        var kodeBaru = String(refVals[k][0] || "").trim();
+        var snpBaru = String(refVals[k][1] || "").trim();
+        var uraianBaru = String(refVals[k][3] || "").trim();
+        if (uraianBaru !== "" && snpBaru !== "") {
+          snpRefList.push({
+            kode: kodeBaru,
+            snp: snpBaru,
+            uraian: uraianBaru
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    irbList: dataList,
+    snpRefList: snpRefList
+  };
+}
+
+function saveAnalisisHonor(payload) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    throw new Error("Server sedang sibuk memproses input lain. Silakan klik Simpan kembali.");
+  }
+
+  try {
+    var ss = getSpreadsheet();
+    var sheet = ss.getSheetByName("Analisis Honor");
+
+    if (!sheet) {
+      throw new Error('Sheet "Analisis Honor" tidak ditemukan!');
+    }
+
+    var startRow = 10;
+    var maxRow = 41;
+
+    var valNama = payload.nama ? String(payload.nama).trim() : "";
+    var valStatusPegawai = payload.statusPegawai ? String(payload.statusPegawai).trim() : "";
+    var valJabatan = payload.jabatan ? String(payload.jabatan).trim() : "";
+
+    var existingData = sheet.getRange(startRow, 1, maxRow - startRow + 1, 4).getDisplayValues();
+    for (var i = 0; i < existingData.length; i++) {
+      var cekNama = String(existingData[i][1]).trim().toLowerCase();
+      var cekJabatan = String(existingData[i][3]).trim().toLowerCase();
+      if (cekNama !== "" && cekNama === valNama.toLowerCase() && cekJabatan === valJabatan.toLowerCase()) {
+        throw new Error("Gagal menyimpan: Data atas nama " + valNama + " dengan jabatan tersebut sudah ada!");
+      }
+    }
+
+    var targetRow = -1;
+    for (var j = 0; j < existingData.length; j++) {
+      if (String(existingData[j][1]).trim() === "") {
+        targetRow = startRow + j;
+        break;
+      }
+    }
+
+    if (targetRow === -1) {
+      throw new Error("Tabel Analisis Honor sudah penuh (maksimal baris 41)!");
+    }
+
+    var noUrut = targetRow - startRow + 1;
+
+    sheet.getRange(targetRow, 1).setValue(noUrut);
+    sheet.getRange(targetRow, 2).setValue(valNama);
+    sheet.getRange(targetRow, 3).setValue(valStatusPegawai);
+    sheet.getRange(targetRow, 4).setValue(valJabatan);
+    sheet.getRange(targetRow, 5).setValue(payload.statusDapodik || "");
+    sheet.getRange(targetRow, 6).setValue(payload.nuptk || "");
+    sheet.getRange(targetRow, 7).setValue(payload.honorBulan || 0);
+    sheet.getRange(targetRow, 8).setValue(payload.totalSetahun || 0);
+
+    SpreadsheetApp.flush();
+    return "Success";
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getDataForAnalisisGugus() {
+  var ss = getSpreadsheet();
+  var sheetDataAnalis = ss.getSheetByName("Data Analis");
+
+  var lombaMap = {};
+  var kodeList = [];
+
+  if (sheetDataAnalis) {
+    var lastRow = Math.max(sheetDataAnalis.getLastRow(), 37);
+    var values = sheetDataAnalis.getRange(4, 1, lastRow - 3, 7).getDisplayValues();
+    var currentJenis = "";
+    var seenPairs = {};
+
+    for (var i = 0; i < values.length; i++) {
+      var row = values[i];
+      var jenis = String(row[0] || "").trim();
+      var mataLomba = String(row[1] || "").trim();
+
+      if (jenis !== "") {
+        currentJenis = jenis;
+      }
+
+      if (currentJenis !== "" && mataLomba !== "") {
+        if (!lombaMap[currentJenis]) {
+          lombaMap[currentJenis] = [];
+        }
+        if (lombaMap[currentJenis].indexOf(mataLomba) === -1) {
+          lombaMap[currentJenis].push(mataLomba);
+        }
+      }
+
+      var kodeKegiatan = String(row[4] || "").trim();
+      var kodeRekening = String(row[5] || "").trim();
+      var uraianKegiatan = String(row[6] || "").trim();
+
+      if (kodeKegiatan !== "" && uraianKegiatan !== "") {
+        var key = kodeKegiatan + "||" + kodeRekening + "||" + uraianKegiatan;
+        if (!seenPairs[key]) {
+          seenPairs[key] = true;
+          kodeList.push({
+            kode: kodeKegiatan,
+            rekening: kodeRekening,
+            uraian: uraianKegiatan
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    lombaMap: lombaMap,
+    kodeList: kodeList
+  };
+}
+
+function saveAnalisisGugus(payload) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    throw new Error("Server sedang sibuk memproses input lain. Silakan klik Simpan kembali.");
+  }
+
+  try {
+    var ss = getSpreadsheet();
+    var sheet = ss.getSheetByName("Analisis Gugus");
+    if (!sheet) {
+      throw new Error('Sheet "Analisis Gugus" tidak ditemukan!');
+    }
+
+    var startRow = 6;
+    var maxRow = 46;
+
+    var valJenisLomba = payload.jenisLomba ? String(payload.jenisLomba).trim() : "";
+    var valMataLomba = payload.mataLomba ? String(payload.mataLomba).trim() : "";
+
+    var existingData = sheet.getRange(startRow, 1, maxRow - startRow + 1, 3).getDisplayValues();
+    for (var i = 0; i < existingData.length; i++) {
+      var cekB = String(existingData[i][1]).trim().toLowerCase();
+      var cekC = String(existingData[i][2]).trim().toLowerCase();
+      if (cekB !== "" && cekB === valJenisLomba.toLowerCase() && cekC === valMataLomba.toLowerCase()) {
+        throw new Error("Gagal menyimpan: Lomba " + valJenisLomba + " (" + valMataLomba + ") sudah tercatat!");
+      }
+    }
+
+    var targetRow = -1;
+    for (var j = 0; j < existingData.length; j++) {
+      if (String(existingData[j][1]).trim() === "") {
+        targetRow = startRow + j;
+        break;
+      }
+    }
+
+    if (targetRow === -1) {
+      throw new Error("Tabel Analisis Gugus sudah penuh (maksimal baris 46)!");
+    }
+
+    var noUrut = targetRow - startRow + 1;
+
+    sheet.getRange(targetRow, 1).setValue(noUrut);
+    sheet.getRange(targetRow, 2).setValue(valJenisLomba);
+    sheet.getRange(targetRow, 3).setValue(valMataLomba);
+    sheet.getRange(targetRow, 4).setValue(payload.jumlahPeserta || 0);
+    sheet.getRange(targetRow, 5).setValue(payload.biayaPeserta || 0);
+    sheet.getRange(targetRow, 6).setValue(payload.jumlahTotal || 0);
+    sheet.getRange(targetRow, 7).setValue(payload.waktuPelaksanaan || "");
+    sheet.getRange(targetRow, 8).setValue(payload.kodeKegiatan || "");
+
+    sheet.getRange(targetRow, 5, 1, 2).setNumberFormat("#,##0");
+
+    SpreadsheetApp.flush();
+    return "Success";
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getDataForAnalisisWorkshop() {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName("Data Analis");
+  if (!sheet) {
+    var allSheets = ss.getSheets();
+    for (var s = 0; s < allSheets.length; s++) {
+      if (allSheets[s].getName().trim().toLowerCase() === "data analis") {
+        sheet = allSheets[s];
+        break;
+      }
+    }
+  }
+
+  if (!sheet) {
+    throw new Error('Sheet "Data Analis" tidak ditemukan di Spreadsheet!');
+  }
+
+  var list = [];
+  var lastRow = Math.max(sheet.getLastRow(), 39);
+  var values = sheet.getRange(3, 9, lastRow - 2, 5).getDisplayValues(); // Kolom I s.d. M
+
+  for (var i = 0; i < values.length; i++) {
+    var nama = String(values[i][0] || "").trim();
+    var bentuk = String(values[i][1] || "").trim();
+    var peserta = String(values[i][2] || "").trim();
+    var kodeKegiatan = String(values[i][4] || "").trim(); // Kolom M (index 4)
+
+    if (nama !== "") {
+      list.push({
+        nama: nama,
+        bentuk: bentuk,
+        peserta: peserta,
+        kodeKegiatan: kodeKegiatan
+      });
+    }
+  }
+
+  return list;
+}
+
+function saveAnalisisWorkshop(payload) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    throw new Error("Server sedang sibuk memproses input lain. Silakan klik Simpan kembali.");
+  }
+
+  try {
+    var ss = getSpreadsheet();
+    var sheet = ss.getSheetByName("Analisis Gugus");
+
+    if (!sheet) {
+      throw new Error('Sheet "Analisis Gugus" tidak ditemukan!');
+    }
+
+    var startRow = 51;
+    var maxRow = 71;
+
+    var valNama = payload.namaKegiatan ? String(payload.namaKegiatan).trim() : "";
+
+    var existingData = sheet.getRange(startRow, 1, maxRow - startRow + 1, 2).getDisplayValues();
+    var targetRow = -1;
+    for (var j = 0; j < existingData.length; j++) {
+      if (String(existingData[j][1]).trim() === "") {
+        targetRow = startRow + j;
+        break;
+      }
+    }
+
+    if (targetRow === -1) {
+      throw new Error("Tabel Kegiatan Workshop/Bimtek/KKG sudah penuh (maksimal baris 71)!");
+    }
+
+    var noUrut = targetRow - startRow + 1;
+
+    sheet.getRange(targetRow, 1).setValue(noUrut);
+    sheet.getRange(targetRow, 2).setValue(valNama);
+    sheet.getRange(targetRow, 4).setValue(payload.jumlahPeserta || 0);
+    sheet.getRange(targetRow, 5).setValue(payload.biayaPeserta || 0);
+    sheet.getRange(targetRow, 6).setValue(payload.jumlahTotal || 0);
+    sheet.getRange(targetRow, 7).setValue(payload.waktuPelaksanaan || "");
+    sheet.getRange(targetRow, 8).setValue(payload.kodeKegiatan || "");
+    sheet.getRange(targetRow, 9).setValue(payload.bentukKegiatan || "");
+    sheet.getRange(targetRow, 10).setValue(payload.pesertaKegiatan || "");
+
+    sheet.getRange(targetRow, 5, 1, 2).setNumberFormat("#,##0");
+
+    SpreadsheetApp.flush();
+    return "Success";
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function clearAnalisisHonor() {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName("Analisis Honor");
+  if (!sheet) throw new Error('Sheet "Analisis Honor" tidak ditemukan!');
+
+  sheet.showRows(10, 32);
+  sheet.getRange("A10:H41").clearContent();
+
+  SpreadsheetApp.flush();
+  return "Success";
+}
+
+function clearAnalisisLombaGugus() {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName("Analisis Gugus");
+  if (!sheet) throw new Error('Sheet "Analisis Gugus" tidak ditemukan!');
+
+  sheet.showRows(6, 41);
+  sheet.getRange("A6:H46").clearContent();
+
+  SpreadsheetApp.flush();
+  return "Success";
+}
+
+function clearAnalisisWorkshopGugus() {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName("Analisis Gugus");
+  if (!sheet) throw new Error('Sheet "Analisis Gugus" tidak ditemukan!');
+
+  sheet.showRows(51, 21);
+  sheet.getRange("A51:J71").clearContent();
+
+  SpreadsheetApp.flush();
+  return "Success";
+}
+
+function getNamaSekolahMaster() {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName("Data Master Sekolah");
+  if (!sheet) return "Nama Sekolah Belum Diisi";
+
+  var namaSekolah = String(sheet.getRange("B2").getDisplayValue() || "").trim();
+  return namaSekolah !== "" ? namaSekolah : "Nama Sekolah Belum Diisi";
+}
+function AKTIFKAN_IZIN_DOWNLOAD_PRIVAT() {
+  var ss = getSpreadsheet();
+  var file = DriveApp.getFileById(ss.getId());
+  UrlFetchApp.fetch("https://docs.google.com/spreadsheets/d/" + ss.getId() + "/export?format=pdf&gid=0", {
+    headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() },
+    muteHttpExceptions: true
+  });
+  return "Izin Google Drive & Export Privat aktif untuk: " + file.getName();
+}
+function findSheetInsensitive_(ss, targetName) {
+  var sheet = ss.getSheetByName(targetName);
+  if (sheet) return sheet;
+  var sheets = ss.getSheets();
+  var lower = String(targetName || "").trim().toLowerCase();
+  for (var i = 0; i < sheets.length; i++) {
+    if (String(sheets[i].getName() || "").trim().toLowerCase() === lower) {
+      return sheets[i];
+    }
+  }
+  return null;
+}
+
+
+function saveAnalisisBuku(payload) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    throw new Error("Server sedang sibuk memproses input lain. Silakan klik Simpan kembali.");
+  }
+
+  try {
+    var ss = getSpreadsheet();
+    var sheet = findSheetInsensitive_(ss, "Analisis Buku");
+    if (!sheet) {
+      throw new Error('Sheet "Analisis Buku" tidak ditemukan!');
+    }
+
+    var startRow = 11;
+    var maxRow = 60;
+
+    var valKelas = payload.kelas ? String(payload.kelas).trim() : "";
+    var valJenis = payload.jenisBuku ? String(payload.jenisBuku).trim() : "";
+    var valJudul = payload.judulBuku ? String(payload.judulBuku).trim() : "";
+
+    var existingData = sheet.getRange(startRow, 1, maxRow - startRow + 1, 4).getDisplayValues();
+    for (var i = 0; i < existingData.length; i++) {
+      var cekB = String(existingData[i][1] || "").trim().toLowerCase();
+      var cekC = String(existingData[i][2] || "").trim().toLowerCase();
+      var cekD = String(existingData[i][3] || "").trim().toLowerCase();
+      if (
+        cekD !== "" &&
+        cekB === valKelas.toLowerCase() &&
+        cekC === valJenis.toLowerCase() &&
+        cekD === valJudul.toLowerCase()
+      ) {
+        throw new Error('Gagal menyimpan: Buku "' + valJudul + '" untuk ' + valKelas + ' sudah ada!');
+      }
+    }
+
+    var targetRow = -1;
+    for (var j = 0; j < existingData.length; j++) {
+      var colB = String(existingData[j][1] || "").trim();
+      var colD = String(existingData[j][3] || "").trim();
+      if (colB === "" && colD === "") {
+        targetRow = startRow + j;
+        break;
+      }
+    }
+
+    if (targetRow === -1) {
+      throw new Error("Tabel Analisis Buku sudah penuh (maksimal baris 60)!");
+    }
+
+    var noUrut = targetRow - startRow + 1;
+    sheet.getRange(targetRow, 1).setValue(noUrut);
+    sheet.getRange(targetRow, 2).setValue(valKelas);
+    sheet.getRange(targetRow, 3).setValue(valJenis);
+    sheet.getRange(targetRow, 4).setValue(valJudul);
+
+    var cellHet = sheet.getRange(targetRow, 5);
+    cellHet.setValue(payload.het || 0);
+    cellHet.setNumberFormat("#,##0");
+
+    sheet.getRange(targetRow, 6).setValue(payload.jumlahSiswaGuru || 0);
+    sheet.getRange(targetRow, 7).setValue(payload.jmlBukuAda || 0);
+
+    var cellKebutuhan = sheet.getRange(targetRow, 8);
+    if (!cellKebutuhan.getFormula()) {
+      cellKebutuhan.setValue(payload.jumlahKebutuhan || 0);
+    }
+
+    sheet.getRange(targetRow, 9).setValue(payload.satuan || "Eks");
+
+    var cellTotal = sheet.getRange(targetRow, 10);
+    if (!cellTotal.getFormula()) {
+      cellTotal.setValue(payload.jumlahTotal || 0);
+      cellTotal.setNumberFormat("#,##0");
+    }
+
+    sheet.getRange(targetRow, 11).setValue(payload.penyedia || "");
+
+    SpreadsheetApp.flush();
+    return "Success";
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function clearAnalisisBuku() {
+  var ss = getSpreadsheet();
+  var sheet = findSheetInsensitive_(ss, "Analisis Buku");
+  if (!sheet) throw new Error('Sheet "Analisis Buku" tidak ditemukan!');
+
+  var startRow = 11;
+  var numRows = 50; // Baris 11 s.d. 60
+  sheet.showRows(startRow, numRows);
+  sheet.getRange(startRow, 1, numRows, 7).clearContent(); // A..G
+  sheet.getRange(startRow, 9, numRows, 1).clearContent(); // I
+  sheet.getRange(startRow, 11, numRows, 1).clearContent(); // K
+
+  // Jaga rumus jika kolom H atau J memiliki formula
+  var rangeH = sheet.getRange(startRow, 8, numRows, 1);
+  var formH = rangeH.getFormulas();
+  var rangeJ = sheet.getRange(startRow, 10, numRows, 1);
+  var formJ = rangeJ.getFormulas();
+  for (var i = 0; i < numRows; i++) {
+    if (!formH[i][0]) sheet.getRange(startRow + i, 8).clearContent();
+    if (!formJ[i][0]) sheet.getRange(startRow + i, 10).clearContent();
+  }
+
+  SpreadsheetApp.flush();
+  return "Success";
+}
+
+function saveAnalisisSarpras(payload) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    throw new Error("Server sedang sibuk memproses input lain. Silakan klik Simpan kembali.");
+  }
+
+  try {
+    var ss = getSpreadsheet();
+    var sheet = findSheetInsensitive_(ss, "Analisis Sarpras");
+    if (!sheet) {
+      throw new Error('Sheet "Analisis Sarpras" tidak ditemukan!');
+    }
+
+    var startRow = 4;
+    var maxRow = 30;
+
+    var valJenisAlat = payload.jenisAlat ? String(payload.jenisAlat).trim() : "";
+    var valSpek = payload.spesifikasi ? String(payload.spesifikasi).trim() : "";
+
+    var existingData = sheet.getRange(startRow, 1, maxRow - startRow + 1, 7).getDisplayValues();
+    for (var i = 0; i < existingData.length; i++) {
+      var cekB = String(existingData[i][1] || "").trim().toLowerCase();
+      var cekG = String(existingData[i][6] || "").trim().toLowerCase();
+      if (cekB !== "" && cekB === valJenisAlat.toLowerCase() && cekG === valSpek.toLowerCase()) {
+        throw new Error('Gagal menyimpan: Sarana "' + valJenisAlat + '" sudah tercatat!');
+      }
+    }
+
+    var targetRow = -1;
+    for (var j = 0; j < existingData.length; j++) {
+      if (String(existingData[j][1] || "").trim() === "") {
+        targetRow = startRow + j;
+        break;
+      }
+    }
+
+    if (targetRow === -1) {
+      throw new Error("Tabel Analisis Sarpras sudah penuh (maksimal baris 30)!");
+    }
+
+    var noUrut = targetRow - startRow + 1;
+    sheet.getRange(targetRow, 1).setValue(noUrut);
+    sheet.getRange(targetRow, 2).setValue(valJenisAlat);
+    sheet.getRange(targetRow, 3).setValue(payload.jumlahBaik || 0);
+    sheet.getRange(targetRow, 4).setValue(payload.jumlahRusakRingan || 0);
+    sheet.getRange(targetRow, 5).setValue(payload.jumlahRusakBerat || 0);
+    sheet.getRange(targetRow, 6).setValue(payload.kebutuhanIdeal || 0);
+    sheet.getRange(targetRow, 7).setValue(valSpek);
+
+    var cellSumber = sheet.getRange(targetRow, 8);
+    if (!cellSumber.getFormula()) {
+      cellSumber.setValue(payload.sumberAnggaran || "Dana BOS");
+    }
+
+    SpreadsheetApp.flush();
+    return "Success";
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function clearAnalisisSarpras() {
+  var ss = getSpreadsheet();
+  var sheet = findSheetInsensitive_(ss, "Analisis Sarpras");
+  if (!sheet) throw new Error('Sheet "Analisis Sarpras" tidak ditemukan!');
+
+  sheet.showRows(4, 27); // Baris 4 s.d. 30
+  sheet.getRange("A4:G30").clearContent();
+
+  var rangeH = sheet.getRange("H4:H30");
+  var formH = rangeH.getFormulas();
+  for (var i = 0; i < formH.length; i++) {
+    if (!formH[i][0]) {
+      sheet.getRange(4 + i, 8).setValue("Dana BOS");
+    }
+  }
+
+  SpreadsheetApp.flush();
+  return "Success";
+}

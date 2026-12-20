@@ -1,0 +1,33 @@
+{
+  "name": "givemefive-sekolah-desktop",
+  "version": "1.0.0",
+  "description": "Aplikasi Desktop & Offline BOSMART, ARB & RKAS 2027, dan Cendekia Library",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "id.givemefive.sekolah.desktop",
+    "productName": "Give Me Five Sekolah",
+    "files": [
+      "main.js",
+      "app.html",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

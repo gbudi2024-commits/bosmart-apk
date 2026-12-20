@@ -1,0 +1,6 @@
+{
+  "name": "Remix Remix BOSMART - Aplikasi Pembantu Laporan BOSP",
+  "description": "Aplikasi web manajemen dan pelaporan dana BOSP sekolah (BKU, RAPBS, PTK, Rekap Pajak, Rekonsiliasi, SPJ, Kwitansi, SPPD, Rapat, dan Register Kas) siap hosting publik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

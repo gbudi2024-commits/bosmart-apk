@@ -1,0 +1,16 @@
+GIVE ME FIVE - DESKTOP SUITE (.EXE BUILDER)
+Berisi 3 Aplikasi Sekolah (BOSMART + ARB & RKAS 2027 + Cendekia Library)
+
+CARA 1 — TANPA INSTALL NODE.JS (LANGSUNG OFFLINE):
+- Cukup klik 2x file "app.html" untuk membuka langsung di browser laptop
+  meskipun tanpa internet.
+
+CARA 2 — JALANKAN SEBAGAI APLIKASI DESKTOP WINDOWS / BUAT FILE .EXE:
+1. Pastikan Node.js (https://nodejs.org) sudah terpasang di Windows.
+2. Untuk langsung membuka jendela desktop: klik 2x "JALANKAN-DESKTOP.bat".
+3. Untuk menghasilkan file installer ".exe" asli: klik 2x "BUILD-JADI-EXE.bat".
+   Hasil installer & versi portable ".exe" akan muncul di folder "dist".
+
+Tips Keamanan Data Offline:
+Gunakan tombol "Offline & Backup -> Ekspor Cadangan (.json)" secara berkala
+untuk menyimpan salinan data ke flashdisk atau Google Drive.

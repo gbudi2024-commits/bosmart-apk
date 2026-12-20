@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Give Me Five — Cendekia Library</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans (UI) & Merriweather (Bacaan Buku) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        serif: ['"Merriweather"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Fokus Keyboard Aksesibel (WCAG AA/AAA) */
+        *:focus-visible {
+            outline: 3px solid #10b981;
+            outline-offset: 2px;
+        }
+
+        /* Scrollbar Halus */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+
+        /* Animasi Masuk Halus */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-card {
+            animation: fadeSlideUp 0.28s ease-out forwards;
+        }
+
+        /* Mode Mini Sidebar di Desktop saat Hamburger diklik */
+        @media (min-width: 1024px) {
+            body.sidebar-collapsed #app-sidebar {
+                width: 5.25rem;
+            }
+            body.sidebar-collapsed .sidebar-label,
+            body.sidebar-collapsed .sidebar-section-title,
+            body.sidebar-collapsed #sidebar-brand-text,
+            body.sidebar-collapsed #sidebar-user-details {
+                display: none !important;
+            }
+            body.sidebar-collapsed .sidebar-nav-btn {
+                justify-content: center;
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
+            }
+            body.sidebar-collapsed #sidebar-profile-card {
+                justify-content: center;
+                padding: 0.65rem;
+            }
+        }
+
+        /* Aturan Khusus Cetak (Print / Simpan PDF) untuk Kartu Anggota & Laporan */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            body.printing-card #print-card-area,
+            body.printing-card #print-card-area * {
+                visibility: visible !important;
+            }
+            body.printing-card #print-card-area {
+                position: fixed !important;
+                left: 50% !important;
+                top: 50% !important;
+                transform: translate(-50%, -50%) !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body.printing-report #print-report-area,
+            body.printing-report #print-report-area * {
+                visibility: visible !important;
+            }
+            body.printing-report #print-report-area {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                padding: 16px !important;
+                background: #ffffff !important;
+                color: #0f172a !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex selection:bg-emerald-600 selection:text-white">
+
+    <!-- Skip to Content Link untuk Aksesibilitas -->
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-3 focus:bg-emerald-700 focus:text-white focus:font-bold focus:rounded-xl focus:shadow-lg">
+        Langsung ke Konten Utama
+    </a>
+
+    <!-- ===================================================================== -->
+    <!-- LAYAR LOGIN OVERLAY TERPUSAT DENGAN LATAR DASHBOARD BURAM             -->
+    <!-- ===================================================================== -->
+    <div id="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-heading"
+        class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4 transition-opacity duration-300">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl max-w-[400px] w-full p-7 sm:p-8 text-center animate-card">
+            <!-- Logo Brand Google Drive dengan Fallback -->
+            <div class="w-16 h-16 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center mx-auto shadow-lg shadow-emerald-600/15 mb-4 overflow-hidden p-1.5">
+                <img src="https://drive.google.com/thumbnail?id=1CECWGFH5t1mU8iu-m5uhWkJ8YG7nNfpO&sz=w400"
+                     alt="Logo Cendekia Library"
+                     class="w-full h-full object-contain rounded-xl"
+                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                <div class="hidden w-full h-full rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center">
+                    <i data-lucide="book-open-check" class="w-8 h-8"></i>
+                </div>
+            </div>
+
+            <p class="text-xs font-extrabold tracking-widest uppercase text-emerald-600 dark:text-emerald-400">Cendekia Library</p>
+            <h2 id="login-heading" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">Silahkan Login</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 mb-6">Masukkan akun Anda untuk mengakses dashboard</p>
+
+            <!-- Alert Error Login -->
+            <div id="login-error-box" role="alert" class="hidden mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-semibold text-left flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                <span id="login-error-text">Username atau password salah.</span>
+            </div>
+
+            <form id="login-form" class="space-y-4 text-left">
+                <div>
+                    <label for="login-username" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Username</label>
+                    <input type="text" id="login-username" required autocomplete="username" placeholder="Masukan User"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:bg-white dark:focus:bg-slate-900 transition">
+                </div>
+
+                <div>
+                    <label for="login-password" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Password</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••"
+                            class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:bg-white dark:focus:bg-slate-900 transition">
+                        <button type="button" id="toggle-password-btn" aria-label="Tampilkan atau sembunyikan password"
+                            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+                            <i data-lucide="eye" id="eye-icon" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="login-submit-btn"
+                    class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2 mt-2">
+                    <span id="login-btn-text">Masuk ke Sistem</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- BACKDROP MOBILE SIDEBAR                                               -->
+    <!-- ===================================================================== -->
+    <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-xs lg:hidden transition-opacity"></div>
+
+    <!-- ===================================================================== -->
+    <!-- SIDEBAR NAVIGASI KIRI RESPONSIF                                       -->
+    <!-- ===================================================================== -->
+    <aside id="app-sidebar" aria-label="Menu Navigasi Utama"
+        class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-all duration-300 -translate-x-full lg:translate-x-0 shrink-0">
+
+        <!-- Bagian Atas Sidebar: Brand & Menu -->
+        <div class="flex flex-col min-h-0 flex-grow overflow-y-auto">
+            <!-- Header Logo Sidebar -->
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shadow-sm shrink-0 overflow-hidden p-1">
+                        <img src="https://drive.google.com/thumbnail?id=1CECWGFH5t1mU8iu-m5uhWkJ8YG7nNfpO&sz=w400"
+                             alt="Logo Cendekia Library"
+                             class="w-full h-full object-contain rounded-lg"
+                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                        <div class="hidden w-full h-full rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white">
+                            <i data-lucide="book-open-check" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div id="sidebar-brand-text" class="min-w-0">
+                        <h1 class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none truncate">
+                            Cendekia<span class="text-emerald-600 dark:text-emerald-400">Library</span>
+                        </h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1 truncate">Perpustakaan Digital</p>
+                    </div>
+                </div>
+
+                <!-- Tombol Tutup Sidebar di Mobile -->
+                <button type="button" id="close-mobile-sidebar" aria-label="Tutup menu navigasi"
+                    class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Daftar Navigasi & Aksi -->
+            <nav class="p-3.5 space-y-6">
+                <!-- Grup 1: Menu Utama -->
+                <div class="space-y-1">
+                    <p class="sidebar-section-title px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Menu Utama</p>
+
+                    <button type="button" id="nav-tab-all" onclick="switchTab('all'); closeMobileSidebarOnSelect();"
+                        class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition">
+                        <i data-lucide="layout-grid" class="w-5 h-5 shrink-0"></i>
+                        <span class="sidebar-label truncate">Semua Katalog</span>
+                    </button>
+
+                    <button type="button" id="nav-tab-borrowed" onclick="switchTab('borrowed'); closeMobileSidebarOnSelect();"
+                        class="admin-only hidden sidebar-nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <i data-lucide="book-marked" class="w-5 h-5 shrink-0"></i>
+                            <span class="sidebar-label truncate">Buku Saya / Pinjam</span>
+                        </span>
+                        <span id="sidebar-borrowed-badge" class="sidebar-label px-2 py-0.5 text-xs rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 font-extrabold">0</span>
+                    </button>
+
+                    <button type="button" id="nav-tab-members" onclick="switchTab('members'); closeMobileSidebarOnSelect();"
+                        class="admin-only hidden sidebar-nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <i data-lucide="id-card" class="w-5 h-5 shrink-0"></i>
+                            <span class="sidebar-label truncate">Daftar Anggota</span>
+                        </span>
+                        <span id="sidebar-members-badge" class="sidebar-label px-2 py-0.5 text-xs rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300 font-extrabold">0</span>
+                    </button>
+                </div>
+
+                <!-- Grup 2: Kelola Pustaka (Khusus Admin) -->
+                <div class="admin-only hidden space-y-1 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <p class="sidebar-section-title px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Kelola Pustaka</p>
+
+                    <button type="button" id="sidebar-add-book-btn" onclick="openAddModal(); closeMobileSidebarOnSelect();"
+                        class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/50 hover:text-blue-700 dark:hover:text-blue-300 transition">
+                        <i data-lucide="plus-circle" class="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0"></i>
+                        <span class="sidebar-label truncate">+ Tambah Buku</span>
+                    </button>
+
+                    <button type="button" id="sidebar-add-member-btn" onclick="openAddMemberModal(); closeMobileSidebarOnSelect();"
+                        class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover:text-emerald-700 dark:hover:text-emerald-300 transition">
+                        <i data-lucide="user-plus" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                        <span class="sidebar-label truncate">+ Tambah Anggota</span>
+                    </button>
+
+                    <button type="button" id="sidebar-report-btn" onclick="openReportModal(); closeMobileSidebarOnSelect();"
+                        class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-300 transition">
+                        <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                        <span class="sidebar-label truncate">Laporan & Ekspor</span>
+                    </button>
+                </div>
+
+                <!-- Grup 3: Pengaturan -->
+                <div class="space-y-1 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <p class="sidebar-section-title px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Pengaturan</p>
+
+                    <button type="button" id="sync-sheets-btn"
+                        class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="refresh-cw" id="sync-icon" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                        <span class="sidebar-label truncate">Sinkronkan</span>
+                    </button>
+
+                    <button type="button" id="theme-toggle"
+                        class="sidebar-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="moon" id="icon-moon" class="w-5 h-5 block dark:hidden shrink-0"></i>
+                        <i data-lucide="sun" id="icon-sun" class="w-5 h-5 hidden dark:block text-amber-400 shrink-0"></i>
+                        <span class="sidebar-label truncate" id="theme-label">Mode Gelap</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Bagian Bawah Sidebar: Profil Pengguna & Tombol Keluar -->
+        <div class="p-3.5 border-t border-slate-200 dark:border-slate-800 space-y-2.5 bg-slate-50/70 dark:bg-slate-900/90">
+            <div id="sidebar-profile-card" class="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
+                <div class="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                </div>
+                <div id="sidebar-user-details" class="min-w-0 leading-tight">
+                    <p id="header-user-name" class="text-xs font-extrabold text-slate-900 dark:text-white truncate">Pengguna</p>
+                    <span id="header-user-role" class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mt-0.5">● Role</span>
+                </div>
+            </div>
+
+            <button type="button" id="logout-btn" aria-label="Keluar dari akun"
+                class="sidebar-nav-btn w-full py-2.5 px-3.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-label">Keluar</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- AREA KANAN: TOPBAR HAMBURGER + KONTEN UTAMA + FOOTER                  -->
+    <!-- ===================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- TOPBAR RINGKAS DENGAN HAMBURGER MENU & PENCARIAN -->
+        <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <!-- Tombol Hamburger Menu -->
+                    <button type="button" id="hamburger-btn" aria-label="Buka atau ciutkan menu navigasi"
+                        class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <h2 id="topbar-page-title" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">
+                        Semua Katalog Buku
+                    </h2>
+                </div>
+
+                <!-- Bar Pencarian Real-time -->
+                <div class="relative flex-grow max-w-md w-full sm:w-auto">
+                    <label for="search-input" class="sr-only">Cari judul buku, penulis, atau anggota</label>
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </div>
+                    <input type="search" id="search-input" placeholder="Cari judul buku, penulis, atau ISBN..."
+                        class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 text-sm font-medium focus:bg-white dark:focus:bg-slate-900 transition">
+                    <button id="clear-search" type="button" aria-label="Hapus kata kunci pencarian" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- KONTEN UTAMA -->
+        <main id="main-content" class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7">
+
+            <!-- BANNER STATUS KONEKSI GOOGLE SHEETS -->
+            <div id="sheets-status-banner" role="status" class="hidden rounded-2xl p-4 sm:px-5 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div id="banner-icon-wrap" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                        <i data-lucide="info" id="banner-icon" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p id="banner-title" class="text-sm font-extrabold">Status Koneksi</p>
+                        <p id="banner-desc" class="text-xs sm:text-sm opacity-90 mt-0.5">Keterangan koneksi...</p>
+                    </div>
+                </div>
+                <span id="banner-badge" class="px-3 py-1 rounded-full text-xs font-extrabold shrink-0">
+                    Mode Demo
+                </span>
+            </div>
+
+            <!-- 1. DASHBOARD STATISTIK RINGKAS -->
+            <section aria-label="Statistik Koleksi Perpustakaan" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-400">Total Koleksi Buku</p>
+                        <p id="stat-total" class="text-3xl font-extrabold text-slate-900 dark:text-white mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center" aria-hidden="true">
+                        <i data-lucide="library" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-400">Tersedia di Rak</p>
+                        <p id="stat-available" class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center" aria-hidden="true">
+                        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-400">Sedang Dipinjam</p>
+                        <p id="stat-borrowed" class="text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center" aria-hidden="true">
+                        <i data-lucide="bookmark-check" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="admin-only hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-400">Anggota Terdaftar</p>
+                        <p id="stat-members" class="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center" aria-hidden="true">
+                        <i data-lucide="users" class="w-6 h-6"></i>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. FILTER KATEGORI BUKU -->
+            <section id="category-filter-wrapper" aria-label="Filter Kategori Koleksi" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:px-6 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="filter" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kategori Koleksi:</span>
+                </div>
+                <div id="category-filters" role="group" aria-label="Pilih kategori buku" class="flex flex-wrap gap-2">
+                    <!-- Dirender via JS -->
+                </div>
+            </section>
+
+            <!-- 3A. KATALOG BUKU (GRID CARD MODERN) -->
+            <section id="books-section" aria-label="Daftar Buku">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 id="section-heading" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                        Menampilkan Semua Koleksi
+                    </h2>
+                    <span id="result-count" aria-live="polite" class="text-sm font-medium text-slate-600 dark:text-slate-400">
+                        0 buku ditampilkan
+                    </span>
+                </div>
+
+                <!-- Grid Kartu Buku -->
+                <div id="book-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- Dirender via JS -->
+                </div>
+
+                <!-- Indikator Loading -->
+                <div id="loading-state" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center max-w-lg mx-auto my-8 shadow-sm">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="loader-2" class="w-8 h-8 animate-spin"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Menghubungkan ke Database...</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
+                        Sedang mengambil data perpustakaan.
+                    </p>
+                </div>
+
+                <!-- State Kosong -->
+                <div id="empty-state" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center max-w-lg mx-auto my-8 shadow-sm">
+                    <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="book-x" class="w-8 h-8"></i>
+                    </div>
+                    <h3 id="empty-title" class="text-lg font-bold text-slate-900 dark:text-white">Tidak ada buku yang sesuai</h3>
+                    <p id="empty-desc" class="text-sm text-slate-600 dark:text-slate-400 mt-1.5 mb-5">
+                        Coba gunakan kata kunci pencarian lain atau pilih kategori "Semua".
+                    </p>
+                    <button id="reset-filter-btn" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
+                        Tampilkan Semua Buku
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3B. DATA ANGGOTA, EDIT IDENTITAS & CETAK KARTU (KHUSUS ADMIN) -->
+            <section id="members-section" aria-label="Daftar Anggota Perpustakaan" class="hidden space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Manajemen Anggota Perpustakaan</h2>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Kelola identitas keanggotaan dan cetak kartu anggota.</p>
+                    </div>
+                    <button type="button" onclick="openAddMemberModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 shadow-sm transition">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Daftarkan Anggota Baru</span>
+                    </button>
+                </div>
+
+                <!-- Grid Kartu Anggota -->
+                <div id="members-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- Dirender via JS -->
+                </div>
+            </section>
+        </main>
+        
+    <<!-- FOOTER DENGAN COPYRIGHT -->
+            <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 mt-12 py-5 px-4 sm:px-6 lg:px-8 text-center text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                <p class="font-medium">© 2026 <strong class="text-slate-900 dark:text-white">Cendekia Library</strong>. Sistem Informasi Perpustakaan By Give Me Five.</p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: DETAIL BUKU & PEMBACA MINI (E-READER PREVIEW)                -->
+    <!-- ===================================================================== -->
+    <div id="reader-modal" role="dialog" aria-modal="true" aria-labelledby="reader-book-title" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-card">
+
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50 dark:bg-slate-900/90">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="reader-category-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 shrink-0">
+                        Kategori
+                    </span>
+                    <span id="reader-isbn" class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                        ISBN: 000-000
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5" role="group" aria-label="Pengaturan ukuran huruf pembaca">
+                        <button id="font-decrease" type="button" aria-label="Perkecil ukuran teks bacaan" class="px-2.5 py-1.5 text-xs font-extrabold hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-slate-200">
+                            A-
+                        </button>
+                        <span id="font-size-indicator" class="px-2 text-xs font-semibold text-slate-500 dark:text-slate-400 select-none">100%</span>
+                        <button id="font-increase" type="button" aria-label="Perbesar ukuran teks bacaan" class="px-2.5 py-1.5 text-xs font-extrabold hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-slate-200">
+                            A+
+                        </button>
+                    </div>
+
+                    <button id="close-reader-modal" type="button" aria-label="Tutup jendela baca buku" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 sm:p-7 overflow-y-auto space-y-6">
+                <div class="flex flex-col sm:flex-row gap-5 items-start">
+                    <div id="reader-cover-preview" class="w-28 h-40 sm:w-32 sm:h-44 rounded-xl shrink-0 shadow-md flex flex-col justify-between p-3.5 text-white select-none">
+                    </div>
+                    <div class="space-y-2 flex-grow">
+                        <h2 id="reader-book-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight">
+                            Judul Buku
+                        </h2>
+                        <p id="reader-book-author" class="text-base font-semibold text-emerald-600 dark:text-emerald-400">
+                            Nama Penulis
+                        </p>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-400 pt-1">
+                            <span><strong>Penerbit:</strong> <span id="reader-publisher">-</span></span>
+                            <span><strong>Tahun:</strong> <span id="reader-year">-</span></span>
+                        </div>
+                        <div class="pt-2">
+                            <span id="reader-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold">
+                                Status
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-4">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Sinopsis Singkat</h3>
+                    <p id="reader-synopsis" class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                        Sinopsis buku...
+                    </p>
+                </div>
+
+                <article class="space-y-3 pt-2">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+                        <h3 class="text-sm font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                            <i data-lucide="book-open" class="w-4 h-4"></i>
+                            <span>Pratinjau Bab Pertama</span>
+                        </h3>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">Gunakan A- / A+ untuk kenyamanan baca</span>
+                    </div>
+                    <div id="reader-excerpt-container" class="font-serif text-slate-800 dark:text-slate-200 leading-loose space-y-4 bg-amber-50/40 dark:bg-slate-950/60 p-5 sm:p-6 rounded-xl border border-amber-200/50 dark:border-slate-800" style="font-size: 16px;">
+                    </div>
+                </article>
+            </div>
+
+            <div class="px-5 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3">
+                <button id="close-reader-secondary" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 font-semibold text-sm transition">
+                    Tutup Pratinjau
+                </button>
+                <button id="reader-action-btn" type="button" class="admin-only hidden px-5 py-2.5 rounded-xl font-bold text-sm text-white flex items-center gap-2 shadow-sm transition">
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: TAMBAH BUKU BARU (KHUSUS ADMIN)                              -->
+    <!-- ===================================================================== -->
+    <div id="add-modal" role="dialog" aria-modal="true" aria-labelledby="add-modal-title" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-card">
+
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 id="add-modal-title" class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="book-plus" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
+                    <span>Tambah Koleksi Buku Baru</span>
+                </h2>
+                <button id="close-add-modal" type="button" aria-label="Tutup formulir tambah buku" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="add-book-form" class="p-6 overflow-y-auto space-y-4">
+                <div>
+                    <label for="input-title" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Judul Buku <span class="text-red-600">*</span></label>
+                    <input type="text" id="input-title" required placeholder="Contoh: Bumi Manusia"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="input-author" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Penulis <span class="text-red-600">*</span></label>
+                        <input type="text" id="input-author" required placeholder="Contoh: Pramoedya Ananta Toer"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                    <div>
+                        <label for="input-category" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Kategori <span class="text-red-600">*</span></label>
+                        <select id="input-category" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                            <option value="Fiksi">Fiksi</option>
+                            <option value="Sains & Teknologi">Sains & Teknologi</option>
+                            <option value="Sejarah">Sejarah</option>
+                            <option value="Pengembangan Diri">Pengembangan Diri</option>
+                            <option value="Buku Teks Pelajaran">Buku Teks Pelajaran</option>
+                            <option value="Buku Referensi">Buku Referensi</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="input-year" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Tahun Terbit <span class="text-red-600">*</span></label>
+                        <input type="number" id="input-year" required min="1800" max="2030" value="2026"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                    <div>
+                        <label for="input-publisher" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Penerbit <span class="text-red-600">*</span></label>
+                        <input type="text" id="input-publisher" required placeholder="Nama Penerbit"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                    <div>
+                        <label for="input-isbn" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">ISBN <span class="text-red-600">*</span></label>
+                        <input type="text" id="input-isbn" required placeholder="978-602-..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="input-synopsis" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Sinopsis Singkat <span class="text-red-600">*</span></label>
+                    <textarea id="input-synopsis" rows="2" required placeholder="Tuliskan ringkasan singkat mengenai isi buku ini..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium"></textarea>
+                </div>
+
+                <div>
+                    <label for="input-excerpt" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Cuplikan Bab Pertama (Untuk E-Reader)</label>
+                    <textarea id="input-excerpt" rows="3" placeholder="Masukkan paragraf pembuka buku agar pembaca dapat mencicipi isi buku..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3">
+                    <button type="button" id="cancel-add-btn" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan ke Katalog</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: TAMBAH ANGGOTA BARU (KHUSUS ADMIN)                           -->
+    <!-- ===================================================================== -->
+    <div id="add-member-modal" role="dialog" aria-modal="true" aria-labelledby="add-member-title" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-card">
+
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 id="add-member-title" class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                    <span>Registrasi Anggota Perpustakaan</span>
+                </h2>
+                <button type="button" onclick="closeAddMemberModal()" aria-label="Tutup formulir tambah anggota" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="add-member-form" class="p-6 overflow-y-auto space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="member-name" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Nama Lengkap <span class="text-red-600">*</span></label>
+                        <input type="text" id="member-name" required placeholder="Contoh: Ghazia Putri"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                    <div>
+                        <label for="member-class" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Kelas / Instansi <span class="text-red-600">*</span></label>
+                        <input type="text" id="member-class" required placeholder="Contoh: XII IPA 2 / Umum"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="member-username" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Username Login <span class="text-red-600">*</span></label>
+                        <input type="text" id="member-username" required placeholder="Contoh: ghazia01"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                    <div>
+                        <label for="member-password" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Password Login <span class="text-red-600">*</span></label>
+                        <input type="text" id="member-password" required placeholder="Minimal 5 karakter"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="member-role" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Peran Akun</label>
+                        <select id="member-role"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                            <option value="anggota">Anggota (Katalog & Baca)</option>
+                            <option value="admin">Admin (Pengelola Penuh)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="member-valid" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Berlaku Hingga</label>
+                        <input type="text" id="member-valid" value="31 Desember 2027"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                </div>
+
+                <!-- Upload Foto Anggota atau URL Foto -->
+                <div class="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+                    <label class="block text-sm font-bold text-slate-800 dark:text-slate-200">Foto Profil Anggota (Untuk Kartu Anggota)</label>
+                    <div class="flex items-center gap-4">
+                        <img id="member-photo-preview" src="https://placehold.co/120x150/e2e8f0/475569?text=FOTO" alt="Pratinjau foto anggota"
+                            class="w-16 h-20 rounded-xl object-cover border border-slate-300 dark:border-slate-600 bg-white shrink-0">
+                        <div class="space-y-2 flex-grow">
+                            <input type="file" id="member-photo-file" accept="image/*"
+                                class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer">
+                            <input type="url" id="member-photo-url" placeholder="Atau tempel URL foto (https://...)"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeAddMemberModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        <span>Simpan</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3B: EDIT IDENTITAS ANGGOTA (KHUSUS ADMIN)                       -->
+    <!-- ===================================================================== -->
+    <div id="edit-member-modal" role="dialog" aria-modal="true" aria-labelledby="edit-member-title" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-card">
+
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 id="edit-member-title" class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
+                    <span>Edit Identitas Anggota</span>
+                </h2>
+                <button type="button" onclick="closeEditMemberModal()" aria-label="Tutup formulir edit identitas" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="edit-member-form" class="p-6 overflow-y-auto space-y-4">
+                <input type="hidden" id="edit-member-index">
+                <input type="hidden" id="edit-member-old-username">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit-member-id" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Nomor ID Anggota <span class="text-red-600">*</span></label>
+                        <input type="text" id="edit-member-id" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-mono font-bold">
+                    </div>
+                    <div>
+                        <label for="edit-member-role" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Peran Akun</label>
+                        <select id="edit-member-role"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                            <option value="anggota">Anggota (Katalog & Baca)</option>
+                            <option value="admin">Admin (Pengelola Penuh)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit-member-name" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Nama Lengkap <span class="text-red-600">*</span></label>
+                        <input type="text" id="edit-member-name" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                    <div>
+                        <label for="edit-member-class" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Kelas / Instansi <span class="text-red-600">*</span></label>
+                        <input type="text" id="edit-member-class" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit-member-username" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Username Login <span class="text-red-600">*</span></label>
+                        <input type="text" id="edit-member-username" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                    <div>
+                        <label for="edit-member-password" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Password Baru <span class="text-xs font-normal text-slate-400">(Opsional)</span></label>
+                        <input type="text" id="edit-member-password" placeholder="Kosongkan jika tidak diubah"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="edit-member-valid" class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">Masa Berlaku Kartu</label>
+                    <input type="text" id="edit-member-valid" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium">
+                </div>
+
+                <!-- Ubah Foto Anggota -->
+                <div class="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+                    <label class="block text-sm font-bold text-slate-800 dark:text-slate-200">Perbarui Foto Profil Anggota</label>
+                    <div class="flex items-center gap-4">
+                        <img id="edit-member-photo-preview" src="https://placehold.co/120x150/e2e8f0/475569?text=FOTO" alt="Pratinjau foto"
+                            class="w-16 h-20 rounded-xl object-cover border border-slate-300 dark:border-slate-600 bg-white shrink-0">
+                        <div class="space-y-2 flex-grow">
+                            <input type="file" id="edit-member-photo-file" accept="image/*"
+                                class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-100 file:text-blue-800 hover:file:bg-blue-200 cursor-pointer">
+                            <input type="url" id="edit-member-photo-url" placeholder="Atau tempel URL foto baru (https://...)"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeEditMemberModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Perubahan</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: PRATINJAU & CETAK KARTU ANGGOTA MODERN (DOMINAN PUTIH)       -->
+    <!-- ===================================================================== -->
+    <div id="member-card-modal" role="dialog" aria-modal="true" aria-labelledby="card-modal-title" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+        <div class="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-6 animate-card">
+            <div class="flex items-center justify-between">
+                <h2 id="card-modal-title" class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="id-card" class="w-5 h-5 text-emerald-600"></i>
+                    <span>Pratinjau Kartu Anggota</span>
+                </h2>
+                <button type="button" onclick="closeMemberCardModal()" aria-label="Tutup pratinjau kartu" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- KARTU ANGGOTA MODERN DOMINAN PUTIH (RASIO ID CARD STANDAR) -->
+            <div class="flex justify-center">
+                <div id="print-card-area" class="w-full max-w-[400px] aspect-[1.586/1] bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-200 overflow-hidden relative flex flex-col justify-between p-5 select-none">
+                    <!-- Aksen Garis Atas Minimalis -->
+                    <div class="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-emerald-600 via-teal-500 to-blue-600"></div>
+                    <!-- Pola Lingkaran Dekoratif Halus -->
+                    <div class="absolute -right-12 -bottom-12 w-40 h-40 rounded-full bg-emerald-50/80 pointer-events-none"></div>
+                    <div class="absolute right-20 -bottom-16 w-32 h-32 rounded-full bg-blue-50/70 pointer-events-none"></div>
+
+                    <!-- Header Kartu dengan Logo Google Drive -->
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 pt-1 relative z-10">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shadow-xs overflow-hidden p-0.5">
+                                <img src="https://drive.google.com/thumbnail?id=1CECWGFH5t1mU8iu-m5uhWkJ8YG7nNfpO&sz=w400"
+                                     alt="Logo Cendekia Library"
+                                     class="w-full h-full object-contain rounded-md"
+                                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                <div class="hidden w-full h-full rounded-md bg-emerald-600 text-white flex items-center justify-center">
+                                    <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-xs font-extrabold tracking-tight text-slate-900 leading-none">Cendekia<span class="text-emerald-600">Library</span></p>
+                                <p class="text-[9px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">Kartu Anggota Perpustakaan</p>
+                            </div>
+                        </div>
+                        <span id="card-role-badge" class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-extrabold uppercase tracking-wider">
+                            ANGGOTA AKTIF
+                        </span>
+                    </div>
+
+                    <!-- Isi Identitas & Foto Anggota -->
+                    <div class="flex items-center gap-4 my-auto py-2 relative z-10">
+                        <div class="w-20 h-24 rounded-xl border-2 border-slate-200 bg-slate-50 overflow-hidden shrink-0 shadow-sm flex items-center justify-center">
+                            <img id="card-member-photo" src="" alt="Foto Anggota" class="w-full h-full object-cover">
+                        </div>
+
+                        <div class="min-w-0 flex-grow space-y-1">
+                            <div>
+                                <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Nama Lengkap</p>
+                                <p id="card-member-name" class="text-sm sm:text-base font-extrabold text-slate-900 truncate leading-tight">Nama Anggota</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 pt-0.5">
+                                <div>
+                                    <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">No. Anggota</p>
+                                    <p id="card-member-id" class="text-xs font-mono font-extrabold text-emerald-700">AGT-001</p>
+                                </div>
+                                <div>
+                                    <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Kelas / Instansi</p>
+                                    <p id="card-member-class" class="text-xs font-bold text-slate-700 truncate">Umum</p>
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Berlaku Hingga</p>
+                                <p id="card-member-valid" class="text-[11px] font-semibold text-slate-600">31 Desember 2027</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Kartu -->
+                    <div class="flex items-end justify-between border-t border-slate-100 pt-2 relative z-10">
+                        <div>
+                            <div class="flex items-center gap-[2px] h-4" aria-hidden="true">
+                                <span class="w-[2px] h-full bg-slate-800"></span>
+                                <span class="w-[1px] h-full bg-slate-800"></span>
+                                <span class="w-[3px] h-full bg-slate-800"></span>
+                                <span class="w-[1px] h-full bg-slate-800"></span>
+                                <span class="w-[2px] h-full bg-slate-800"></span>
+                                <span class="w-[1px] h-full bg-slate-800"></span>
+                                <span class="w-[3px] h-full bg-slate-800"></span>
+                                <span class="w-[2px] h-full bg-slate-800"></span>
+                                <span class="w-[1px] h-full bg-slate-800"></span>
+                                <span class="w-[2px] h-full bg-slate-800"></span>
+                                <span class="w-[3px] h-full bg-slate-800"></span>
+                                <span class="w-[1px] h-full bg-slate-800"></span>
+                            </div>
+                            <p id="card-barcode-text" class="text-[8px] font-mono tracking-widest text-slate-400 mt-0.5">*AGT-001*</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[8px] text-slate-400">Kepala Perpustakaan</p>
+                            <p class="text-[10px] font-extrabold text-slate-800 italic">Cendekia Library</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Cetak -->
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" onclick="closeMemberCardModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+                    Tutup
+                </button>
+                <button type="button" onclick="printMemberCard()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md flex items-center gap-2 transition">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Cetak Kartu (Print / PDF)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: DOWNLOAD & CETAK LAPORAN PERPUSTAKAAN (KHUSUS ADMIN)         -->
+    <!-- ===================================================================== -->
+    <div id="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-card">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h2 id="report-modal-title" class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                    <span>Download Laporan Perpustakaan</span>
+                </h2>
+                <button type="button" onclick="closeReportModal()" aria-label="Tutup menu laporan" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-sm text-slate-600 dark:text-slate-400">
+                Pilih format laporan yang ingin diunduh atau dicetak berdasarkan data terkini dari database perpustakaan:
+            </p>
+
+            <div class="space-y-3">
+                <!-- Opsi 1: CSV Koleksi Buku -->
+                <button type="button" onclick="downloadBooksCSV()" class="w-full p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 text-left flex items-center justify-between gap-4 transition group">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="book-copy" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Laporan Koleksi & Sirkulasi Buku (.CSV)</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Format Excel berisi seluruh daftar buku, kategori, ISBN, dan status pinjam.</p>
+                        </div>
+                    </div>
+                    <i data-lucide="download" class="w-5 h-5 text-slate-400 group-hover:text-emerald-600 shrink-0"></i>
+                </button>
+
+                <!-- Opsi 2: CSV Data Anggota -->
+                <button type="button" onclick="downloadMembersCSV()" class="w-full p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 text-left flex items-center justify-between gap-4 transition group">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400">Laporan Data Anggota Terdaftar (.CSV)</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Format Excel berisi ID anggota, nama lengkap, kelas/instansi, dan masa berlaku.</p>
+                        </div>
+                    </div>
+                    <i data-lucide="download" class="w-5 h-5 text-slate-400 group-hover:text-blue-600 shrink-0"></i>
+                </button>
+
+                <!-- Opsi 3: Cetak / Simpan PDF Laporan Lengkap -->
+                <button type="button" onclick="printFullReport()" class="w-full p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 text-left flex items-center justify-between gap-4 transition group">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="printer" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-indigo-400">Cetak / Simpan Laporan Lengkap (.PDF)</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Dokumen resmi lengkap dengan kop surat, statistik, tabel buku & anggota.</p>
+                        </div>
+                    </div>
+                    <i data-lucide="external-link" class="w-5 h-5 text-slate-400 group-hover:text-indigo-600 shrink-0"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AREA KHUSUS CETAK LAPORAN LENGKAP (TERSEMBUNYI DI LAYAR, MUNCUL SAAT PRINT) -->
+    <div id="print-report-area" class="hidden"></div>
+
+    <!-- ===================================================================== -->
+    <!-- NOTIFIKASI TOAST INTERAKTIF (ARIA-LIVE)                               -->
+    <!-- ===================================================================== -->
+    <div id="toast-container" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIKA JAVASCRIPT INTERAKTIF & INTEGRASI GOOGLE SHEETS                -->
+    <!-- ===================================================================== -->
+    <script>
+        // =====================================================================
+        // PENGATURAN UTAMA: URL WEB APP GOOGLE APPS SCRIPT
+        // =====================================================================
+        const API_URL = "https://script.google.com/macros/s/AKfycbxTOtmv1bHWwoLJLDEkYJLNr3KaA5dqQjqCDfxlj_jjBd7Kz7rVTynvlz2dZ0DamDZZ/exec";
+
+        // =====================================================================
+        // DATA CONTOH UNTUK MODE DEMO LOKAL (JIKA API_URL BELUM DIISI)
+        // =====================================================================
+        const DEMO_BOOKS = [
+            {
+                id: 'BK-001',
+                title: 'Filosofi Teras: Stoikisme untuk Hidup Tenang',
+                author: 'Henry Manampiring',
+                category: 'Pengembangan Diri',
+                year: 2019,
+                publisher: 'Kompas Penerbit Buku',
+                isbn: '978-602-412-518-9',
+                cover: '',
+                status: 'Tersedia',
+                theme: 'from-amber-500 to-orange-600',
+                icon: 'compass',
+                synopsis: 'Sebuah pengantar praktis filsafat Yunani-Romawi kuno (Stoikisme) yang relevan untuk mengatasi kecemasan berlebihan dan menjaga ketenangan mental di era modern.',
+                excerpt: 'Pernahkah kamu merasa cemas memikirkan hal-hal yang belum tentu terjadi? Atau merasa marah karena kemacetan lalu lintas dan komentar orang lain di media sosial?\n\nLebih dari dua ribu tahun lalu, para filsuf Stoa telah merumuskan sebuah prinsip sederhana namun revolusioner: Dikotomi Kendali.'
+            },
+            {
+                id: 'BK-002',
+                title: 'Algoritma & Kecerdasan Buatan Masa Depan',
+                author: 'Dr. Rina Kusumawardani',
+                category: 'Sains & Teknologi',
+                year: 2024,
+                publisher: 'Pustaka Informatika',
+                isbn: '978-623-01-3421-0',
+                cover: '',
+                status: 'Tersedia',
+                theme: 'from-blue-600 to-indigo-700',
+                icon: 'cpu',
+                synopsis: 'Panduan komprehensif mengenai cara kerja pembelajaran mesin, jaringan saraf tiruan, serta dampak etis kecerdasan buatan terhadap kehidupan manusia sehari-hari.',
+                excerpt: 'Bab 1: Ketika Mesin Mulai Belajar.\n\nSelama puluhan tahun, komputer hanya mampu menjalankan instruksi eksplisit yang ditulis baris demi baris oleh manusia.'
+            },
+            {
+                id: 'BK-003',
+                title: 'Jejak Rempah Nusantara: Poros Maritim Dunia',
+                author: 'Prof. Bambang Purwanto',
+                category: 'Sejarah',
+                year: 2021,
+                publisher: 'Nusantara Historika',
+                isbn: '978-602-381-904-2',
+                cover: '',
+                status: 'Dipinjam',
+                theme: 'from-emerald-600 to-teal-800',
+                icon: 'ship',
+                synopsis: 'Menelusuri kembali jalur perdagangan maritim kuno yang menjadikan kepulauan Nusantara pusat pertemuan pedagang, budaya, dan peradaban dunia.',
+                excerpt: 'Angin muson berembus teratur setiap enam bulan sekali, membawa layar-layar kapal kayu melintasi Samudra Hindia dan Laut Jawa.'
+            },
+            {
+                id: 'BK-004',
+                title: 'Laskar Pelangi',
+                author: 'Andrea Hirata',
+                category: 'Fiksi',
+                year: 2005,
+                publisher: 'Bentang Pustaka',
+                isbn: '978-979-3062-79-2',
+                cover: '',
+                status: 'Tersedia',
+                theme: 'from-purple-600 to-pink-600',
+                icon: 'feather',
+                synopsis: 'Kisah mengharukan dan penuh inspirasi tentang perjuangan sepuluh anak Belitung dalam mengejar pendidikan dan mimpi di tengah keterbatasan.',
+                excerpt: 'Pagi itu, waktu aku masih kecil, aku duduk di bangku panjang di depan sebuah kelas. Sebatang pohon filicium tua yang rindang meneduhiku.'
+            }
+        ];
+
+        const DEMO_MEMBERS = [
+            {
+                idAnggota: 'ADM-001',
+                username: 'admin',
+                password: 'admin123',
+                nama: 'Budyanto Warizman',
+                role: 'admin',
+                kelas: 'Kepala Perpustakaan',
+                berlaku: 'Seumur Hidup',
+                foto: ''
+            },
+            {
+                idAnggota: 'AGT-001',
+                username: 'siswa01',
+                password: '12345',
+                nama: 'Ghazia Putri',
+                role: 'anggota',
+                kelas: 'XII IPA 1',
+                berlaku: '31 Desember 2027',
+                foto: ''
+            }
+        ];
+
+        const CATEGORIES = ['Semua', 'Fiksi', 'Sains & Teknologi', 'Sejarah', 'Pengembangan Diri', 'Bisnis'];
+        const COVER_THEMES = [
+            { theme: 'from-blue-600 to-indigo-700', icon: 'book-open' },
+            { theme: 'from-emerald-600 to-teal-800', icon: 'bookmark' },
+            { theme: 'from-amber-500 to-orange-600', icon: 'sun' },
+            { theme: 'from-purple-600 to-pink-600', icon: 'feather' },
+            { theme: 'from-cyan-600 to-blue-800', icon: 'layers' }
+        ];
+
+        // STATE APLIKASI
+        const STORAGE_KEY = 'cendekia_demo_books_v2';
+        const MEMBERS_STORAGE_KEY = 'cendekia_demo_members_v2';
+        const THEME_KEY = 'cendekia_theme_v1';
+        const SESSION_KEY = 'cendekia_user_session_v1';
+
+        let books = [];
+        let members = [];
+        let currentUser = null;
+        let currentTab = 'all'; // 'all' | 'borrowed' | 'members'
+        let selectedCategory = 'Semua';
+        let searchQuery = '';
+        let activeReaderBookId = null;
+        let readerFontSize = 16;
+        let isLoading = false;
+        let uploadedMemberPhotoBase64 = '';
+        let editedMemberPhotoBase64 = '';
+
+        function isSheetsConnected() {
+            return API_URL &&
+                   API_URL !== "TEMPEL_URL_WEB_APP_KAMU_DI_SINI" &&
+                   API_URL.trim().startsWith("https://script.google.com");
+        }
+
+        // INISIALISASI SAAT HALAMAN DIMUAT
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            renderConnectionBanner();
+            renderCategoryButtons();
+            setupEventListeners();
+            checkSavedSession();
+            loadAllDataFromSource();
+            lucide.createIcons();
+        });
+
+        // =====================================================================
+        // 0. HAMBURGER MENU & SIDEBAR RESPONSIF
+        // =====================================================================
+        function toggleSidebar() {
+            const isDesktop = window.innerWidth >= 1024;
+            if (isDesktop) {
+                document.body.classList.toggle('sidebar-collapsed');
+            } else {
+                const sidebar = document.getElementById('app-sidebar');
+                const backdrop = document.getElementById('mobile-sidebar-backdrop');
+                const isClosed = sidebar.classList.contains('-translate-x-full');
+                if (isClosed) {
+                    sidebar.classList.remove('-translate-x-full');
+                    backdrop.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    backdrop.classList.add('hidden');
+                }
+            }
+        }
+
+        function closeMobileSidebarOnSelect() {
+            if (window.innerWidth < 1024) {
+                document.getElementById('app-sidebar').classList.add('-translate-x-full');
+                document.getElementById('mobile-sidebar-backdrop').classList.add('hidden');
+            }
+        }
+
+        // =====================================================================
+        // 1. MANAJEMEN OTENTIKASI & HAK AKSES (ADMIN VS ANGGOTA)
+        // =====================================================================
+        function checkSavedSession() {
+            try {
+                const saved = sessionStorage.getItem(SESSION_KEY);
+                if (saved) {
+                    const userObj = JSON.parse(saved);
+                    if (userObj && userObj.role) {
+                        applyAuthenticatedUser(userObj, false);
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Gagal membaca sesi:', e);
+            }
+            showLoginOverlay();
+        }
+
+        function showLoginOverlay() {
+            const overlay = document.getElementById('login-overlay');
+            overlay.classList.remove('hidden');
+            setTimeout(() => {
+                overlay.classList.remove('opacity-0');
+                document.getElementById('login-username').focus();
+            }, 20);
+        }
+
+        function hideLoginOverlay() {
+            const overlay = document.getElementById('login-overlay');
+            overlay.classList.add('opacity-0');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 280);
+        }
+
+        function applyAuthenticatedUser(user, showGreeting = true) {
+            currentUser = {
+                username: user.username,
+                nama: user.nama || user.username,
+                role: String(user.role || 'anggota').toLowerCase().trim()
+            };
+
+            try {
+                sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            } catch (e) {}
+
+            const nameEl = document.getElementById('header-user-name');
+            const roleEl = document.getElementById('header-user-role');
+            nameEl.textContent = currentUser.nama;
+
+            const isAdmin = currentUser.role === 'admin';
+            roleEl.textContent = isAdmin ? '● Administrator' : '● Anggota (Mode Baca)';
+            roleEl.className = isAdmin
+                ? 'inline-block text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mt-0.5'
+                : 'inline-block text-[10px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400 mt-0.5';
+
+            // Tampilkan atau sembunyikan elemen khusus Admin
+            document.querySelectorAll('.admin-only').forEach(el => {
+                if (isAdmin) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            if (!isAdmin && currentTab !== 'all') {
+                switchTab('all');
+            }
+
+            hideLoginOverlay();
+            renderConnectionBanner();
+            renderApp();
+
+            if (showGreeting) {
+                showToast(`Selamat datang, ${currentUser.nama} (${isAdmin ? 'Admin' : 'Anggota'})!`, 'success');
+            }
+        }
+
+        async function handleLoginSubmit(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+            const errorBox = document.getElementById('login-error-box');
+            const errorText = document.getElementById('login-error-text');
+            const submitBtn = document.getElementById('login-submit-btn');
+            const btnText = document.getElementById('login-btn-text');
+
+            errorBox.classList.add('hidden');
+            submitBtn.disabled = true;
+            btnText.textContent = 'Memverifikasi...';
+
+            try {
+                if (!isSheetsConnected()) {
+                    const found = members.find(m => m.username === username && String(m.password) === password);
+                    if (found) {
+                        applyAuthenticatedUser(found, true);
+                    } else if (username === 'admin' && password === 'admin123') {
+                        applyAuthenticatedUser({ username: 'admin', nama: 'Administrator Pustaka', role: 'admin' }, true);
+                    } else if (username === 'siswa01' && password === '12345') {
+                        applyAuthenticatedUser({ username: 'siswa01', nama: 'Anggota Perpustakaan', role: 'anggota' }, true);
+                    } else {
+                        errorText.textContent = 'Username atau password salah.';
+                        errorBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'login',
+                        username: username,
+                        password: password
+                    })
+                });
+                const result = await response.json();
+
+                if (result.status === 'success' && result.user) {
+                    applyAuthenticatedUser(result.user, true);
+                } else {
+                    errorText.textContent = result.message || 'Username atau password tidak terdaftar di Sheets.';
+                    errorBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error('Login error:', err);
+                errorText.textContent = 'Gagal terhubung ke server Google Sheets. Coba lagi.';
+                errorBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                btnText.textContent = 'Masuk ke Sistem';
+                lucide.createIcons();
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            sessionStorage.removeItem(SESSION_KEY);
+            document.getElementById('login-form').reset();
+            document.getElementById('login-error-box').classList.add('hidden');
+            closeMobileSidebarOnSelect();
+            showLoginOverlay();
+            showToast('Anda telah keluar dari sistem.', 'info');
+        }
+
+        // =====================================================================
+        // 2. BANNER STATUS KONEKSI & TEMA
+        // =====================================================================
+        function renderConnectionBanner() {
+            const banner = document.getElementById('sheets-status-banner');
+            const iconWrap = document.getElementById('banner-icon-wrap');
+            const icon = document.getElementById('banner-icon');
+            const title = document.getElementById('banner-title');
+            const desc = document.getElementById('banner-desc');
+            const badge = document.getElementById('banner-badge');
+
+            banner.classList.remove('hidden');
+            const isAdmin = currentUser && currentUser.role === 'admin';
+
+            if (isSheetsConnected()) {
+                banner.className = 'rounded-2xl p-4 sm:px-5 border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
+                iconWrap.className = 'w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0';
+                icon.setAttribute('data-lucide', isAdmin ? 'shield-check' : 'book-open');
+                title.textContent = isAdmin
+                    ? 'Mode Administrator — Kontrol Penuh Perpustakaan'
+                    : 'Akses Anggota Perpustakaan — Katalog Terbuka';
+                desc.textContent = isAdmin
+                    ? 'Anda dapat menambah buku, mengelola & mengedit identitas anggota, mencetak kartu anggota, dan mengunduh laporan.'
+                    : 'Anda dapat menjelajahi katalog, mencari buku, dan membaca pratinjau bab pertama secara bebas.';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-200 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-200 shrink-0';
+                badge.textContent = '● Live';
+            } else {
+                banner.className = 'rounded-2xl p-4 sm:px-5 border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
+                iconWrap.className = 'w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0';
+                icon.setAttribute('data-lucide', 'alert-triangle');
+                title.textContent = 'Mode Demo Lokal Aktif (Belum Terhubung ke Sheets)';
+                desc.innerHTML = 'Tempel URL Web App Apps Script kamu pada baris <code class="px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-900/70 font-mono text-xs font-bold">const API_URL = "..."</code> agar tersinkronisasi.';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-200 shrink-0';
+                badge.textContent = '● Mode Demo';
+            }
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
+            applyTheme(isDark);
+        }
+
+        function applyTheme(isDark) {
+            const html = document.documentElement;
+            const label = document.getElementById('theme-label');
+            if (isDark) {
+                html.classList.add('dark');
+                if (label) label.textContent = 'Mode Terang';
+            } else {
+                html.classList.remove('dark');
+                if (label) label.textContent = 'Mode Gelap';
+            }
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        }
+
+        // =====================================================================
+        // 3. MENGAMBIL DATA BUKU & ANGGOTA DARI GOOGLE SHEETS / DEMO
+        // =====================================================================
+        async function loadAllDataFromSource(showSuccessToast = false) {
+            if (!isSheetsConnected()) {
+                try {
+                    const storedBooks = localStorage.getItem(STORAGE_KEY);
+                    books = storedBooks ? JSON.parse(storedBooks) : [...DEMO_BOOKS];
+                    if (!storedBooks) saveDemoBooks();
+
+                    const storedMembers = localStorage.getItem(MEMBERS_STORAGE_KEY);
+                    members = storedMembers ? JSON.parse(storedMembers) : [...DEMO_MEMBERS];
+                    if (!storedMembers) saveDemoMembers();
+                } catch (e) {
+                    books = [...DEMO_BOOKS];
+                    members = [...DEMO_MEMBERS];
+                }
+                renderApp();
+                if (showSuccessToast) {
+                    showToast('Data demo lokal berhasil dimuat ulang.', 'info');
+                }
+                return;
+            }
+
+            setLoadingState(true);
+            try {
+                const response = await fetch(API_URL);
+                const result = await response.json();
+
+                if (result.status === 'success' && Array.isArray(result.data)) {
+                    books = result.data
+                        .filter(row => row.judul && String(row.judul).trim() !== '')
+                        .map((row, idx) => {
+                            const style = COVER_THEMES[idx % COVER_THEMES.length];
+                            const titleStr = String(row.judul || 'Tanpa Judul');
+                            const sinopsisStr = String(row.sinopsis || 'Belum ada sinopsis untuk buku ini.');
+                            return {
+                                id: String(row.id || `BK-${idx + 1}`),
+                                title: titleStr,
+                                author: String(row.penulis || 'Anonim'),
+                                category: String(row.kategori || 'Fiksi'),
+                                year: row.tahun || 2026,
+                                publisher: String(row.penerbit || 'Pustaka Digital'),
+                                isbn: String(row.isbn || '-'),
+                                cover: String(row.cover || '').trim(),
+                                status: String(row.status || 'Tersedia').trim(),
+                                theme: style.theme,
+                                icon: style.icon,
+                                synopsis: sinopsisStr,
+                                excerpt: String(row.cuplikan || `Bab 1: Pengantar ${titleStr}.\n\n${sinopsisStr}`)
+                            };
+                        });
+
+                    if (Array.isArray(result.users)) {
+                        members = result.users
+                            .filter(u => u.username && String(u.username).trim() !== '')
+                            .map((u, idx) => ({
+                                idAnggota: String(u.id_anggota || `AGT-${String(idx + 1).padStart(3, '0')}`),
+                                username: String(u.username || ''),
+                                password: String(u.password || ''),
+                                nama: String(u.nama || u.username),
+                                role: String(u.role || 'anggota').toLowerCase().trim(),
+                                kelas: String(u.kelas_instansi || 'Umum'),
+                                berlaku: String(u.berlaku_hingga || '31 Desember 2027'),
+                                foto: String(u.foto || '').trim()
+                            }));
+                    } else if (members.length === 0) {
+                        members = [...DEMO_MEMBERS];
+                    }
+
+                    if (showSuccessToast) {
+                        showToast(`Sinkronisasi berhasil: ${books.length} buku & ${members.length} anggota dimuat!`, 'success');
+                    }
+                } else {
+                    throw new Error('Format respons Google Sheets tidak sesuai.');
+                }
+            } catch (error) {
+                console.error('Gagal mengambil data dari Google Sheets:', error);
+                showToast('Gagal memuat data dari Google Sheets. Periksa izin akses Web App.', 'error');
+            } finally {
+                setLoadingState(false);
+                renderApp();
+            }
+        }
+
+        function setLoadingState(loading) {
+            isLoading = loading;
+            const loadingEl = document.getElementById('loading-state');
+            const gridEl = document.getElementById('book-grid');
+            const emptyEl = document.getElementById('empty-state');
+            const syncIcon = document.getElementById('sync-icon');
+
+            if (loading) {
+                loadingEl.classList.remove('hidden');
+                gridEl.classList.add('hidden');
+                emptyEl.classList.add('hidden');
+                if (syncIcon) syncIcon.classList.add('animate-spin');
+            } else {
+                loadingEl.classList.add('hidden');
+                if (syncIcon) syncIcon.classList.remove('animate-spin');
+            }
+            lucide.createIcons();
+        }
+
+        function saveDemoBooks() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(books)); } catch (e) {}
+        }
+
+        function saveDemoMembers() {
+            try { localStorage.setItem(MEMBERS_STORAGE_KEY, JSON.stringify(members)); } catch (e) {}
+        }
+
+        // =====================================================================
+        // 4. RENDER STATISTIK, KATALOG BUKU, DAN DAFTAR ANGGOTA
+        // =====================================================================
+        function renderCategoryButtons() {
+            const container = document.getElementById('category-filters');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isActive = selectedCategory === cat;
+                return `
+                    <button type="button" data-category="${cat}" aria-pressed="${isActive}"
+                        class="category-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+                            isActive
+                                ? 'bg-emerald-600 text-white shadow-sm'
+                                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        }">
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderApp() {
+            if (isLoading) return;
+            updateStats();
+            if (currentTab === 'members') {
+                renderMembers();
+            } else {
+                renderBooks();
+            }
+            lucide.createIcons();
+        }
+
+        function updateStats() {
+            const total = books.length;
+            const borrowed = books.filter(b => b.status.toLowerCase() === 'dipinjam').length;
+            const available = total - borrowed;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-available').textContent = available;
+            document.getElementById('stat-borrowed').textContent = borrowed;
+            document.getElementById('sidebar-borrowed-badge').textContent = borrowed;
+            document.getElementById('stat-members').textContent = members.length;
+            document.getElementById('sidebar-members-badge').textContent = members.length;
+        }
+
+        function getFilteredBooks() {
+            return books.filter(book => {
+                if (currentTab === 'borrowed' && book.status.toLowerCase() !== 'dipinjam') {
+                    return false;
+                }
+                if (selectedCategory !== 'Semua' && book.category !== selectedCategory) {
+                    return false;
+                }
+                if (searchQuery.trim() !== '') {
+                    const q = searchQuery.toLowerCase().trim();
+                    return book.title.toLowerCase().includes(q) ||
+                           book.author.toLowerCase().includes(q) ||
+                           book.isbn.toLowerCase().includes(q);
+                }
+                return true;
+            });
+        }
+
+        function renderBooks() {
+            const grid = document.getElementById('book-grid');
+            const emptyState = document.getElementById('empty-state');
+            const resultCount = document.getElementById('result-count');
+            const sectionHeading = document.getElementById('section-heading');
+            const isAdmin = currentUser && currentUser.role === 'admin';
+
+            const filtered = getFilteredBooks();
+
+            if (currentTab === 'borrowed') {
+                sectionHeading.textContent = 'Sirkulasi Buku (Sedang Dipinjam)';
+            } else {
+                sectionHeading.textContent = selectedCategory === 'Semua'
+                    ? 'Menampilkan Semua Koleksi'
+                    : `Kategori: ${selectedCategory}`;
+            }
+            resultCount.textContent = `${filtered.length} buku ditampilkan`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                grid.classList.add('hidden');
+                emptyState.classList.add('hidden'); // Diperbaiki agar emptyState tampil benar
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            grid.innerHTML = filtered.map(book => {
+                const isAvailable = book.status.toLowerCase() === 'tersedia';
+                const statusBadgeClass = isAvailable
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/90 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950/90 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+
+                const hasCoverUrl = book.cover && (book.cover.startsWith('http://') || book.cover.startsWith('https://'));
+                const coverMediaHtml = hasCoverUrl
+                    ? `<img src="${escapeHtml(book.cover)}" alt="Sampul ${escapeHtml(book.title)}" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:scale-105 transition-transform duration-300">`
+                    : `<div class="absolute -right-6 -bottom-6 opacity-15 transform group-hover:scale-110 transition-transform duration-300" aria-hidden="true">
+                           <i data-lucide="${book.icon || 'book-open'}" class="w-32 h-32"></i>
+                       </div>`;
+
+                const adminActionBtn = isAdmin
+                    ? (isAvailable
+                        ? `<button type="button" data-action="borrow" data-id="${escapeHtml(book.id)}"
+                            class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+                            <span>Pinjam</span>
+                           </button>`
+                        : `<button type="button" data-action="return" data-id="${escapeHtml(book.id)}"
+                            class="flex-1 py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>Kembalikan</span>
+                           </button>`)
+                    : '';
+
+                // Tombol Hapus khusus Admin
+// Tombol Hapus khusus Admin di renderBooks()
+const adminDeleteBtn = isAdmin ? `
+    <button type="button" onclick="hapusBuku('${escapeHtml(book.id)}')"
+        class="p-2.5 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 hover:bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 transition shrink-0 cursor-pointer" title="Hapus Buku">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+    </button>
+` : '';
+                return `
+                    <article class="animate-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
+                        <div>
+                            <div class="relative h-44 bg-gradient-to-br ${book.theme} p-5 flex flex-col justify-between text-white select-none overflow-hidden">
+                                ${coverMediaHtml}
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" aria-hidden="true"></div>
+
+                                <div class="flex items-start justify-between gap-2 relative z-10">
+                                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-black/35 backdrop-blur-sm text-white">
+                                        ${escapeHtml(book.category)}
+                                    </span>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-extrabold border ${statusBadgeClass} shadow-sm">
+                                        ${isAvailable ? '● Tersedia' : '● Dipinjam'}
+                                    </span>
+                                </div>
+
+                                <div class="relative z-10 mt-auto">
+                                    <p class="text-xs font-semibold uppercase tracking-wider text-white/90 mb-0.5">${escapeHtml(String(book.year))} • ${escapeHtml(book.id)}</p>
+                                    <h3 class="text-base sm:text-lg font-extrabold leading-snug line-clamp-2 drop-shadow-sm">
+                                        ${escapeHtml(book.title)}
+                                    </h3>
+                                </div>
+                            </div>
+
+                            <div class="p-5 pb-3 space-y-2">
+                                <p class="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                    <i data-lucide="user" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                                    <span class="truncate">${escapeHtml(book.author)}</span>
+                                </p>
+                                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                                    ${escapeHtml(book.synopsis)}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="p-5 pt-3 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800/80 mt-2">
+                            <button type="button" data-action="read" data-id="${escapeHtml(book.id)}"
+                                class="${isAdmin ? '' : 'w-full'} py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="book-open" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                                <span>Baca Pratinjau</span>
+                            </button>
+                            ${adminActionBtn}
+                            ${adminDeleteBtn}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderMembers() {
+    const grid = document.getElementById('members-grid');
+    const q = searchQuery.toLowerCase().trim();
+    
+    // Petakan indeks asli terlebih dahulu agar performa lebih efisien
+    const filteredMembers = members
+        .map((m, originalIndex) => ({ m, originalIndex }))
+        .filter(({ m }) => {
+            if (!q) return true;
+            return m.nama.toLowerCase().includes(q) ||
+                   m.idAnggota.toLowerCase().includes(q) ||
+                   m.kelas.toLowerCase().includes(q) ||
+                   m.username.toLowerCase().includes(q);
+        });
+
+    if (filteredMembers.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-slate-500">Tidak ada data anggota yang sesuai pencarian.</div>`;
+        return;
+    }
+
+    grid.innerHTML = filteredMembers.map(({ m, originalIndex }) => {
+        const avatarFallback = `https://placehold.co/150x180/ecfdf5/047857?text=${encodeURIComponent(m.nama.charAt(0).toUpperCase())}`;
+        const photoSrc = m.foto || avatarFallback;
+        const isAdm = m.role === 'admin';
+
+        return `
+            <div class="animate-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+                <div class="flex items-start gap-4">
+                    <img src="${escapeHtml(photoSrc)}" onerror="this.src='${avatarFallback}'" alt="Foto ${escapeHtml(m.nama)}"
+                        class="w-16 h-20 rounded-xl object-cover border border-slate-200 dark:border-slate-700 bg-slate-100 shrink-0">
+                    <div class="min-w-0 flex-grow">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-mono font-extrabold text-emerald-700 dark:text-emerald-400">${escapeHtml(m.idAnggota)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${isAdm ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'}">
+                                ${escapeHtml(m.role)}
+                            </span>
+                        </div>
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white truncate mt-1">${escapeHtml(m.nama)}</h3>
+                        <p class="text-xs font-medium text-slate-600 dark:text-slate-400 truncate">${escapeHtml(m.kelas)}</p>
+                        <p class="text-[11px] text-slate-400 mt-1">User: <strong class="text-slate-600 dark:text-slate-300">${escapeHtml(m.username)}</strong> • s/d ${escapeHtml(m.berlaku)}</p>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <button type="button" onclick="openEditMemberModal(${originalIndex})"
+                        class="flex-1 py-2 px-2.5 rounded-xl border border-blue-200 dark:border-blue-800/80 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold text-xs flex items-center justify-center gap-1 transition">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Edit</span>
+                    </button>
+                    <button type="button" onclick="openMemberCardModal(${originalIndex})"
+                        class="flex-1 py-2 px-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 dark:bg-slate-800 dark:hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1 transition">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>Cetak</span>
+                    </button>
+                    <button type="button" onclick="hapusAnggota(${originalIndex})"
+                        class="py-2 px-2.5 rounded-xl border border-rose-200 dark:border-rose-800/80 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 font-bold text-xs flex items-center justify-center transition cursor-pointer" title="Hapus Anggota">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+    }
+}
+
+        // =====================================================================
+        // 5. FITUR TAMBAH ANGGOTA, EDIT IDENTITAS & CETAK KARTU ANGGOTA MODERN
+        // =====================================================================
+        function resizeImageFile(file, callback) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 300;
+                    const scale = maxW / img.width;
+                    canvas.width = maxW;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    callback(canvas.toDataURL('image/jpeg', 0.85));
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openAddMemberModal() {
+            uploadedMemberPhotoBase64 = '';
+            document.getElementById('add-member-form').reset();
+            document.getElementById('member-photo-preview').src = 'https://placehold.co/120x150/e2e8f0/475569?text=FOTO';
+            document.getElementById('add-member-modal').classList.remove('hidden');
+            document.getElementById('member-name').focus();
+        }
+
+        function closeAddMemberModal() {
+            document.getElementById('add-member-modal').classList.add('hidden');
+        }
+
+        function handleMemberPhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            resizeImageFile(file, (dataUrl) => {
+                uploadedMemberPhotoBase64 = dataUrl;
+                document.getElementById('member-photo-preview').src = dataUrl;
+            });
+        }
+
+        async function handleAddMemberSubmit(e) {
+            e.preventDefault();
+            const nama = document.getElementById('member-name').value.trim();
+            const kelas = document.getElementById('member-class').value.trim();
+            const username = document.getElementById('member-username').value.trim();
+            const password = document.getElementById('member-password').value.trim();
+            const role = document.getElementById('member-role').value;
+            const berlaku = document.getElementById('member-valid').value.trim() || '31 Desember 2027';
+            const urlInput = document.getElementById('member-photo-url').value.trim();
+
+            const nextNum = String(members.length + 1).padStart(3, '0');
+            const idAnggota = (role === 'admin' ? 'ADM-' : 'AGT-') + nextNum;
+            const fotoFinal = uploadedMemberPhotoBase64 || urlInput || '';
+
+            const newMember = {
+                idAnggota,
+                username,
+                password,
+                nama,
+                role,
+                kelas,
+                berlaku,
+                foto: fotoFinal
+            };
+
+            members.push(newMember);
+            saveDemoMembers();
+            closeAddMemberModal();
+            switchTab('members');
+            renderApp();
+
+            if (!isSheetsConnected()) {
+                showToast(`Anggota "${nama}" (${idAnggota}) berhasil didaftarkan!`, 'success');
+                return;
+            }
+
+            showToast('Menyimpan data & mengunggah foto ke Google Sheets...', 'info');
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'tambah_anggota',
+                        id_anggota: idAnggota,
+                        username: username,
+                        password: password,
+                        nama: nama,
+                        role: role,
+                        kelas_instansi: kelas,
+                        berlaku_hingga: berlaku,
+                        foto: fotoFinal
+                    })
+                });
+                showToast(`Anggota "${nama}" berhasil disimpan ke Google Sheets!`, 'success');
+                setTimeout(() => loadAllDataFromSource(false), 1800);
+            } catch (err) {
+                console.error('Gagal simpan anggota ke Sheets:', err);
+                showToast('Tersimpan lokal, namun gagal mengirim ke Google Sheets.', 'error');
+            }
+        }
+
+        // --- EDIT IDENTITAS ANGGOTA ---
+        function openEditMemberModal(memberIndex) {
+            const m = members[memberIndex];
+            if (!m) return;
+
+            editedMemberPhotoBase64 = '';
+            document.getElementById('edit-member-form').reset();
+            document.getElementById('edit-member-index').value = memberIndex;
+            document.getElementById('edit-member-old-username').value = m.username;
+
+            document.getElementById('edit-member-id').value = m.idAnggota;
+            document.getElementById('edit-member-role').value = m.role || 'anggota';
+            document.getElementById('edit-member-name').value = m.nama;
+            document.getElementById('edit-member-class').value = m.kelas;
+            document.getElementById('edit-member-username').value = m.username;
+            document.getElementById('edit-member-valid').value = m.berlaku;
+
+            const isHttpUrl = m.foto && (m.foto.startsWith('http://') || m.foto.startsWith('https://'));
+            document.getElementById('edit-member-photo-url').value = isHttpUrl ? m.foto : '';
+
+            const fallback = `https://placehold.co/120x150/ecfdf5/047857?text=${encodeURIComponent(m.nama.charAt(0).toUpperCase())}`;
+            const previewEl = document.getElementById('edit-member-photo-preview');
+            previewEl.src = m.foto || fallback;
+            previewEl.onerror = () => { previewEl.src = fallback; };
+
+            document.getElementById('edit-member-modal').classList.remove('hidden');
+            lucide.createIcons();
+            document.getElementById('edit-member-name').focus();
+        }
+
+        function closeEditMemberModal() {
+            document.getElementById('edit-member-modal').classList.add('hidden');
+        }
+
+        function handleEditMemberPhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            resizeImageFile(file, (dataUrl) => {
+                editedMemberPhotoBase64 = dataUrl;
+                document.getElementById('edit-member-photo-preview').src = dataUrl;
+            });
+        }
+
+        async function handleEditMemberSubmit(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('edit-member-index').value, 10);
+            const usernameLama = document.getElementById('edit-member-old-username').value.trim();
+            if (isNaN(idx) || !members[idx]) return;
+
+            const idAnggota = document.getElementById('edit-member-id').value.trim();
+            const role = document.getElementById('edit-member-role').value;
+            const nama = document.getElementById('edit-member-name').value.trim();
+            const kelas = document.getElementById('edit-member-class').value.trim();
+            const username = document.getElementById('edit-member-username').value.trim();
+            const passwordBaru = document.getElementById('edit-member-password').value.trim();
+            const berlaku = document.getElementById('edit-member-valid').value.trim() || '31 Desember 2027';
+            const urlInput = document.getElementById('edit-member-photo-url').value.trim();
+
+            const existing = members[idx];
+            const fotoFinal = editedMemberPhotoBase64 || urlInput || existing.foto || '';
+
+            members[idx] = {
+                ...existing,
+                idAnggota,
+                role,
+                nama,
+                kelas,
+                username,
+                password: passwordBaru !== '' ? passwordBaru : existing.password,
+                berlaku,
+                foto: fotoFinal
+            };
+
+            saveDemoMembers();
+            closeEditMemberModal();
+            renderApp();
+
+            if (!isSheetsConnected()) {
+                showToast(`Identitas "${nama}" berhasil diperbarui!`, 'success');
+                return;
+            }
+
+            showToast('Menyimpan perubahan identitas & foto ke Google Sheets...', 'info');
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'edit_anggota',
+                        usernameLama: usernameLama,
+                        username: username,
+                        password: passwordBaru,
+                        nama: nama,
+                        role: role,
+                        id_anggota: idAnggota,
+                        foto: fotoFinal,
+                        kelas_instansi: kelas,
+                        berlaku_hingga: berlaku
+                    })
+                });
+                showToast(`Identitas "${nama}" berhasil diperbarui di Google Sheets!`, 'success');
+                setTimeout(() => loadAllDataFromSource(false), 1800);
+            } catch (err) {
+                console.error('Gagal memperbarui identitas anggota di Sheets:', err);
+                showToast('Tersimpan lokal, namun gagal menyinkronkan ke Google Sheets.', 'error');
+            }
+        }
+
+        // --- PRATINJAU & CETAK KARTU ANGGOTA ---
+        function openMemberCardModal(memberIndex) {
+            const m = members[memberIndex];
+            if (!m) return;
+
+            const avatarFallback = `https://placehold.co/160x200/f1f5f9/0f172a?text=${encodeURIComponent(m.nama.charAt(0).toUpperCase())}`;
+            const photoEl = document.getElementById('card-member-photo');
+            photoEl.src = m.foto || avatarFallback;
+            photoEl.onerror = () => { photoEl.src = avatarFallback; };
+
+            document.getElementById('card-member-name').textContent = m.nama;
+            document.getElementById('card-member-id').textContent = m.idAnggota;
+            document.getElementById('card-member-class').textContent = m.kelas;
+            document.getElementById('card-member-valid').textContent = m.berlaku;
+            document.getElementById('card-barcode-text').textContent = `*${m.idAnggota}*`;
+            document.getElementById('card-role-badge').textContent = m.role === 'admin' ? 'ADMINISTRATOR' : 'ANGGOTA AKTIF';
+
+            document.getElementById('member-card-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeMemberCardModal() {
+            document.getElementById('member-card-modal').classList.add('hidden');
+        }
+
+        function printMemberCard() {
+            document.body.classList.remove('printing-report');
+            document.body.classList.add('printing-card');
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('printing-card');
+            }, 500);
+        }
+
+        // =====================================================================
+        // 6. FITUR DOWNLOAD & CETAK LAPORAN PERPUSTAKAAN
+        // =====================================================================
+        function openReportModal() {
+            document.getElementById('report-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.add('hidden');
+        }
+
+        function triggerCSVDownload(filename, csvContent) {
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadBooksCSV() {
+            const headers = ['ID Buku', 'Judul Buku', 'Penulis', 'Kategori', 'Tahun Terbit', 'ISBN', 'Status'];
+            const rows = books.map(b => [
+                `"${String(b.id).replace(/"/g, '""')}"`,
+                `"${String(b.title).replace(/"/g, '""')}"`,
+                `"${String(b.author).replace(/"/g, '""')}"`,
+                `"${String(b.category).replace(/"/g, '""')}"`,
+                `"${String(b.year)}"`,
+                `"${String(b.isbn).replace(/"/g, '""')}"`,
+                `"${String(b.status)}"`
+            ].join(','));
+
+            const tgl = new Date().toISOString().slice(0, 10);
+            const csv = [headers.join(','), ...rows].join('\n');
+            triggerCSVDownload(`Laporan_Koleksi_Buku_Cendekia_${tgl}.csv`, csv);
+            closeReportModal();
+            showToast('Laporan Koleksi Buku (.CSV) berhasil diunduh!', 'success');
+        }
+
+        function downloadMembersCSV() {
+            const headers = ['ID Anggota', 'Nama Lengkap', 'Username', 'Peran', 'Kelas / Instansi', 'Berlaku Hingga'];
+            const rows = members.map(m => [
+                `"${String(m.idAnggota).replace(/"/g, '""')}"`,
+                `"${String(m.nama).replace(/"/g, '""')}"`,
+                `"${String(m.username).replace(/"/g, '""')}"`,
+                `"${String(m.role)}"`,
+                `"${String(m.kelas).replace(/"/g, '""')}"`,
+                `"${String(m.berlaku).replace(/"/g, '""')}"`
+            ].join(','));
+
+            const tgl = new Date().toISOString().slice(0, 10);
+            const csv = [headers.join(','), ...rows].join('\n');
+            triggerCSVDownload(`Laporan_Data_Anggota_Cendekia_${tgl}.csv`, csv);
+            closeReportModal();
+            showToast('Laporan Data Anggota (.CSV) berhasil diunduh!', 'success');
+        }
+
+        function printFullReport() {
+            const reportArea = document.getElementById('print-report-area');
+            const total = books.length;
+            const borrowed = books.filter(b => b.status.toLowerCase() === 'dipinjam').length;
+            const available = total - borrowed;
+            const nowStr = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            const bookRowsHtml = books.map((b, i) => `
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 8px; text-align: center;">${i + 1}</td>
+                    <td style="padding: 8px; font-family: monospace;">${escapeHtml(b.id)}</td>
+                    <td style="padding: 8px; font-weight: 600;">${escapeHtml(b.title)}</td>
+                    <td style="padding: 8px;">${escapeHtml(b.author)}</td>
+                    <td style="padding: 8px;">${escapeHtml(b.category)}</td>
+                    <td style="padding: 8px; font-weight: 700; color: ${b.status.toLowerCase() === 'tersedia' ? '#047857' : '#b45309'};">${escapeHtml(b.status)}</td>
+                </tr>
+            `).join('');
+
+            const memberRowsHtml = members.map((m, i) => `
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 8px; text-align: center;">${i + 1}</td>
+                    <td style="padding: 8px; font-family: monospace;">${escapeHtml(m.idAnggota)}</td>
+                    <td style="padding: 8px; font-weight: 600;">${escapeHtml(m.nama)}</td>
+                    <td style="padding: 8px;">${escapeHtml(m.kelas)}</td>
+                    <td style="padding: 8px; text-transform: uppercase;">${escapeHtml(m.role)}</td>
+                    <td style="padding: 8px;">${escapeHtml(m.berlaku)}</td>
+                </tr>
+            `).join('');
+
+            reportArea.innerHTML = `
+                <div style="font-family: 'Plus Jakarta Sans', sans-serif; color: #0f172a; max-width: 900px; margin: 0 auto;">
+                    <div style="border-bottom: 3px solid #059669; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end;">
+                        <div>
+                            <h1 style="font-size: 22px; font-weight: 800; margin: 0; color: #064e3b;">CENDEKIA LIBRARY</h1>
+                            <p style="font-size: 12px; color: #475569; margin: 4px 0 0 0;">Laporan Resmi Koleksi Buku, Sirkulasi & Keanggotaan Perpustakaan</p>
+                        </div>
+                        <div style="text-align: right; font-size: 11px; color: #475569;">
+                            <p style="margin: 0;">Dicetak pada: <strong>${nowStr}</strong></p>
+                            <p style="margin: 2px 0 0 0;">Petugas: <strong>${escapeHtml(currentUser ? currentUser.nama : 'Administrator')}</strong></p>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px;">
+                        <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px;">
+                            <div style="font-size: 11px; color: #64748b;">Total Koleksi Buku</div>
+                            <div style="font-size: 22px; font-weight: 800;">${total}</div>
+                        </div>
+                        <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px;">
+                            <div style="font-size: 11px; color: #64748b;">Tersedia di Rak</div>
+                            <div style="font-size: 22px; font-weight: 800; color: #059669;">${available}</div>
+                        </div>
+                        <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px;">
+                            <div style="font-size: 11px; color: #64748b;">Sedang Dipinjam</div>
+                            <div style="font-size: 22px; font-weight: 800; color: #d97706;">${borrowed}</div>
+                        </div>
+                        <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px;">
+                            <div style="font-size: 11px; color: #64748b;">Total Anggota</div>
+                            <div style="font-size: 22px; font-weight: 800; color: #2563eb;">${members.length}</div>
+                        </div>
+                    </div>
+
+                    <h2 style="font-size: 15px; font-weight: 800; margin-bottom: 8px; color: #0f172a;">I. Daftar Koleksi & Status Sirkulasi Buku</h2>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 24px;">
+                        <thead>
+                            <tr style="background: #f1f5f9; border-bottom: 2px solid #94a3b8; text-align: left;">
+                                <th style="padding: 8px; text-align: center;">No</th>
+                                <th style="padding: 8px;">ID</th>
+                                <th style="padding: 8px;">Judul Buku</th>
+                                <th style="padding: 8px;">Penulis</th>
+                                <th style="padding: 8px;">Kategori</th>
+                                <th style="padding: 8px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${bookRowsHtml}</tbody>
+                    </table>
+
+                    <h2 style="font-size: 15px; font-weight: 800; margin-bottom: 8px; color: #0f172a;">II. Daftar Anggota Perpustakaan Terdaftar</h2>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 32px;">
+                        <thead>
+                            <tr style="background: #f1f5f9; border-bottom: 2px solid #94a3b8; text-align: left;">
+                                <th style="padding: 8px; text-align: center;">No</th>
+                                <th style="padding: 8px;">ID Anggota</th>
+                                <th style="padding: 8px;">Nama Lengkap</th>
+                                <th style="padding: 8px;">Kelas / Instansi</th>
+                                <th style="padding: 8px;">Peran</th>
+                                <th style="padding: 8px;">Masa Berlaku</th>
+                            </tr>
+                        </thead>
+                        <tbody>${memberRowsHtml}</tbody>
+                    </table>
+
+                    <div style="display: flex; justify-content: flex-end; margin-top: 24px;">
+                        <div style="text-align: center; width: 220px; font-size: 12px;">
+                            <p style="margin: 0 0 48px 0;">Mengetahui,<br><strong>Kepala Perpustakaan</strong></p>
+                            <p style="margin: 0; font-weight: 800; border-top: 1px solid #0f172a; padding-top: 4px;">${escapeHtml(currentUser ? currentUser.nama : 'Administrator')}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            closeReportModal();
+            reportArea.classList.remove('hidden');
+            document.body.classList.remove('printing-card');
+            document.body.classList.add('printing-report');
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('printing-report');
+                reportArea.classList.add('hidden');
+            }, 500);
+        }
+
+        // =====================================================================
+        // 7. AKSI PINJAM, KEMBALIKAN, E-READER & TAMBAH BUKU
+        // =====================================================================
+        async function toggleBorrowStatus(bookId) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Hanya Admin yang dapat mengubah status peminjaman.', 'error');
+                return;
+            }
+
+            const index = books.findIndex(b => b.id === bookId);
+            if (index === -1) return;
+
+            const book = books[index];
+            const isCurrentlyAvailable = book.status.toLowerCase() === 'tersedia';
+            const newStatus = isCurrentlyAvailable ? 'Dipinjam' : 'Tersedia';
+
+            book.status = newStatus;
+            renderApp();
+            if (activeReaderBookId === bookId) {
+                openReaderModal(bookId);
+            }
+
+            if (!isSheetsConnected()) {
+                saveDemoBooks();
+                showToast(
+                    newStatus === 'Dipinjam'
+                        ? `Berhasil meminjam "${book.title}" (Mode Demo).`
+                        : `Buku "${book.title}" telah dikembalikan (Mode Demo).`,
+                    newStatus === 'Dipinjam' ? 'success' : 'info'
+                );
+                return;
+            }
+
+            showToast('Menyimpan perubahan status ke Google Sheets...', 'info');
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'ubah_status',
+                        id: book.id,
+                        statusBaru: newStatus
+                    })
+                });
+                showToast(
+                    newStatus === 'Dipinjam'
+                        ? `Status "${book.title}" diperbarui menjadi Dipinjam!`
+                        : `Buku "${book.title}" berhasil dikembalikan!`,
+                    'success'
+                );
+            } catch (error) {
+                console.error('Gagal mengirim status ke Google Sheets:', error);
+                showToast('Gagal menyinkronkan status ke Google Sheets.', 'error');
+            }
+        }
+
+        function openReaderModal(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (!book) return;
+
+            activeReaderBookId = bookId;
+            const isAvailable = book.status.toLowerCase() === 'tersedia';
+            const isAdmin = currentUser && currentUser.role === 'admin';
+
+            document.getElementById('reader-category-badge').textContent = book.category;
+            document.getElementById('reader-isbn').textContent = `ISBN: ${book.isbn}`;
+            document.getElementById('reader-book-title').textContent = book.title;
+            document.getElementById('reader-book-author').textContent = `Oleh ${book.author}`;
+            document.getElementById('reader-publisher').textContent = book.publisher;
+            document.getElementById('reader-year').textContent = book.year;
+            document.getElementById('reader-synopsis').textContent = book.synopsis;
+
+            const coverEl = document.getElementById('reader-cover-preview');
+            coverEl.className = `w-28 h-40 sm:w-32 sm:h-44 rounded-xl shrink-0 shadow-md flex flex-col justify-between p-3.5 text-white select-none bg-gradient-to-br ${book.theme}`;
+            coverEl.innerHTML = `
+                <i data-lucide="${book.icon || 'book-open'}" class="w-7 h-7 opacity-90"></i>
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider opacity-80">${escapeHtml(String(book.year))}</p>
+                    <p class="text-xs font-extrabold leading-tight line-clamp-3 mt-0.5">${escapeHtml(book.title)}</p>
+                </div>
+            `;
+
+            const statusPill = document.getElementById('reader-status-pill');
+            if (isAvailable) {
+                statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+                statusPill.textContent = '● Tersedia di Rak';
+            } else {
+                statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+                statusPill.textContent = '● Sedang Dipinjam';
+            }
+
+            const excerptContainer = document.getElementById('reader-excerpt-container');
+            const paragraphs = (book.excerpt || 'Cuplikan bab pertama belum tersedia untuk buku ini.')
+                .split('\n\n')
+                .filter(p => p.trim() !== '');
+            excerptContainer.innerHTML = paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('');
+            excerptContainer.style.fontSize = `${readerFontSize}px`;
+
+            const actionBtn = document.getElementById('reader-action-btn');
+            if (isAdmin) {
+                actionBtn.classList.remove('hidden');
+                if (isAvailable) {
+                    actionBtn.className = 'admin-only px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 flex items-center gap-2 shadow-sm transition';
+                    actionBtn.innerHTML = `<i data-lucide="bookmark-plus" class="w-4 h-4"></i><span>Pinjam Buku Ini</span>`;
+                } else {
+                    actionBtn.className = 'admin-only px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-700 flex items-center gap-2 shadow-sm transition';
+                    actionBtn.innerHTML = `<i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>Kembalikan Buku</span>`;
+                }
+            } else {
+                actionBtn.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('reader-modal');
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+            document.getElementById('close-reader-modal').focus();
+        }
+
+        function closeReaderModal() {
+            document.getElementById('reader-modal').classList.add('hidden');
+            activeReaderBookId = null;
+        }
+
+        function changeReaderFontSize(delta) {
+            readerFontSize = Math.min(24, Math.max(13, readerFontSize + delta));
+            const container = document.getElementById('reader-excerpt-container');
+            container.style.fontSize = `${readerFontSize}px`;
+            const percentage = Math.round((readerFontSize / 16) * 100);
+            document.getElementById('font-size-indicator').textContent = `${percentage}%`;
+        }
+
+        function openAddModal() {
+            document.getElementById('add-modal').classList.remove('hidden');
+            document.getElementById('input-title').focus();
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+            document.getElementById('add-book-form').reset();
+        }
+
+        async function handleAddBookSubmit(e) {
+            e.preventDefault();
+            const title = document.getElementById('input-title').value.trim();
+            const author = document.getElementById('input-author').value.trim();
+            const category = document.getElementById('input-category').value;
+            const year = parseInt(document.getElementById('input-year').value, 10) || 2026;
+            const publisher = document.getElementById('input-publisher').value.trim();
+            const isbn = document.getElementById('input-isbn').value.trim();
+            const synopsis = document.getElementById('input-synopsis').value.trim();
+            const excerptInput = document.getElementById('input-excerpt').value.trim();
+
+            const randomStyle = COVER_THEMES[books.length % COVER_THEMES.length];
+            const generatedId = 'BK-' + String(Math.floor(100 + Math.random() * 900));
+
+            const newBook = {
+                id: generatedId,
+                title,
+                author,
+                category,
+                year,
+                publisher,
+                isbn,
+                cover: '',
+                status: 'Tersedia',
+                theme: randomStyle.theme,
+                icon: randomStyle.icon,
+                synopsis,
+                excerpt: excerptInput || `Bab 1: Pengantar ${title}.\n\n${synopsis}\n\nBuku ini diterbitkan oleh ${publisher} pada tahun ${year}.`
+            };
+
+            closeAddModal();
+            switchTab('all');
+            selectedCategory = 'Semua';
+            renderCategoryButtons();
+
+            if (!isSheetsConnected()) {
+                books.unshift(newBook);
+                saveDemoBooks();
+                renderApp();
+                showToast(`Buku baru "${title}" ditambahkan ke katalog (Mode Demo).`, 'success');
+                return;
+            }
+
+            showToast('Mengirim data buku baru ke Google Sheets...', 'info');
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'tambah',
+                        id: newBook.id,
+                        judul: newBook.title,
+                        penulis: newBook.author,
+                        kategori: newBook.category,
+                        tahun: newBook.year,
+                        isbn: newBook.isbn,
+                        cover: newBook.cover,
+                        sinopsis: newBook.synopsis
+                    })
+                });
+                showToast(`Buku "${title}" berhasil dikirim ke Google Sheets!`, 'success');
+                setTimeout(() => loadAllDataFromSource(false), 1200);
+            } catch (error) {
+                console.error('Gagal menambah buku ke Google Sheets:', error);
+                showToast('Gagal mengirim data buku ke Google Sheets.', 'error');
+            }
+        }
+
+        // =====================================================================
+        // 8. NAVIGASI TAB SIDEBAR & TOAST
+        // =====================================================================
+        function switchTab(tab) {
+            currentTab = tab;
+            const navAll = document.getElementById('nav-tab-all');
+            const navBorrowed = document.getElementById('nav-tab-borrowed');
+            const navMembers = document.getElementById('nav-tab-members');
+            const booksSec = document.getElementById('books-section');
+            const membersSec = document.getElementById('members-section');
+            const catWrapper = document.getElementById('category-filter-wrapper');
+            const searchInput = document.getElementById('search-input');
+            const topbarTitle = document.getElementById('topbar-page-title');
+
+            const activeClasses = ['bg-emerald-50', 'dark:bg-emerald-950/60', 'text-emerald-700', 'dark:text-emerald-300'];
+            const inactiveClasses = ['text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800'];
+
+            [navAll, navBorrowed, navMembers].forEach(t => {
+                if (!t) return;
+                t.classList.remove(...activeClasses);
+                t.classList.add(...inactiveClasses);
+            });
+
+            const activeBtn = tab === 'all' ? navAll : (tab === 'borrowed' ? navBorrowed : navMembers);
+            if (activeBtn) {
+                activeBtn.classList.add(...activeClasses);
+                activeBtn.classList.remove(...inactiveClasses);
+            }
+
+            if (tab === 'members') {
+                booksSec.classList.add('hidden');
+                catWrapper.classList.add('hidden');
+                membersSec.classList.remove('hidden');
+                searchInput.placeholder = 'Cari nama anggota, ID anggota, atau kelas...';
+                topbarTitle.textContent = 'Daftar Anggota Perpustakaan';
+            } else if (tab === 'borrowed') {
+                membersSec.classList.add('hidden');
+                booksSec.classList.remove('hidden');
+                catWrapper.classList.remove('hidden');
+                searchInput.placeholder = 'Cari judul buku yang dipinjam...';
+                topbarTitle.textContent = 'Sirkulasi Buku Dipinjam';
+            } else {
+                membersSec.classList.add('hidden');
+                booksSec.classList.remove('hidden');
+                catWrapper.classList.remove('hidden');
+                searchInput.placeholder = 'Cari judul buku, penulis, atau ISBN...';
+                topbarTitle.textContent = 'Semua Katalog Buku';
+            }
+            renderApp();
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let bgClass = 'bg-slate-900 dark:bg-emerald-950 text-white border-emerald-500';
+            let iconName = 'check-circle-2';
+            let iconColor = 'text-emerald-400';
+
+            if (type === 'info') {
+                bgClass = 'bg-slate-900 dark:bg-blue-950 text-white border-blue-500';
+                iconName = 'info';
+                iconColor = 'text-blue-400';
+            } else if (type === 'error') {
+                bgClass = 'bg-slate-900 dark:bg-red-950 text-white border-red-500';
+                iconName = 'alert-circle';
+                iconColor = 'text-red-400';
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl border-l-4 ${bgClass} shadow-xl text-sm font-semibold animate-card`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-5 h-5 ${iconColor} shrink-0"></i>
+                <span class="flex-grow leading-snug">${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3600);
+        }
+
+        // =====================================================================
+        // 9. SETUP EVENT LISTENERS
+        // =====================================================================
+        function setupEventListeners() {
+            // Hamburger & Mobile Sidebar
+            document.getElementById('hamburger-btn').addEventListener('click', toggleSidebar);
+            document.getElementById('close-mobile-sidebar').addEventListener('click', closeMobileSidebarOnSelect);
+            document.getElementById('mobile-sidebar-backdrop').addEventListener('click', closeMobileSidebarOnSelect);
+
+            // Login & Logout
+            document.getElementById('login-form').addEventListener('submit', handleLoginSubmit);
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+
+            document.getElementById('toggle-password-btn').addEventListener('click', () => {
+                const pwdInput = document.getElementById('login-password');
+                const eyeIcon = document.getElementById('eye-icon');
+                const isPwd = pwdInput.type === 'password';
+                pwdInput.type = isPwd ? 'text' : 'password';
+                eyeIcon.setAttribute('data-lucide', isPwd ? 'eye-off' : 'eye');
+                lucide.createIcons();
+            });
+
+            // Sinkronisasi & Tema
+            document.getElementById('sync-sheets-btn').addEventListener('click', () => loadAllDataFromSource(true));
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                applyTheme(!document.documentElement.classList.contains('dark'));
+            });
+
+            // Pencarian
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search');
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                clearBtn.classList.toggle('hidden', searchQuery === '');
+                renderApp();
+            });
+            clearBtn.addEventListener('click', () => {
+                searchQuery = '';
+                searchInput.value = '';
+                clearBtn.classList.add('hidden');
+                searchInput.focus();
+                renderApp();
+            });
+
+            // Filter Kategori
+            document.getElementById('category-filters').addEventListener('click', (e) => {
+                const btn = e.target.closest('.category-btn');
+                if (!btn) return;
+                selectedCategory = btn.dataset.category;
+                renderCategoryButtons();
+                renderApp();
+            });
+
+            document.getElementById('reset-filter-btn').addEventListener('click', () => {
+                selectedCategory = 'Semua';
+                searchQuery = '';
+                searchInput.value = '';
+                clearBtn.classList.add('hidden');
+                switchTab('all');
+                renderCategoryButtons();
+                renderApp();
+            });
+
+            // Aksi Kartu Buku
+            document.getElementById('book-grid').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const action = btn.dataset.action;
+                const id = btn.dataset.id;
+                if (action === 'read') openReaderModal(id);
+                else if (action === 'borrow' || action === 'return') toggleBorrowStatus(id);
+            });
+
+            // Modal E-Reader
+            document.getElementById('close-reader-modal').addEventListener('click', closeReaderModal);
+            document.getElementById('close-reader-secondary').addEventListener('click', closeReaderModal);
+            document.getElementById('font-increase').addEventListener('click', () => changeReaderFontSize(2));
+            document.getElementById('font-decrease').addEventListener('click', () => changeReaderFontSize(-2));
+            document.getElementById('reader-action-btn').addEventListener('click', () => {
+                if (activeReaderBookId) toggleBorrowStatus(activeReaderBookId);
+            });
+            document.getElementById('reader-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'reader-modal') closeReaderModal();
+            });
+
+            // Modal Tambah Buku
+            document.getElementById('close-add-modal').addEventListener('click', closeAddModal);
+            document.getElementById('cancel-add-btn').addEventListener('click', closeAddModal);
+            document.getElementById('add-book-form').addEventListener('submit', handleAddBookSubmit);
+            document.getElementById('add-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'add-modal') closeAddModal();
+            });
+
+            // Modal Tambah Anggota
+            document.getElementById('add-member-form').addEventListener('submit', handleAddMemberSubmit);
+            document.getElementById('member-photo-file').addEventListener('change', handleMemberPhotoUpload);
+            document.getElementById('member-photo-url').addEventListener('input', (e) => {
+                if (e.target.value.trim()) {
+                    document.getElementById('member-photo-preview').src = e.target.value.trim();
+                }
+            });
+
+            // Modal Edit Identitas Anggota
+            document.getElementById('edit-member-form').addEventListener('submit', handleEditMemberSubmit);
+            document.getElementById('edit-member-photo-file').addEventListener('change', handleEditMemberPhotoUpload);
+            document.getElementById('edit-member-photo-url').addEventListener('input', (e) => {
+                if (e.target.value.trim()) {
+                    document.getElementById('edit-member-photo-preview').src = e.target.value.trim();
+                }
+            });
+
+
+            // Tutup modal dengan ESC
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeReaderModal();
+                    closeAddModal();
+                    closeAddMemberModal();
+                    closeEditMemberModal();
+                    closeMemberCardModal();
+                    closeReportModal();
+                }
+            });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+      // --- FUNGSI HAPUS BUKU ---
+async function hapusBuku(bookId) {
+    if (!currentUser || currentUser.role !== 'admin') {
+        showToast('Hanya Admin yang dapat menghapus buku.', 'error');
+        return;
+    }
+
+    if (!confirm('Apakah Anda yakin ingin menghapus buku ini dari katalog?')) return;
+
+    books = books.filter(b => b.id !== bookId);
+    saveDemoBooks();
+    renderApp();
+    showToast('Buku berhasil dihapus dari katalog lokal.', 'success');
+
+    if (!isSheetsConnected()) return;
+
+    try {
+        await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+                action: 'hapus_buku',
+                id: bookId
+            })
+        });
+        showToast('Buku berhasil dihapus dari Google Sheets!', 'success');
+    } catch (err) {
+        console.error('Gagal hapus buku di Sheets:', err);
+    }
+}
+
+// --- FUNGSI HAPUS ANGGOTA ---
+async function hapusAnggota(memberIndex) {
+    if (!currentUser || currentUser.role !== 'admin') {
+        showToast('Hanya Admin yang dapat menghapus anggota.', 'error');
+        return;
+    }
+
+    const m = members[memberIndex];
+    if (!m) return;
+
+    if (!confirm(`Apakah Anda yakin ingin menghapus anggota "${m.nama}" (${m.idAnggota})?`)) return;
+
+    const usernameTarget = m.username;
+    members.splice(memberIndex, 1);
+    saveDemoMembers();
+    renderApp();
+    showToast('Anggota berhasil dihapus dari data lokal.', 'success');
+
+    if (!isSheetsConnected()) return;
+
+    try {
+        await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+                action: 'hapus_anggota',
+                username: usernameTarget
+            })
+        });
+        showToast('Anggota berhasil dihapus dari Google Sheets!', 'success');
+    } catch (err) {
+        console.error('Gagal hapus anggota di Sheets:', err);
+    }
+}
+    </script>
+</body>
+</html>
