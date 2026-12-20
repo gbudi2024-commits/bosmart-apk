@@ -2,13 +2,17 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   Camera,
+  CheckSquare,
   FileText,
   Loader2,
   Lock,
   Printer,
   Receipt,
+  RefreshCw,
+  Search,
   Sparkles,
   Unlock,
+  Users,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
@@ -1212,11 +1216,16 @@ interface RapatModalProps {
   customKopHtml: string;
   schoolId?: string;
   aiAutofillAllowed?: boolean;
+  onRefreshPtk?: () => Promise<PtkRecord[]>;
   onClose: () => void;
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 const DRAFT_RAPAT_KEY = 'draf_form_dokumen_rapat';
+
+function getPtkSelectionKey(p: PtkRecord): string {
+  return `${String(p.nama || '').trim().toLowerCase()}|${String(p.nip ?? '').trim()}`;
+}
 
 export const RapatModal: React.FC<RapatModalProps> = ({
   isOpen,
@@ -1225,6 +1234,7 @@ export const RapatModal: React.FC<RapatModalProps> = ({
   customKopHtml,
   schoolId,
   aiAutofillAllowed = false,
+  onRefreshPtk,
   onClose,
   onNotify,
 }) => {
@@ -1240,9 +1250,16 @@ export const RapatModal: React.FC<RapatModalProps> = ({
   const [processing, setProcessing] = useState(false);
   const [aiLoadingMode, setAiLoadingMode] = useState<'both' | 'agenda' | 'hasil' | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [showPtkPicker, setShowPtkPicker] = useState(false);
+  const [selectedPtkKeys, setSelectedPtkKeys] = useState<string[]>([]);
+  const [hasSavedPtkSelection, setHasSavedPtkSelection] = useState(false);
+  const [ptkSearch, setPtkSearch] = useState('');
+  const [loadingPtk, setLoadingPtk] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
+    setShowPtkPicker(false);
+    setPtkSearch('');
     try {
       const saved = localStorage.getItem(DRAFT_RAPAT_KEY);
       if (saved) {
@@ -1255,13 +1272,32 @@ export const RapatModal: React.FC<RapatModalProps> = ({
         setTanggal(d.rapatTanggal || new Date().toISOString().split('T')[0]);
         setWaktu(d.rapatWaktu || '13.00 s/d Selesai');
         setTempat(d.rapatTempat || '');
+        if (Array.isArray(d.rapatSelectedPtk)) {
+          setSelectedPtkKeys(d.rapatSelectedPtk.map((k: unknown) => String(k)));
+          setHasSavedPtkSelection(true);
+        } else {
+          setSelectedPtkKeys(ptkList.map(getPtkSelectionKey));
+          setHasSavedPtkSelection(false);
+        }
       } else {
         setTanggal(new Date().toISOString().split('T')[0]);
+        setSelectedPtkKeys(ptkList.map(getPtkSelectionKey));
+        setHasSavedPtkSelection(false);
       }
     } catch {
       setTanggal(new Date().toISOString().split('T')[0]);
+      setSelectedPtkKeys(ptkList.map(getPtkSelectionKey));
+      setHasSavedPtkSelection(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || hasSavedPtkSelection) return;
+    if (ptkList.length > 0 && selectedPtkKeys.length === 0) {
+      setSelectedPtkKeys(ptkList.map(getPtkSelectionKey));
+    }
+  }, [isOpen, ptkList, hasSavedPtkSelection, selectedPtkKeys.length]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1276,11 +1312,81 @@ export const RapatModal: React.FC<RapatModalProps> = ({
         rapatTanggal: tanggal,
         rapatWaktu: waktu,
         rapatTempat: tempat,
+        ...(hasSavedPtkSelection ? { rapatSelectedPtk: selectedPtkKeys } : {}),
       })
     );
-  }, [isOpen, agenda, rincianAgenda, hasilRapat, noSurat, tglUndangan, tanggal, waktu, tempat]);
+  }, [
+    isOpen,
+    agenda,
+    rincianAgenda,
+    hasilRapat,
+    noSurat,
+    tglUndangan,
+    tanggal,
+    waktu,
+    tempat,
+    hasSavedPtkSelection,
+    selectedPtkKeys,
+  ]);
 
   if (!isOpen) return null;
+
+  const selectedKeySet = new Set(selectedPtkKeys);
+  const selectedPtkList = ptkList.filter((p) => selectedKeySet.has(getPtkSelectionKey(p)));
+  const filteredPtkList = ptkList.filter((p) => {
+    const q = ptkSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(p.nama || '').toLowerCase().includes(q) ||
+      String(p.nip ?? '').toLowerCase().includes(q) ||
+      String(p.jabatan || '').toLowerCase().includes(q)
+    );
+  });
+
+  const handleTogglePtk = (p: PtkRecord) => {
+    const key = getPtkSelectionKey(p);
+    setHasSavedPtkSelection(true);
+    setSelectedPtkKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  const handleSelectAllPtk = () => {
+    setHasSavedPtkSelection(true);
+    setSelectedPtkKeys(ptkList.map(getPtkSelectionKey));
+  };
+
+  const handleClearPtkSelection = () => {
+    setHasSavedPtkSelection(true);
+    setSelectedPtkKeys([]);
+  };
+
+  const handleRefreshPtkFromDb = async () => {
+    if (!onRefreshPtk) return;
+    setLoadingPtk(true);
+    try {
+      const freshList = await onRefreshPtk();
+      if (!hasSavedPtkSelection) {
+        setSelectedPtkKeys(freshList.map(getPtkSelectionKey));
+      } else {
+        const validKeys = new Set(freshList.map(getPtkSelectionKey));
+        setSelectedPtkKeys((prev) => prev.filter((k) => validKeys.has(k)));
+      }
+      onNotify(`Data PTK diperbarui (${freshList.length} data ditemukan).`, 'success');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Gagal memuat ulang data PTK.', 'error');
+    } finally {
+      setLoadingPtk(false);
+    }
+  };
+
+  const handleTogglePicker = () => {
+    const nextOpen = !showPtkPicker;
+    setShowPtkPicker(nextOpen);
+    if (nextOpen && ptkList.length === 0 && onRefreshPtk && !loadingPtk) {
+      void handleRefreshPtkFromDb();
+    }
+  };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -1312,7 +1418,7 @@ export const RapatModal: React.FC<RapatModalProps> = ({
         waktu: waktu || '13.00 s/d Selesai',
         tempat: tempat || identitas.namaSekolah,
         identitas,
-        ptkList,
+        ptkList: selectedPtkList,
         customKopHtml,
         fotoBase64Array: fotos,
       });
@@ -1361,7 +1467,7 @@ export const RapatModal: React.FC<RapatModalProps> = ({
         tempat: tempat || identitas.namaSekolah,
         tanggal,
         waktu: waktu || '13.00 s/d Selesai',
-        jumlahPeserta: ptkList.length,
+        jumlahPeserta: selectedPtkList.length || ptkList.length,
         existingAgenda: mode === 'hasil' ? rincianAgenda : '',
       });
 
@@ -1595,6 +1701,134 @@ export const RapatModal: React.FC<RapatModalProps> = ({
               placeholder={identitas.namaSekolah}
               className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"
             />
+          </div>
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="min-w-0">
+                <p className="font-semibold text-slate-700 flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <span>Daftar Hadir PTK</span>
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {selectedPtkList.length} dari {ptkList.length} PTK dipilih
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleTogglePicker}
+                className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+              >
+                <CheckSquare className="w-3.5 h-3.5 shrink-0" />
+                <span>{showPtkPicker ? 'Tutup Daftar PTK' : 'Pilih PTK'}</span>
+              </button>
+            </div>
+
+            {selectedPtkList.length === 0 && ptkList.length > 0 && !showPtkPicker && (
+              <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                Belum ada PTK dicentang. Daftar hadir cetak akan menampilkan baris kosong untuk tanda tangan manual.
+              </p>
+            )}
+
+            {showPtkPicker && (
+              <div className="space-y-2 pt-2 border-t border-slate-200">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={ptkSearch}
+                      onChange={(e) => setPtkSearch(e.target.value)}
+                      placeholder="Cari nama, NIP, atau jabatan..."
+                      className="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-2.5 py-1.5 text-[11px] focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={handleSelectAllPtk}
+                      disabled={ptkList.length === 0}
+                      className="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-md text-[10px] font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      Pilih Semua
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearPtkSelection}
+                      disabled={selectedPtkList.length === 0}
+                      className="px-2 py-1 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 border border-slate-200 text-slate-600 rounded-md text-[10px] font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      Kosongkan
+                    </button>
+                    {onRefreshPtk && (
+                      <button
+                        type="button"
+                        onClick={handleRefreshPtkFromDb}
+                        disabled={loadingPtk}
+                        className="px-2 py-1 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 border border-slate-200 text-slate-600 rounded-md text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        title="Ambil ulang data PTK terbaru dari Database"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${loadingPtk ? 'animate-spin' : ''}`} />
+                        <span>{loadingPtk ? 'Memuat...' : 'Muat Ulang'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {loadingPtk && ptkList.length === 0 ? (
+                  <div className="p-4 text-center text-[11px] text-slate-500 bg-white border border-slate-200 rounded-lg">
+                    Memuat daftar PTK dari Database...
+                  </div>
+                ) : ptkList.length === 0 ? (
+                  <div className="p-3 text-center text-[11px] text-slate-500 bg-white border border-slate-200 rounded-lg">
+                    Belum ada data PTK di Database. Silakan impor Daftar PTK terlebih dahulu atau klik Muat Ulang.
+                  </div>
+                ) : filteredPtkList.length === 0 ? (
+                  <div className="p-3 text-center text-[11px] text-slate-500 bg-white border border-slate-200 rounded-lg">
+                    Tidak ada PTK yang cocok dengan pencarian &ldquo;{ptkSearch}&rdquo;.
+                  </div>
+                ) : (
+                  <div className="max-h-52 overflow-y-auto bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+                    {filteredPtkList.map((p, idx) => {
+                      const key = getPtkSelectionKey(p);
+                      const checked = selectedKeySet.has(key);
+                      const nipText = String(p.nip ?? '').trim();
+                      return (
+                        <label
+                          key={`${key}-${idx}`}
+                          className={`flex items-start gap-2.5 px-3 py-2 cursor-pointer transition hover:bg-slate-50 ${
+                            checked ? 'bg-indigo-50/40' : ''
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => handleTogglePtk(p)}
+                            className="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold text-slate-800 truncate">
+                                {p.nama || '-'}
+                              </span>
+                              {p.jabatan && (
+                                <span className="text-[10px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-100 rounded px-1.5 py-0.5 whitespace-nowrap shrink-0">
+                                  {p.jabatan}
+                                </span>
+                              )}
+                            </div>
+                            {nipText && nipText !== '-' && (
+                              <p className="text-[10px] font-mono text-slate-400 mt-0.5">
+                                NIP. {nipText}
+                              </p>
+                            )}
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
             <label className="block font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">

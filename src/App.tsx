@@ -974,6 +974,11 @@ export default function App() {
         customKopHtml={customKopHtml}
         schoolId={gasConfig.schoolId}
         aiAutofillAllowed={activeSchoolAiEnabled}
+        onRefreshPtk={async () => {
+          const fresh = await getDaftarPtkFromSheets();
+          setPtkList(fresh);
+          return fresh;
+        }}
         onClose={() => setShowRapatModal(false)}
         onNotify={notify}
       />
