@@ -870,49 +870,45 @@ function gantiPasswordSekolah(idSekolah, passwordLama, passwordBaru) {
 }
 
 /**
- * Mengambil Total Penerimaan (Jumlah Kolom BO)
- * dan Total Pengeluaran (Sel CR48) dari sheet BKU
+ * Mengambil Total Penerimaan (BR12), Total Pengeluaran (BR13),
+ * dan Saldo Akhir (BR14) langsung dari sheet BKU
  */
 function getSummaryCustomBKU() {
   try {
     const sheet = getBkuSheet();
-    const lastRow = sheet.getLastRow();
-    let totalBO = 0;
-    if (lastRow >= 2) {
-      const valuesBO = sheet.getRange(2, 67, lastRow - 1, 1).getValues();
-      for (let i = 0; i < valuesBO.length; i++) {
-        let val = valuesBO[i][0];
-        if (val) {
-          let cleanVal = String(val)
-            .replace(/[^0-9,.\-]/g, "")
-            .trim();
-          if (cleanVal.includes(",") && cleanVal.includes(".")) {
-            cleanVal = cleanVal.replace(/\./g, "").replace(",", ".");
-          } else if (cleanVal.includes(",")) {
-            cleanVal = cleanVal.replace(",", ".");
-          }
-          let num = parseFloat(cleanVal);
-          if (!isNaN(num)) totalBO += num;
-        }
+    const parseMoney = function(val) {
+      if (typeof val === "number" && !isNaN(val)) return val;
+      let cleanVal = String(val || "0")
+        .replace(/[^0-9,.\-]/g, "")
+        .trim();
+      if (cleanVal.includes(",") && cleanVal.includes(".")) {
+        cleanVal = cleanVal.replace(/\./g, "").replace(",", ".");
+      } else if (cleanVal.includes(",")) {
+        cleanVal = cleanVal.replace(",", ".");
+      } else if (/^-?\d{1,3}(\.\d{3})+$/.test(cleanVal)) {
+        cleanVal = cleanVal.replace(/\./g, "");
       }
-    }
-    let valCR48 = sheet.getRange("CR48").getValue();
-    let cleanCR48 = String(valCR48 || "0")
-      .replace(/[^0-9,.\-]/g, "")
-      .trim();
-    if (cleanCR48.includes(",") && cleanCR48.includes(".")) {
-      cleanCR48 = cleanCR48.replace(/\./g, "").replace(",", ".");
-    } else if (cleanCR48.includes(",")) {
-      cleanCR48 = cleanCR48.replace(",", ".");
-    }
-    let totalCR48 = parseFloat(cleanCR48) || 0;
+      const num = parseFloat(cleanVal);
+      return isNaN(num) ? 0 : num;
+    };
+
+    const values = sheet.getRange("BR12:BR14").getValues();
+    const penerimaan = parseMoney(values[0][0]);
+    const pengeluaran = parseMoney(values[1][0]);
+    const rawSaldo = values[2][0];
+    const saldo =
+      rawSaldo !== "" && rawSaldo !== null && rawSaldo !== undefined
+        ? parseMoney(rawSaldo)
+        : penerimaan - pengeluaran;
+
     return {
-      penerimaan: totalBO,
-      pengeluaran: totalCR48
+      penerimaan: penerimaan,
+      pengeluaran: pengeluaran,
+      saldo: saldo
     };
   } catch (e) {
     Logger.log("Gagal mengambil summary BKU: " + e.message);
-    return { penerimaan: 0, pengeluaran: 0 };
+    return { penerimaan: 0, pengeluaran: 0, saldo: 0 };
   }
 }
 

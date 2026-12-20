@@ -38,6 +38,7 @@ import {
   getGasConfig,
   getMenuMakan,
   getRapbsLocal,
+  getSummaryCustomBKU,
   kosongkanBKU,
   saveAllDataToSpreadsheet,
   saveGasConfig,
@@ -223,16 +224,23 @@ export default function App() {
       setTableLoading(true);
       setGasSyncError(null);
       try {
-        // Phase 1: Critical dashboard data only (2 GAS calls instead of 6)
-        const [bkuRes, idData, rapbsData] = await Promise.all([
+        // Phase 1: Critical dashboard data (load summary from Database BR12:BR14 in parallel)
+        const [bkuRes, idData, rapbsData, serverSummary] = await Promise.all([
           getDataFromSpreadsheetWithStatus(),
           ambilIdentitasDariSheets(gasConfig.schoolId),
           getRapbsLocal(),
+          getSummaryCustomBKU([]).catch(() => null),
         ]);
         setRecords(bkuRes.records);
         setIdentitas(idData);
         setRapbsRows(rapbsData);
-        setSummary(calculateSummaryFromBku(bkuRes.records));
+        const hasServerSummary =
+          serverSummary !== null &&
+          (serverSummary.penerimaan !== 0 ||
+            serverSummary.pengeluaran !== 0 ||
+            serverSummary.saldo !== 0 ||
+            bkuRes.records.length === 0);
+        setSummary(hasServerSummary ? serverSummary : calculateSummaryFromBku(bkuRes.records));
 
         if (bkuRes.gasError) {
           setGasSyncError(bkuRes.gasError);
@@ -417,7 +425,8 @@ export default function App() {
     try {
       const normalized = await saveAllDataToSpreadsheet(nextRecords);
       setRecords(normalized);
-      setSummary(calculateSummaryFromBku(normalized));
+      const freshSummary = await getSummaryCustomBKU(normalized);
+      setSummary(freshSummary);
       notify('Data BKU berhasil diperbarui!', 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Gagal menyimpan data.', 'error');

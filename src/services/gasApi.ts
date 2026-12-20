@@ -438,10 +438,30 @@ export async function kosongkanBKU(): Promise<void> {
 }
 
 export async function getSummaryCustomBKU(localRecords: BkuRecord[]): Promise<SummaryBku> {
-  if (localRecords.length > 0) {
-    return calculateSummaryFromBku(localRecords);
+  if (hasActiveGasEndpoint()) {
+    try {
+      const res = await callGasEndpoint<{
+        penerimaan?: number;
+        pengeluaran?: number;
+        saldo?: number;
+      }>('getSummaryCustomBKU');
+      const hasSaldoField =
+        res !== null &&
+        typeof res === 'object' &&
+        'saldo' in res &&
+        res.saldo !== undefined &&
+        res.saldo !== null;
+      const penerimaan = Number(res?.penerimaan) || 0;
+      const pengeluaran = Number(res?.pengeluaran) || 0;
+      const saldo = hasSaldoField ? Number(res?.saldo) || 0 : penerimaan - pengeluaran;
+      if (penerimaan !== 0 || pengeluaran !== 0 || saldo !== 0 || localRecords.length === 0) {
+        return { penerimaan, pengeluaran, saldo };
+      }
+    } catch {
+      // Fallback to local BKU computation when offline/unreachable
+    }
   }
-  return { penerimaan: 0, pengeluaran: 0, saldo: 0 };
+  return calculateSummaryFromBku(localRecords);
 }
 
 export async function getRapbsLocal(): Promise<RapbsRow[]> {

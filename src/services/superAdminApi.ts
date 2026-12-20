@@ -429,7 +429,7 @@ export async function syncSingleSchool(
         {},
         { signal }
       ),
-      callSchoolEndpoint<{ penerimaan?: number; pengeluaran?: number }>(
+      callSchoolEndpoint<{ penerimaan?: number; pengeluaran?: number; saldo?: number }>(
         cleanUrl,
         school.id,
         'getSummaryCustomBKU',
@@ -447,15 +447,24 @@ export async function syncSingleSchool(
 
     const records = Array.isArray(bkuData) ? bkuData : [];
     const filteredSummary = calculateSummaryFromBku(records);
+    const hasSaldoField =
+      summaryData !== null &&
+      typeof summaryData === 'object' &&
+      'saldo' in summaryData &&
+      summaryData.saldo !== undefined &&
+      summaryData.saldo !== null;
+    const serverPenerimaan = Number(summaryData?.penerimaan) || 0;
+    const serverPengeluaran = Number(summaryData?.pengeluaran) || 0;
+    const serverSaldo = hasSaldoField
+      ? Number(summaryData?.saldo) || 0
+      : serverPenerimaan - serverPengeluaran;
+    const useServerSummary =
+      summaryData !== null &&
+      (serverPenerimaan !== 0 || serverPengeluaran !== 0 || serverSaldo !== 0 || records.length === 0);
 
-    const penerimaan =
-      records.length > 0
-        ? filteredSummary.penerimaan
-        : Number(summaryData?.penerimaan) || 0;
-    const pengeluaran =
-      records.length > 0
-        ? filteredSummary.pengeluaran
-        : Number(summaryData?.pengeluaran) || 0;
+    const penerimaan = useServerSummary ? serverPenerimaan : filteredSummary.penerimaan;
+    const pengeluaran = useServerSummary ? serverPengeluaran : filteredSummary.pengeluaran;
+    const saldo = useServerSummary ? serverSaldo : filteredSummary.saldo;
 
     const portalNameAlreadySet =
       Boolean(school.namaSekolah?.trim()) &&
@@ -474,7 +483,7 @@ export async function syncSingleSchool(
       summary: {
         penerimaan,
         pengeluaran,
-        saldo: penerimaan - pengeluaran,
+        saldo,
       },
       connectionState: 'connected',
       lastError: undefined,
