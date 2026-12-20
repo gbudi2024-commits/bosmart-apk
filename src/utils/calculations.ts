@@ -22,11 +22,37 @@ export function recalculateBkuSaldo(records: BkuRecord[]): BkuRecord[] {
   });
 }
 
+export function isTaxTransaction(record: BkuRecord): boolean {
+  const uraian = (record.uraian || '').trim().toUpperCase();
+  if (!uraian) return false;
+  if (
+    uraian.includes('PPN') ||
+    uraian.includes('PPH') ||
+    uraian.includes('PAJAK') ||
+    uraian.includes('PUNGUT') ||
+    /\bPB\s*1\b/.test(uraian) ||
+    uraian.includes('PBB')
+  ) {
+    return true;
+  }
+  return uraian.includes('SETOR') && !uraian.includes('TUNAI') && !uraian.includes('BANK');
+}
+
+export function isTerimaDanaBosp(record: BkuRecord): boolean {
+  const uraian = (record.uraian || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  if (!uraian) return false;
+  if (isTaxTransaction(record)) return false;
+  return uraian.includes('TERIMA DANA BOSP');
+}
+
 export function calculateSummaryFromBku(records: BkuRecord[]): SummaryBku {
   let penerimaan = 0;
   let pengeluaran = 0;
   records.forEach((r) => {
-    penerimaan += Number(r.penerimaan) || 0;
+    if (isTaxTransaction(r)) return;
+    if (isTerimaDanaBosp(r)) {
+      penerimaan += Number(r.penerimaan) || 0;
+    }
     pengeluaran += Number(r.pengeluaran) || 0;
   });
   return {

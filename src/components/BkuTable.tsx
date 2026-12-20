@@ -41,10 +41,10 @@ export const BkuTable: React.FC<BkuTableProps> = ({
   }, [records, searchQuery, monthFilter]);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col">
-      <div className="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
-        <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
-          <div className="relative flex-1 max-w-sm">
+    <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col w-full min-w-0">
+      <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+        <div className="flex flex-col sm:flex-row gap-2.5 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0 sm:max-w-sm">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -112,25 +112,25 @@ export const BkuTable: React.FC<BkuTableProps> = ({
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto max-h-[540px] overflow-y-auto">
+        <div className="w-full overflow-x-auto max-h-[540px] overflow-y-auto">
           <table className="w-full text-left border-collapse">
             <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
               <tr className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th className="px-4 py-3 bg-slate-50 whitespace-nowrap">Tanggal</th>
-                <th className="px-4 py-3 bg-slate-50 whitespace-nowrap">Kode Kegiatan</th>
-                <th className="px-4 py-3 bg-slate-50 whitespace-nowrap">Kode Rekening</th>
-                <th className="px-4 py-3 bg-slate-50 whitespace-nowrap">No. Bukti</th>
-                <th className="px-4 py-3 bg-slate-50 min-w-[220px]">Uraian</th>
-                <th className="px-4 py-3 bg-slate-50 text-right whitespace-nowrap min-w-[125px]">
+                <th className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 bg-slate-50 whitespace-nowrap">Tanggal</th>
+                <th className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 bg-slate-50 whitespace-nowrap">Kode Kegiatan</th>
+                <th className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 bg-slate-50 whitespace-nowrap">Kode Rekening</th>
+                <th className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 bg-slate-50 whitespace-nowrap">No. Bukti</th>
+                <th className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 bg-slate-50 min-w-[170px] max-w-[300px]">Uraian</th>
+                <th className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 bg-slate-50 text-right whitespace-nowrap">
                   Penerimaan
                 </th>
-                <th className="px-4 py-3 bg-slate-50 text-right whitespace-nowrap min-w-[125px]">
+                <th className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 bg-slate-50 text-right whitespace-nowrap">
                   Pengeluaran
                 </th>
-                <th className="px-4 py-3 bg-slate-50 text-right whitespace-nowrap min-w-[125px]">
+                <th className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 bg-slate-50 text-right whitespace-nowrap">
                   Saldo
                 </th>
-                <th className="px-4 py-3 bg-slate-50 text-center whitespace-nowrap">Aksi</th>
+                <th className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 bg-slate-50 text-center whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
             <tbody className="text-xs divide-y divide-slate-100 text-slate-700">
@@ -139,34 +139,34 @@ export const BkuTable: React.FC<BkuTableProps> = ({
                   key={`${originalIndex}-${record.no_bukti}-${record.tanggal}`}
                   className="hover:bg-slate-50/80 transition"
                 >
-                  <td className="px-4 py-3 whitespace-nowrap font-medium text-slate-900 font-mono tabular-nums">
+                  <td className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 whitespace-nowrap font-medium text-slate-900 font-mono tabular-nums">
                     {formatTanggalIndo(record.tanggal)}
                   </td>
-                  <td className="px-4 py-3 font-mono font-semibold text-slate-600 whitespace-nowrap">
+                  <td className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 font-mono font-semibold text-slate-600 whitespace-nowrap">
                     {record.kode_kegiatan || '-'}
                   </td>
-                  <td className="px-4 py-3 font-mono text-slate-500 whitespace-nowrap">
+                  <td className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 font-mono text-slate-500 whitespace-nowrap">
                     {record.kode_rekening || '-'}
                   </td>
-                  <td className="px-4 py-3 font-mono font-semibold text-slate-800 whitespace-nowrap">
+                  <td className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 font-mono font-semibold text-slate-800 whitespace-nowrap">
                     {record.no_bukti || '-'}
                   </td>
                   <td
-                    className="px-4 py-3 min-w-[220px] whitespace-normal break-words leading-snug text-slate-600"
+                    className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 min-w-[170px] max-w-[300px] whitespace-normal break-words leading-snug text-slate-600"
                     title={record.uraian}
                   >
                     {record.uraian || '-'}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
+                  <td className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
                     Rp {fmt(record.penerimaan)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
+                  <td className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
                     Rp {fmt(record.pengeluaran)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                  <td className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                     Rp {fmt(record.saldo)}
                   </td>
-                  <td className="px-4 py-3 text-center whitespace-nowrap">
+                  <td className="px-2.5 xl:px-3.5 py-2.5 xl:py-3 text-center whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => onEdit(originalIndex)}

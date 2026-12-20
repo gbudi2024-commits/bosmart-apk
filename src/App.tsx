@@ -38,7 +38,6 @@ import {
   getGasConfig,
   getMenuMakan,
   getRapbsLocal,
-  getSummaryCustomBKU,
   kosongkanBKU,
   saveAllDataToSpreadsheet,
   saveGasConfig,
@@ -247,12 +246,11 @@ export default function App() {
           );
         }
 
-        // Phase 2: Non-blocking background hydration for modals & server summary
+        // Phase 2: Non-blocking background hydration for modals
         void Promise.all([
           getDatabaseToko().then(setTokoList).catch(() => {}),
           getDaftarPtkFromSheets().then(setPtkList).catch(() => {}),
           getMenuMakan().then(setMenuMakan).catch(() => {}),
-          getSummaryCustomBKU(bkuRes.records).then(setSummary).catch(() => {}),
         ]);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Gagal memuat data workspace.';
@@ -673,7 +671,7 @@ export default function App() {
           onNotify={notify}
         />
       ) : (
-        <div className="flex flex-col lg:flex-row min-h-screen w-full">
+        <div className="flex flex-col lg:flex-row min-h-screen w-full overflow-x-clip">
           <Sidebar
             schoolName={identitas.namaSekolah}
             onImportBku={handleImportBku}
@@ -690,7 +688,7 @@ export default function App() {
             onLogout={handleLogout}
           />
 
-          <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+          <main className="flex-1 min-w-0 p-4 sm:p-5 lg:p-6 xl:p-8 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
             {isSuperAdminViewingSchool && (
               <div className="bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 text-xs text-indigo-950 min-w-0">
@@ -753,7 +751,7 @@ export default function App() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap shrink-0">
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
                 {isGasConnected && (
                   <button
                     type="button"

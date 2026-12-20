@@ -6,6 +6,7 @@ import {
   SuperAdminConfig,
 } from '../types/bosmart';
 import { getGasConfig, saveGasConfig } from './gasApi';
+import { calculateSummaryFromBku } from '../utils/calculations';
 import {
   hashPasswordWithSalt,
   isHashedPassword,
@@ -445,17 +446,16 @@ export async function syncSingleSchool(
     ]);
 
     const records = Array.isArray(bkuData) ? bkuData : [];
-    const fallbackPenerimaan = records.reduce((acc, r) => acc + (Number(r.penerimaan) || 0), 0);
-    const fallbackPengeluaran = records.reduce((acc, r) => acc + (Number(r.pengeluaran) || 0), 0);
+    const filteredSummary = calculateSummaryFromBku(records);
 
     const penerimaan =
-      summaryData && (Number(summaryData.penerimaan) > 0 || records.length === 0)
-        ? Number(summaryData.penerimaan) || 0
-        : fallbackPenerimaan;
+      records.length > 0
+        ? filteredSummary.penerimaan
+        : Number(summaryData?.penerimaan) || 0;
     const pengeluaran =
-      summaryData && (Number(summaryData.pengeluaran) > 0 || records.length === 0)
-        ? Number(summaryData.pengeluaran) || 0
-        : fallbackPengeluaran;
+      records.length > 0
+        ? filteredSummary.pengeluaran
+        : Number(summaryData?.pengeluaran) || 0;
 
     const portalNameAlreadySet =
       Boolean(school.namaSekolah?.trim()) &&

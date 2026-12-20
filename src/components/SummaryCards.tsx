@@ -43,50 +43,50 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, loading }) 
   const animSaldo = useAnimatedValue(summary.saldo);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div className="bg-white border border-slate-200 p-5 rounded-2xl flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-500">Total Penerimaan</span>
-          <span className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 w-full min-w-0">
+      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl flex flex-col justify-between min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-500 truncate">Total Penerimaan</span>
+          <span className="p-2 bg-emerald-50 text-emerald-600 rounded-lg shrink-0">
             <ArrowDownLeft className="w-4 h-4" />
           </span>
         </div>
         {loading ? (
-          <div className="h-7 w-40 bg-slate-100 rounded-lg animate-pulse mt-4" />
+          <div className="h-7 w-full max-w-[160px] bg-slate-100 rounded-lg animate-pulse mt-3 sm:mt-4" />
         ) : (
-          <p className="text-xl font-bold text-slate-900 mt-4 font-mono tabular-nums tracking-tight">
+          <p className="text-base sm:text-lg xl:text-xl font-bold text-slate-900 mt-3 sm:mt-4 font-mono tabular-nums tracking-tight break-words">
             Rp {fmt(animPenerimaan)}
           </p>
         )}
       </div>
 
-      <div className="bg-white border border-slate-200 p-5 rounded-2xl flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-500">Total Pengeluaran</span>
-          <span className="p-2 bg-rose-50 text-rose-600 rounded-lg">
+      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl flex flex-col justify-between min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-500 truncate">Total Pengeluaran</span>
+          <span className="p-2 bg-rose-50 text-rose-600 rounded-lg shrink-0">
             <ArrowUpRight className="w-4 h-4" />
           </span>
         </div>
         {loading ? (
-          <div className="h-7 w-40 bg-slate-100 rounded-lg animate-pulse mt-4" />
+          <div className="h-7 w-full max-w-[160px] bg-slate-100 rounded-lg animate-pulse mt-3 sm:mt-4" />
         ) : (
-          <p className="text-xl font-bold text-slate-900 mt-4 font-mono tabular-nums tracking-tight">
+          <p className="text-base sm:text-lg xl:text-xl font-bold text-slate-900 mt-3 sm:mt-4 font-mono tabular-nums tracking-tight break-words">
             Rp {fmt(animPengeluaran)}
           </p>
         )}
       </div>
 
-      <div className="bg-white border border-slate-200 p-5 rounded-2xl flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-500">Saldo Akhir</span>
-          <span className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl flex flex-col justify-between min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-500 truncate">Saldo Akhir</span>
+          <span className="p-2 bg-indigo-50 text-indigo-600 rounded-lg shrink-0">
             <Wallet className="w-4 h-4" />
           </span>
         </div>
         {loading ? (
-          <div className="h-7 w-40 bg-slate-100 rounded-lg animate-pulse mt-4" />
+          <div className="h-7 w-full max-w-[160px] bg-slate-100 rounded-lg animate-pulse mt-3 sm:mt-4" />
         ) : (
-          <p className="text-xl font-bold text-indigo-700 mt-4 font-mono tabular-nums tracking-tight">
+          <p className="text-base sm:text-lg xl:text-xl font-bold text-indigo-700 mt-3 sm:mt-4 font-mono tabular-nums tracking-tight break-words">
             Rp {fmt(animSaldo)}
           </p>
         )}

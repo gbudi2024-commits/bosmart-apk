@@ -107,7 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="w-full lg:w-72 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-6 flex flex-col justify-between shrink-0">
+    <aside className="w-full lg:w-64 xl:w-72 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-5 xl:p-6 flex flex-col justify-between shrink-0">
       <div className="space-y-6">
         <div
           className="flex items-center gap-3 select-none"

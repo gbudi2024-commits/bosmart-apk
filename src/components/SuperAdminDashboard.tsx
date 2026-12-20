@@ -736,9 +736,9 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
   };
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen w-full bg-slate-50 text-slate-900">
+    <div className="flex flex-col lg:flex-row min-h-screen w-full overflow-x-clip bg-slate-50 text-slate-900">
       {/* Sidebar Super Admin */}
-      <aside className="w-full lg:w-72 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-6 flex flex-col justify-between shrink-0">
+      <aside className="w-full lg:w-64 xl:w-72 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-5 xl:p-6 flex flex-col justify-between shrink-0">
         <div className="space-y-6">
           <div className="flex items-center gap-3">
             <div className="p-1.5 bg-slate-50 border border-slate-100 rounded-xl shrink-0">
@@ -895,7 +895,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+      <main className="flex-1 min-w-0 p-4 sm:p-5 lg:p-6 xl:p-8 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
         {/* 4-Column KPI Strip */}
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-start justify-between">
