@@ -110,7 +110,7 @@ async function verifySchoolAiAccess(schoolId) {
       return {
         allowed: false,
         status: 503,
-        message: 'Tidak dapat memverifikasi izin sekolah ke Google Sheets Portal Bosmart.',
+        message: 'Tidak dapat memverifikasi izin sekolah ke Database.',
       };
     }
     csvText = await res.text();
@@ -118,14 +118,14 @@ async function verifySchoolAiAccess(schoolId) {
       return {
         allowed: false,
         status: 503,
-        message: 'Spreadsheet Portal Bosmart belum dapat dibaca publik untuk memverifikasi izin AI.',
+        message: 'Database belum dapat diakses untuk memverifikasi izin layanan.',
       };
     }
   } catch {
     return {
       allowed: false,
       status: 503,
-      message: 'Gagal menghubungi Portal Bosmart untuk memverifikasi izin Isi Otomatis AI.',
+      message: 'Gagal menghubungi Database untuk memverifikasi izin Isi Otomatis AI.',
     };
   }
 
@@ -134,7 +134,7 @@ async function verifySchoolAiAccess(schoolId) {
     return {
       allowed: false,
       status: 403,
-      message: 'Data sekolah di Portal Bosmart kosong. Hubungi Super Admin.',
+      message: 'Data sekolah di Database kosong. Hubungi administrator.',
     };
   }
 
@@ -156,7 +156,7 @@ async function verifySchoolAiAccess(schoolId) {
       allowed: false,
       status: 403,
       message:
-        'Kolom aturan "Isi Otomatis AI" belum ada di tab Schools Portal Bosmart. Aktifkan sekolah melalui panel Super Admin terlebih dahulu.',
+        'Aturan akses "Isi Otomatis AI" belum tersedia di Database. Aktifkan sekolah melalui panel Superuser terlebih dahulu.',
     };
   }
 
@@ -175,7 +175,7 @@ async function verifySchoolAiAccess(schoolId) {
     return {
       allowed: false,
       status: 403,
-      message: 'Sekolah ini belum terdaftar pada aturan akses Isi Otomatis AI di Portal Bosmart.',
+      message: 'Sekolah ini belum terdaftar pada aturan akses Isi Otomatis AI di Database.',
     };
   }
 
@@ -240,15 +240,13 @@ function mapGeminiError(error) {
   if (status === 503 || /GEMINI_API_KEY belum dikonfigurasi/i.test(rawMessage)) {
     return {
       status: 503,
-      message:
-        'Layanan AI belum aktif karena GEMINI_API_KEY belum diatur di Environment Variables server/Netlify.',
+      message: 'Layanan AI belum aktif pada server. Hubungi administrator.',
     };
   }
   if (status === 403 || /PERMISSION_DENIED|API_KEY_INVALID/i.test(rawMessage)) {
     return {
       status: 403,
-      message:
-        'Akses layanan AI ditolak atau API key tidak valid. Periksa GEMINI_API_KEY di Environment Variables.',
+      message: 'Akses layanan AI ditolak. Hubungi administrator.',
     };
   }
   if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate limit/i.test(rawMessage)) {
@@ -301,8 +299,7 @@ export async function handler(event) {
     const apiKey = globalThis.process?.env?.GEMINI_API_KEY;
     if (!apiKey || !apiKey.trim()) {
       return respond(503, {
-        error:
-          'Layanan AI belum aktif karena GEMINI_API_KEY belum diatur di Environment Variables Netlify.',
+        error: 'Layanan AI belum aktif pada server. Hubungi administrator.',
       });
     }
 

@@ -372,7 +372,7 @@ async function callSchoolEndpoint<T>(
       throw new DOMException('Sinkronisasi dibatalkan.', 'AbortError');
     }
     if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new Error('Timeout (>12 detik): Apps Script lambat atau tidak merespons.');
+      throw new Error('Timeout (>12 detik): Server Database lambat atau tidak merespons.');
     }
     throw err;
   } finally {
@@ -875,7 +875,7 @@ export async function pushSchoolsToMasterSheet(
 ): Promise<{ success: boolean; message: string }> {
   const url = (masterUrl || getSuperAdminConfig().masterGasUrl || '').trim();
   if (!url.startsWith('http')) {
-    return { success: false, message: 'URL Master Registry Apps Script belum diisi.' };
+    return { success: false, message: 'URL Master Database belum diisi.' };
   }
 
   try {
@@ -886,12 +886,12 @@ export async function pushSchoolsToMasterSheet(
     });
     return {
       success: true,
-      message: `${schools.length} data sekolah (termasuk username & hash) tersinkron ke Master Google Sheets.`,
+      message: `${schools.length} data sekolah (termasuk username & hash) tersinkron ke Master Database.`,
     };
   } catch (err) {
     return {
       success: false,
-      message: err instanceof Error ? err.message : 'Gagal menyinkronkan ke Master Google Sheets.',
+      message: err instanceof Error ? err.message : 'Gagal menyinkronkan ke Master Database.',
     };
   }
 }
@@ -901,13 +901,13 @@ export async function pullSchoolsFromMasterSheet(
 ): Promise<{ success: boolean; schools?: ManagedSchool[]; message: string }> {
   const url = (masterUrl || getSuperAdminConfig().masterGasUrl || '').trim();
   if (!url.startsWith('http')) {
-    return { success: false, message: 'URL Master Registry Apps Script belum diisi.' };
+    return { success: false, message: 'URL Master Database belum diisi.' };
   }
 
   try {
     const res = await callSchoolEndpoint<ManagedSchool[]>(url, 'MASTER', 'getSchools');
     if (!Array.isArray(res)) {
-      return { success: false, message: 'Format daftar sekolah dari Master Sheet tidak valid.' };
+      return { success: false, message: 'Format daftar sekolah dari Master Database tidak valid.' };
     }
     let normalized = res;
     if (res.length > 0) {
@@ -919,12 +919,12 @@ export async function pullSchoolsFromMasterSheet(
     return {
       success: true,
       schools: normalized,
-      message: `Berhasil menarik ${res.length} sekolah dari Master Google Sheets.`,
+      message: `Berhasil menarik ${res.length} sekolah dari Master Database.`,
     };
   } catch (err) {
     return {
       success: false,
-      message: err instanceof Error ? err.message : 'Gagal mengambil daftar sekolah dari Master Sheet.',
+      message: err instanceof Error ? err.message : 'Gagal mengambil daftar sekolah dari Master Database.',
     };
   }
 }
@@ -934,10 +934,10 @@ export async function testMasterGasConnection(
 ): Promise<{ success: boolean; message: string }> {
   const url = (masterUrl || getSuperAdminConfig().masterGasUrl || '').trim();
   if (!url.startsWith('http')) {
-    return { success: false, message: 'URL Master Apps Script harus diawali https://...' };
+    return { success: false, message: 'URL Master Database harus diawali https://...' };
   }
   if (url.endsWith('/dev')) {
-    return { success: false, message: 'Gunakan URL Web App berakhiran /exec, bukan /dev.' };
+    return { success: false, message: 'Gunakan URL endpoint produksi berakhiran /exec, bukan /dev.' };
   }
 
   try {
@@ -945,7 +945,7 @@ export async function testMasterGasConnection(
     void pushPortalConfigToMaster({ masterGasUrl: url });
     return {
       success: true,
-      message: 'Master Apps Script Portal Bosmart terhubung! Sinkronisasi online lintas perangkat aktif.',
+      message: 'Master Database Portal Bosmart terhubung! Sinkronisasi online lintas perangkat aktif.',
     };
   } catch (err) {
     return {
@@ -953,7 +953,7 @@ export async function testMasterGasConnection(
       message:
         err instanceof Error
           ? err.message
-          : 'Gagal terhubung ke Master Apps Script (/exec). Pastikan akses Web App diset "Anyone".',
+          : 'Gagal terhubung ke Master Database. Periksa kembali URL endpoint.',
     };
   }
 }
@@ -1011,7 +1011,7 @@ export function exportSchoolsSummaryXlsx(schools: ManagedSchool[]): void {
     'Status Koneksi': s.connectionState || 'untested',
     'Status Akses': s.status === 'locked' ? 'Terkunci' : 'Aktif',
     'Isi Otomatis AI': s.aiAutofillEnabled ? 'Aktif' : 'Nonaktif',
-    'URL Sheets API': s.gasApiUrl || '-',
+    'URL Database API': s.gasApiUrl || '-',
   }));
 
   const ws = XLSX.utils.json_to_sheet(rows);
@@ -1108,7 +1108,7 @@ export async function pullSchoolsFromPortalCsv(
   if (!sheetId) {
     return {
       success: false,
-      message: 'Link atau ID Google Spreadsheet tidak valid. Tempel link https://docs.google.com/spreadsheets/d/...',
+      message: 'Link atau ID Database tidak valid.',
     };
   }
 
@@ -1131,7 +1131,7 @@ export async function pullSchoolsFromPortalCsv(
       return {
         success: false,
         message:
-          'Spreadsheet masih bersifat Privat (meminta login Google). Aktifkan "Siapa saja yang memiliki link -> Pelihat" pada menu Bagikan, ATAU gunakan jalur Apps Script (/exec) di bawah.',
+          'Sumber Database belum dapat diakses. Periksa pengaturan izin akses atau gunakan jalur Master Database di bawah.',
       };
     }
 
@@ -1143,19 +1143,19 @@ export async function pullSchoolsFromPortalCsv(
     if (schools.length === 0) {
       return {
         success: false,
-        message: `Tab "${sheetName}" terbaca tetapi belum ditemukan baris sekolah dengan kolom ID Sekolah / URL.`,
+        message: `Data "${sheetName}" terbaca tetapi belum ditemukan baris sekolah yang valid.`,
       };
     }
 
     return {
       success: true,
       schools,
-      message: `Berhasil menarik ${schools.length} sekolah dari tab "${sheetName}".`,
+      message: `Berhasil menarik ${schools.length} sekolah dari Database.`,
     };
   } catch (err) {
     return {
       success: false,
-      message: `Spreadsheet belum dapat diakses publik (${err instanceof Error ? err.message : 'CORS/Privat'}). Pastikan menu Bagikan di Google Sheets diset "Siapa saja yang memiliki link -> Pelihat".`,
+      message: `Database belum dapat diakses (${err instanceof Error ? err.message : 'CORS/Jaringan'}).`,
     };
   }
 }
@@ -1386,7 +1386,7 @@ export async function syncFromPortalSpreadsheet(
         return {
           success: true,
           schools: hashed,
-          message: `Berhasil menyinkronkan ${remoteList.length} sekolah secara langsung dari Google Sheets Portal Bosmart.`,
+          message: `Berhasil menyinkronkan ${remoteList.length} sekolah secara langsung dari Database.`,
         };
       }
     } catch {
@@ -1395,7 +1395,7 @@ export async function syncFromPortalSpreadsheet(
   }
 
   if (!target) {
-    return { success: false, message: 'Link Google Sheets Portal Bosmart belum diisi.' };
+    return { success: false, message: 'Link Database Portal Bosmart belum diisi.' };
   }
   const res = await pullSchoolsFromPortalCsv(target, 'Schools');
   if (!res.success || !res.schools) {

@@ -33,7 +33,7 @@ export const GasConnectionModal: React.FC<GasConnectionModalProps> = ({
 
   const handleTest = async () => {
     if (!form.gasApiUrl.trim()) {
-      setTestResult({ ok: false, message: 'Masukkan URL Web App Google Apps Script terlebih dahulu.' });
+      setTestResult({ ok: false, message: 'Masukkan URL endpoint Database terlebih dahulu.' });
       return;
     }
     setTesting(true);
@@ -78,7 +78,7 @@ export const GasConnectionModal: React.FC<GasConnectionModalProps> = ({
           <div className="flex items-center gap-2.5">
             <PlugZap className="w-4 h-4 text-indigo-600" />
             <h3 className="font-bold text-slate-900 text-sm">
-              Koneksi Google Apps Script & Link Sheets
+              Koneksi Database Sekolah
             </h3>
           </div>
           <button
@@ -92,18 +92,18 @@ export const GasConnectionModal: React.FC<GasConnectionModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-slate-600 leading-relaxed">
-            <p className="font-semibold text-slate-800">Cara menghubungkan Netlify ke Google Sheets Anda:</p>
+            <p className="font-semibold text-slate-800">Cara menghubungkan aplikasi ke Database Anda:</p>
             <p>
-              1. Tambahkan handler <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">doPost(e)</code> pada file <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">Code.gs</code> di Apps Script.
+              1. Pastikan skrip router <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">doPost(e)</code> aktif pada server Database Anda.
             </p>
             <p>
-              2. Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>), lalu tempel URL <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">/exec</code> di bawah.
+              2. Tempel URL endpoint Database (<code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">/exec</code>) yang diberikan administrator di bawah.
             </p>
           </div>
 
           <div>
             <label className="block font-semibold text-slate-700 mb-1">
-              URL Web App Google Apps Script (/exec)
+              URL Endpoint Database
             </label>
             <div className="flex gap-2">
               <input
@@ -162,12 +162,12 @@ export const GasConnectionModal: React.FC<GasConnectionModalProps> = ({
 
           <div className="space-y-3">
             <p className="font-semibold text-slate-800">
-              Link Google Sheets Eksternal (Opsional — fallback sel O2, P2, Q2)
+              Link Database Eksternal (Opsional)
             </p>
             <div className="grid grid-cols-1 gap-2.5">
               <div>
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">
-                  Link Sheet Rekonsiliasi (Sel O2)
+                  Link Database Rekonsiliasi
                 </label>
                 <input
                   type="url"
@@ -178,13 +178,13 @@ export const GasConnectionModal: React.FC<GasConnectionModalProps> = ({
                       externalUrls: { ...form.externalUrls, rekonsiliasi: e.target.value },
                     })
                   }
-                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  placeholder="https://..."
                   className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">
-                  Link Sheet Rekap Pajak (Sel P2)
+                  Link Database Rekap Pajak
                 </label>
                 <input
                   type="url"
@@ -195,13 +195,13 @@ export const GasConnectionModal: React.FC<GasConnectionModalProps> = ({
                       externalUrls: { ...form.externalUrls, rekapPajak: e.target.value },
                     })
                   }
-                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  placeholder="https://..."
                   className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">
-                  Link Sheet Komponen Penggunaan (Sel Q2)
+                  Link Database Komponen Penggunaan
                 </label>
                 <input
                   type="url"
@@ -212,7 +212,7 @@ export const GasConnectionModal: React.FC<GasConnectionModalProps> = ({
                       externalUrls: { ...form.externalUrls, komponenPenggunaan: e.target.value },
                     })
                   }
-                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  placeholder="https://..."
                   className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
                 />
               </div>

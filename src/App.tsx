@@ -241,7 +241,7 @@ export default function App() {
         } else if (showSyncToast) {
           notify(
             bkuRes.source === 'gas'
-              ? `Berhasil memuat ${bkuRes.records.length} transaksi dari Google Sheets.`
+              ? `Berhasil memuat ${bkuRes.records.length} transaksi dari Database.`
               : `Memuat ${bkuRes.records.length} transaksi dari penyimpanan lokal.`,
             bkuRes.source === 'gas' ? 'success' : 'info'
           );
@@ -356,7 +356,7 @@ export default function App() {
     if (!ok) {
       return {
         ok: false,
-        error: 'Username atau password tidak sesuai dengan data di Google Sheets sekolah.',
+        error: 'Username atau password tidak sesuai dengan data di Database sekolah.',
       };
     }
 
@@ -403,7 +403,7 @@ export default function App() {
   const handleSaveGasConfig = (newCfg: GasConfig) => {
     saveGasConfig(newCfg);
     setGasConfig(newCfg);
-    notify('Pengaturan koneksi Google Apps Script disimpan.', 'success');
+    notify('Pengaturan koneksi Database disimpan.', 'success');
     if (isAuthenticated) {
       setTimeout(() => {
         loadWorkspaceData(true);
@@ -719,7 +719,7 @@ export default function App() {
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div className="text-xs text-amber-900 space-y-1">
-                    <p className="font-bold">Data Google Sheets gagal ditarik ke web</p>
+                    <p className="font-bold">Data Database gagal ditarik ke web</p>
                     <p className="text-amber-800 leading-relaxed">{gasSyncError}</p>
                   </div>
                 </div>
@@ -893,7 +893,7 @@ export default function App() {
       <ConfirmModal
         isOpen={confirmClearAll}
         title="Kosongkan Semua Data?"
-        description="Seluruh baris transaksi BKU akan dihapus dari daftar aktif dan spreadsheet terhubung."
+        description="Seluruh baris transaksi BKU akan dihapus dari daftar aktif dan Database terhubung."
         confirmLabel="Kosongkan"
         onCancel={() => setConfirmClearAll(false)}
         onConfirm={handleConfirmClearAll}

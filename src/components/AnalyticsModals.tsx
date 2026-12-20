@@ -119,7 +119,7 @@ export const ReconciliationModal: React.FC<AnalyticsModalBaseProps> = ({
                 className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-indigo-600" />
-                Buka Google Sheets
+                Buka Database
               </a>
             )}
             <button
@@ -282,7 +282,7 @@ export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
               className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5"
             >
               <ExternalLink className="w-3.5 h-3.5 text-purple-600" />
-              Buka Google Sheets
+              Buka Database
             </a>
           )}
           <button
@@ -409,7 +409,7 @@ export const ComponentUsageModal: React.FC<ComponentUsageModalProps> = ({
               className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5"
             >
               <ExternalLink className="w-3.5 h-3.5 text-cyan-600" />
-              Buka Google Sheets
+              Buka Database
             </a>
           )}
           <button

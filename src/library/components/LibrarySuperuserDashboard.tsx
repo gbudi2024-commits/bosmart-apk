@@ -291,14 +291,14 @@ export const LibrarySuperuserDashboard: React.FC<
     if (remote.syncedRemote) {
       notify(
         nextStatus === 'locked'
-          ? `Akses ${school.id} dikunci — tulisan "locked" otomatis masuk ke Google Sheets (${config.portalSheetTab}).`
-          : `Kunci ${school.id} dibuka — tulisan "locked" otomatis dihapus dari Google Sheets (${config.portalSheetTab}).`,
+          ? `Akses ${school.id} dikunci — status otomatis masuk ke Database (${config.portalSheetTab}).`
+          : `Kunci ${school.id} dibuka — status otomatis diperbarui di Database (${config.portalSheetTab}).`,
         'success'
       );
     } else {
       notify(
-        `Status lokal berubah, namun gagal memperbarui Google Sheets: ${
-          remote.message || 'Periksa URL Master GAS Portal Bosmart.'
+        `Status lokal berubah, namun gagal memperbarui Database: ${
+          remote.message || 'Periksa URL Master Database.'
         }`,
         'error'
       );
@@ -313,8 +313,8 @@ export const LibrarySuperuserDashboard: React.FC<
     if (!config.masterGasUrl || !config.masterGasUrl.trim().startsWith('http')) {
       notify(
         nextStatus === 'locked'
-          ? `Seluruh sekolah dikunci Superuser (lokal). Pasang URL Master GAS (/exec) untuk sinkron otomatis ke ${config.portalSheetTab}.`
-          : `Kunci seluruh sekolah dibuka Superuser (lokal). Pasang URL Master GAS (/exec) untuk hapus "locked" di ${config.portalSheetTab}.`,
+          ? `Seluruh sekolah dikunci Superuser (lokal). Pasang URL Master Database untuk sinkron otomatis ke ${config.portalSheetTab}.`
+          : `Kunci seluruh sekolah dibuka Superuser (lokal). Pasang URL Master Database untuk sinkron otomatis ke ${config.portalSheetTab}.`,
         'info'
       );
       return;
@@ -324,13 +324,13 @@ export const LibrarySuperuserDashboard: React.FC<
     if (remote.syncedRemote) {
       notify(
         nextStatus === 'locked'
-          ? `Seluruh sekolah dikunci & tulisan "locked" masuk ke ${config.portalSheetTab}.`
-          : `Seluruh kunci sekolah dibuka & tulisan "locked" dihapus dari ${config.portalSheetTab}.`,
+          ? `Seluruh sekolah dikunci & status diperbarui di ${config.portalSheetTab}.`
+          : `Seluruh kunci sekolah dibuka & status diperbarui di ${config.portalSheetTab}.`,
         'success'
       );
     } else {
       notify(
-        `Gagal menyinkronkan ke Google Sheets: ${remote.message || 'Periksa Master GAS.'}`,
+        `Gagal menyinkronkan ke Database: ${remote.message || 'Periksa Master Database.'}`,
         'error'
       );
     }
@@ -459,7 +459,7 @@ export const LibrarySuperuserDashboard: React.FC<
 
   const handleTestFormUrl = async () => {
     if (!formGasUrl.trim()) {
-      notify('Masukkan URL Apps Script (/exec) terlebih dahulu.', 'error');
+      notify('Masukkan URL endpoint Database terlebih dahulu.', 'error');
       return;
     }
     setTestingUrl(true);
@@ -539,7 +539,7 @@ export const LibrarySuperuserDashboard: React.FC<
       await navigator.clipboard.writeText(MASTER_GAS_CODE_TEMPLATE);
       setCopiedTemplate(true);
       setTimeout(() => setCopiedTemplate(false), 2000);
-      notify('Kode Master Apps Script berhasil disalin.', 'success');
+      notify('Kode Master Database berhasil disalin.', 'success');
     } catch {
       notify('Gagal menyalin otomatis. Silakan salin manual dari kotak kode.', 'error');
     }
@@ -998,14 +998,13 @@ export const LibrarySuperuserDashboard: React.FC<
           <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Pemetaan Endpoint Perpustakaan (/exec)
+                Pemetaan Endpoint Perpustakaan
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Setiap sekolah membutuhkan URL Web App Apps Script perpustakaan
-                berakhiran <code>/exec</code>. Anda juga dapat mengisi kolom{' '}
-                <strong>URL GAS</strong> (atau <strong>URL_GAS_EXEC</strong>) pada tab{' '}
-                <code>{config.portalSheetTab}</code> di Google Sheets{' '}
-                <strong>Portal Bosmart</strong> untuk memetakan sekolah secara otomatis.
+                Setiap sekolah membutuhkan URL koneksi Database perpustakaan yang aktif. Anda juga
+                dapat mengisi kolom <strong>URL GAS</strong> (atau <strong>URL_GAS_EXEC</strong>)
+                pada tabel <code>{config.portalSheetTab}</code> di <strong>Database</strong> untuk
+                memetakan sekolah secara otomatis.
               </p>
             </div>
             <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
@@ -1082,7 +1081,7 @@ export const LibrarySuperuserDashboard: React.FC<
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Link Google Sheets Portal Bosmart
+                  Link Database Portal
                 </label>
                 <input
                   type="url"
@@ -1136,7 +1135,7 @@ export const LibrarySuperuserDashboard: React.FC<
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  URL Master Apps Script (/exec) — Sinkronisasi 2-Arah Portal Bosmart
+                  URL Master Database API — Sinkronisasi 2-Arah
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -1145,7 +1144,7 @@ export const LibrarySuperuserDashboard: React.FC<
                     onChange={(e) =>
                       setConfig({ ...config, masterGasUrl: e.target.value })
                     }
-                    placeholder="https://script.google.com/macros/s/.../exec"
+                    placeholder="https://..."
                     className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
                   />
                   <button
@@ -1181,7 +1180,7 @@ export const LibrarySuperuserDashboard: React.FC<
                 <div className="mt-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold text-slate-600">
-                      Kode Master Apps Script Portal Bosmart (Schools + LINK ARB + LINK CENDEKIA)
+                      Kode Master Database API (Schools + LINK ARB + LINK CENDEKIA)
                     </span>
                     <button
                       type="button"
@@ -1227,7 +1226,7 @@ export const LibrarySuperuserDashboard: React.FC<
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
                   Mode baca Database Portal Bosmart aktif. Anda dapat langsung
                   mengubah password di Database <strong>Portal Bosmart</strong>,
-                  atau memasang URL Master Apps Script (/exec) untuk ubah
+                  atau memasang URL Master Database API untuk ubah
                   langsung dari aplikasi.
                   {isLibraryUsingDefaultSuperuserPassword() && (
                     <span className="block mt-1 font-medium">
@@ -1374,14 +1373,14 @@ export const LibrarySuperuserDashboard: React.FC<
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  URL Web App Apps Script Perpustakaan (/exec)
+                  URL Endpoint Database Perpustakaan
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="url"
                     value={formGasUrl}
                     onChange={(e) => setFormGasUrl(e.target.value)}
-                    placeholder="https://script.google.com/macros/s/.../exec"
+                    placeholder="https://..."
                     className="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono"
                   />
                   <button

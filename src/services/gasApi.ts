@@ -119,7 +119,7 @@ async function callGasEndpoint<T>(
 ): Promise<T> {
   const cfg = getGasConfig();
   if (!cfg.gasApiUrl || !cfg.gasApiUrl.trim().startsWith('http')) {
-    throw new Error('URL Google Apps Script Web App belum diatur.');
+    throw new Error('URL endpoint Database belum diatur.');
   }
 
   const targetUrl = cfg.gasApiUrl.trim();
@@ -144,25 +144,25 @@ async function callGasEndpoint<T>(
   } catch (networkErr) {
     if (networkErr instanceof DOMException && networkErr.name === 'AbortError') {
       throw new Error(
-        'Koneksi ke Google Apps Script terlalu lama (timeout 15 detik). Silakan tekan "Sinkronkan Data" untuk mencoba ulang.'
+        'Koneksi ke Database terlalu lama (timeout 15 detik). Silakan tekan "Sinkronkan Data" untuk mencoba ulang.'
       );
     }
     throw new Error(
-      `Gagal menghubungi endpoint Google Apps Script (${networkErr instanceof Error ? networkErr.message : 'CORS/Jaringan'}). Pastikan URL berakhiran /exec dan Deploy Web App diatur "Who has access: Anyone".`
+      `Gagal menghubungi endpoint Database (${networkErr instanceof Error ? networkErr.message : 'CORS/Jaringan'}). Pastikan URL koneksi aktif dan dapat diakses.`
     );
   } finally {
     window.clearTimeout(timer);
   }
 
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: Gagal terhubung ke Google Apps Script.`);
+    throw new Error(`HTTP ${response.status}: Gagal terhubung ke Database.`);
   }
 
   const text = await response.text();
   const trimmed = text.trim();
   if (trimmed.startsWith('<')) {
     throw new Error(
-      'Google Apps Script mengembalikan halaman HTML (bukan JSON). Pastikan: (1) Kode doPost(e) sudah ditambahkan ke Code.gs, (2) Sudah Deploy > Manage deployments > New version, (3) "Who has access" dipilih "Anyone", dan (4) URL berakhiran /exec.'
+      'Database mengembalikan halaman HTML (bukan JSON). Pastikan layanan Database sudah aktif dan izin akses publik diaktifkan.'
     );
   }
 
@@ -170,11 +170,11 @@ async function callGasEndpoint<T>(
   try {
     parsed = JSON.parse(trimmed);
   } catch {
-    throw new Error('Respons dari Google Apps Script bukan JSON yang valid.');
+    throw new Error('Respons dari Database bukan JSON yang valid.');
   }
 
   if (parsed && typeof parsed === 'object' && 'success' in parsed && parsed.success === false && !('url' in parsed)) {
-    throw new Error(parsed.message || 'Operasi Google Apps Script gagal.');
+    throw new Error(parsed.message || 'Operasi Database gagal.');
   }
 
   return ('data' in parsed && parsed.data !== undefined ? parsed.data : parsed) as T;
@@ -186,7 +186,7 @@ export async function testGasConnection(
 ): Promise<{ ok: boolean; message: string; bkuCount?: number; schoolName?: string }> {
   const cleanUrl = url.trim();
   if (!cleanUrl.startsWith('http')) {
-    return { ok: false, message: 'URL harus diawali https://script.google.com/macros/s/.../exec' };
+    return { ok: false, message: 'URL endpoint Database harus diawali https://...' };
   }
   if (cleanUrl.endsWith('/dev')) {
     return {
@@ -214,7 +214,7 @@ export async function testGasConnection(
     }
     const json = JSON.parse(text) as { success?: boolean; data?: T; message?: string };
     if (json.success === false) {
-      throw new Error(json.message || `Action ${action} gagal di Apps Script.`);
+      throw new Error(json.message || `Action ${action} gagal di Database.`);
     }
     return json;
   };
@@ -247,7 +247,7 @@ export async function testGasConnection(
       // optional diagnostic
     }
 
-    const baseMsg = pingRes.message || 'Terhubung ke Google Apps Script Web App!';
+    const baseMsg = pingRes.message || 'Terhubung ke Database!';
     const detail = [
       bkuCount !== undefined ? `${bkuCount} baris BKU ditemukan` : null,
       schoolName ? `Sekolah: ${schoolName}` : null,
@@ -379,10 +379,10 @@ export async function getDataFromSpreadsheetWithStatus(): Promise<{
         localStorage.setItem(KEYS.BKU, JSON.stringify(normalized));
         return { records: normalized, source: 'gas' };
       }
-      gasError = 'Respons getDataFromSpreadsheet dari Google Sheets bukan berupa array data BKU.';
+      gasError = 'Respons data dari Database bukan berupa array data BKU.';
     } catch (err) {
       const cfg = getGasConfig();
-      gasError = err instanceof Error ? err.message : 'Gagal mengambil data BKU dari Google Sheets.';
+      gasError = err instanceof Error ? err.message : 'Gagal mengambil data BKU dari Database.';
       if (!cfg.useLocalFallback) throw new Error(gasError);
     }
   }

@@ -343,8 +343,8 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
     if (!config.masterGasUrl || !config.masterGasUrl.trim().startsWith('http')) {
       notify(
         nextStatus === 'locked'
-          ? `Akses ${school.id} dikunci Superuser (lokal). Pasang URL Master GAS (/exec) agar tulisan "locked" otomatis ditulis ke Google Sheets.`
-          : `Kunci ${school.id} dibuka Superuser (lokal). Pasang URL Master GAS (/exec) agar otomatis terhapus dari Google Sheets.`,
+          ? `Akses ${school.id} dikunci Superuser (lokal). Pasang URL Master Database agar status otomatis tersinkron ke Database.`
+          : `Kunci ${school.id} dibuka Superuser (lokal). Pasang URL Master Database agar otomatis tersinkron ke Database.`,
         'info'
       );
       return;
@@ -354,14 +354,14 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
     if (remote.syncedRemote) {
       notify(
         nextStatus === 'locked'
-          ? `Akses ${school.id} dikunci — tulisan "locked" otomatis masuk ke Google Sheets (LINK ARB).`
-          : `Kunci ${school.id} dibuka — tulisan "locked" otomatis dihapus dari Google Sheets (LINK ARB).`,
+          ? `Akses ${school.id} dikunci — status otomatis diperbarui di Database (LINK ARB).`
+          : `Kunci ${school.id} dibuka — status otomatis diperbarui di Database (LINK ARB).`,
         'success'
       );
     } else {
       notify(
-        `Status lokal berubah, namun gagal memperbarui Google Sheets: ${
-          remote.message || 'Periksa URL Master GAS Portal Bosmart.'
+        `Status lokal berubah, namun gagal memperbarui Database: ${
+          remote.message || 'Periksa URL Master Database.'
         }`,
         'error'
       );
@@ -376,8 +376,8 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
     if (!config.masterGasUrl || !config.masterGasUrl.trim().startsWith('http')) {
       notify(
         nextStatus === 'locked'
-          ? 'Seluruh sekolah dikunci Superuser (lokal). Pasang URL Master GAS (/exec) untuk sinkron otomatis ke Google Sheets.'
-          : 'Kunci seluruh sekolah dibuka Superuser (lokal). Pasang URL Master GAS (/exec) untuk hapus "locked" di Google Sheets.',
+          ? 'Seluruh sekolah dikunci Superuser (lokal). Pasang URL Master Database untuk sinkron otomatis ke Database.'
+          : 'Kunci seluruh sekolah dibuka Superuser (lokal). Pasang URL Master Database untuk sinkron otomatis ke Database.',
         'info'
       );
       return;
@@ -387,13 +387,13 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
     if (remote.syncedRemote) {
       notify(
         nextStatus === 'locked'
-          ? 'Seluruh sekolah dikunci & tulisan "locked" masuk ke Google Sheets.'
-          : 'Seluruh kunci sekolah dibuka & tulisan "locked" dihapus dari Google Sheets.',
+          ? 'Seluruh sekolah dikunci & status diperbarui di Database.'
+          : 'Seluruh kunci sekolah dibuka & status diperbarui di Database.',
         'success'
       );
     } else {
       notify(
-        `Gagal menyinkronkan ke Google Sheets: ${remote.message || 'Periksa Master GAS.'}`,
+        `Gagal menyinkronkan ke Database: ${remote.message || 'Periksa koneksi Master Database.'}`,
         'error'
       );
     }
@@ -472,29 +472,29 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
       if (remote.syncedRemote && directSchool.syncedSchoolGas) {
         notify(
           nextIdentityLocked
-            ? `Identitas ${school.id} dikunci kembali (tersinkron ke LINK ARB & Google Sheets sekolah).`
+            ? `Identitas ${school.id} dikunci kembali (tersinkron ke LINK ARB & Database sekolah).`
             : `Kunci identitas ${school.id} dibuka — operator sekolah kini bisa mengubah data identitas & pagu BOSP.`,
           'success'
         );
       } else if (remote.syncedRemote) {
         notify(
           nextIdentityLocked
-            ? `Identitas ${school.id} dikunci kembali di Portal Bosmart (LINK ARB).`
-            : `Kunci identitas ${school.id} dibuka di Portal Bosmart (LINK ARB) — operator bisa edit identitas & pagu BOSP.`,
+            ? `Identitas ${school.id} dikunci kembali di Database (LINK ARB).`
+            : `Kunci identitas ${school.id} dibuka di Database (LINK ARB) — operator bisa edit identitas & pagu BOSP.`,
           'success'
         );
       } else if (directSchool.syncedSchoolGas) {
         notify(
           nextIdentityLocked
-            ? `Identitas ${school.id} dikunci kembali langsung di Google Sheets sekolah.`
-            : `Kunci identitas ${school.id} dibuka langsung di Google Sheets sekolah — operator di laptop lain kini bisa edit identitas.`,
+            ? `Identitas ${school.id} dikunci kembali langsung di Database sekolah.`
+            : `Kunci identitas ${school.id} dibuka langsung di Database sekolah — operator di laptop lain kini bisa edit identitas.`,
           'success'
         );
       } else {
         notify(
           nextIdentityLocked
-            ? `Kunci identitas ${school.id} ditutup lokal (sekolah ini belum memiliki URL GAS /exec).`
-            : `Kunci identitas ${school.id} dibuka lokal (sekolah ini belum memiliki URL GAS /exec).`,
+            ? `Kunci identitas ${school.id} ditutup lokal (sekolah ini belum memiliki URL koneksi Database).`
+            : `Kunci identitas ${school.id} dibuka lokal (sekolah ini belum memiliki URL koneksi Database).`,
           'info'
         );
       }
@@ -675,29 +675,29 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
       if (remote.syncedRemote && directSchool.syncedSchoolGas) {
         notify(
           nextRaporLocked
-            ? `Upload Rapor ${school.id} dikunci (tersinkron ke LINK ARB & Google Sheets sekolah).`
+            ? `Upload Rapor ${school.id} dikunci (tersinkron ke LINK ARB & Database sekolah).`
             : `Upload Rapor ${school.id} dibuka — operator sekolah kini bisa mengunggah Rapor Pendidikan.`,
           'success'
         );
       } else if (remote.syncedRemote) {
         notify(
           nextRaporLocked
-            ? `Upload Rapor ${school.id} dikunci di Portal Bosmart (LINK ARB).`
-            : `Upload Rapor ${school.id} dibuka di Portal Bosmart (LINK ARB).`,
+            ? `Upload Rapor ${school.id} dikunci di Database (LINK ARB).`
+            : `Upload Rapor ${school.id} dibuka di Database (LINK ARB).`,
           'success'
         );
       } else if (directSchool.syncedSchoolGas) {
         notify(
           nextRaporLocked
-            ? `Upload Rapor ${school.id} dikunci langsung di Google Sheets sekolah.`
-            : `Upload Rapor ${school.id} dibuka langsung di Google Sheets sekolah.`,
+            ? `Upload Rapor ${school.id} dikunci langsung di Database sekolah.`
+            : `Upload Rapor ${school.id} dibuka langsung di Database sekolah.`,
           'success'
         );
       } else {
         notify(
           nextRaporLocked
-            ? `Upload Rapor ${school.id} dikunci lokal (sekolah belum memiliki URL GAS /exec).`
-            : `Upload Rapor ${school.id} dibuka lokal (sekolah belum memiliki URL GAS /exec).`,
+            ? `Upload Rapor ${school.id} dikunci lokal (sekolah belum memiliki URL koneksi Database).`
+            : `Upload Rapor ${school.id} dibuka lokal (sekolah belum memiliki URL koneksi Database).`,
           'info'
         );
       }
@@ -932,8 +932,8 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
           remote.syncedRemote ? 'LINK ARB' : '',
           directSyncedIds.size > 0
             ? isAll
-              ? `${directSyncedIds.size} GAS sekolah`
-              : 'Google Sheets sekolah'
+              ? `${directSyncedIds.size} Database sekolah`
+              : 'Database sekolah'
             : '',
         ]
           .filter(Boolean)
@@ -1079,7 +1079,7 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
 
   const handleTestFormUrl = async () => {
     if (!formGasUrl.trim()) {
-      notify('Masukkan URL Apps Script (/exec) terlebih dahulu.', 'error');
+      notify('Masukkan URL endpoint Database terlebih dahulu.', 'error');
       return;
     }
     setTestingUrl(true);
@@ -1101,7 +1101,7 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
     const remote = await deleteRemoteArbSchoolRow(removedId);
     notify(
       remote.syncedRemote
-        ? `Sekolah ${removedId} dihapus dari Superuser & Google Sheets Portal.`
+        ? `Sekolah ${removedId} dihapus dari Superuser & Database.`
         : `Sekolah ${removedId} dihapus dari daftar browser ini.`,
       'info'
     );
@@ -1155,7 +1155,7 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
       await navigator.clipboard.writeText(MASTER_GAS_CODE_TEMPLATE);
       setCopiedTemplate(true);
       setTimeout(() => setCopiedTemplate(false), 2000);
-      notify('Kode Master Apps Script berhasil disalin.', 'success');
+      notify('Kode Master Database berhasil disalin.', 'success');
     } catch {
       notify('Gagal menyalin otomatis. Silakan salin manual dari kotak kode.', 'error');
     }
@@ -1473,10 +1473,10 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
-                    title="Atur kolom Status (active / locked) dan Kunci Identitas (unlocked) langsung di Google Sheets Portal Bosmart"
+                    title="Atur kolom Status (active / locked) dan Kunci Identitas (unlocked) langsung di Database"
                   >
                     <ExternalLink className="w-3 h-3" />
-                    <span>Gembok di Google Sheets</span>
+                    <span>Gembok di Database</span>
                   </a>
                 )}
               </div>
@@ -1758,12 +1758,12 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
           <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Pemetaan Endpoint Google Apps Script (/exec)
+                Pemetaan Endpoint Database Sekolah
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Setiap sekolah membutuhkan URL Web App Apps Script berakhiran <code>/exec</code>{' '}
-                agar datanya bisa disinkronkan secara langsung. Anda juga dapat menambahkan kolom{' '}
-                <strong>URL_GAS_EXEC</strong> di tab <code>LINK ARB</code> Portal Bosmart.
+                Setiap sekolah membutuhkan URL koneksi Database aktif agar datanya bisa
+                disinkronkan secara langsung. Anda juga dapat menambahkan kolom{' '}
+                <strong>URL_GAS_EXEC</strong> di tab <code>LINK ARB</code> Database.
               </p>
             </div>
             <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
@@ -1833,12 +1833,12 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
               className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4"
             >
               <h2 className="text-base font-bold text-slate-900">
-                Koneksi Portal Bosmart &amp; Master Script
+                Koneksi Database &amp; Master API
               </h2>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Link Google Sheets Portal Bosmart
+                  Link Database Portal
                 </label>
                 <input
                   type="url"
@@ -1849,21 +1849,21 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Tersinkronisasi dengan Database <strong>Portal Bosmart</strong> untuk daftar
-                  sekolah dan akun Superuser.
+                  Tersinkronisasi dengan <strong>Database Portal</strong> untuk daftar sekolah dan
+                  akun Superuser.
                 </p>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  URL Master Apps Script (/exec) — Opsional untuk Kontrol Password 2-Arah
+                  URL Master Database API — Opsional untuk Kontrol Password 2-Arah
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="url"
                     value={config.masterGasUrl}
                     onChange={(e) => setConfig({ ...config, masterGasUrl: e.target.value })}
-                    placeholder="https://script.google.com/macros/s/.../exec"
+                    placeholder="https://..."
                     className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono"
                   />
                   <button
@@ -1945,7 +1945,7 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
                 <div className="mt-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold text-slate-600">
-                      Kode Master Apps Script untuk Portal Bosmart (Dukungan Kunci Global + LINK ARB)
+                      Kode Master Database API (Dukungan Kunci Global + LINK ARB)
                     </span>
                     <button
                       type="button"
@@ -1970,14 +1970,14 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
                 <div className="mt-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold text-slate-600">
-                      Patch <code>saveMasterSekolahData</code> di Code.gs Sekolah (Agar Superuser Bisa Ubah NPSN)
+                      Patch <code>saveMasterSekolahData</code> di Layanan Database Sekolah (Agar Superuser Bisa Ubah NPSN)
                     </span>
                     <button
                       type="button"
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(SCHOOL_GAS_UNLOCK_PATCH);
-                          notify('Snippet patch Code.gs sekolah disalin.', 'success');
+                          notify('Snippet patch Database sekolah disalin.', 'success');
                         } catch {
                           notify('Silakan salin manual dari kotak kode.', 'info');
                         }
@@ -1998,7 +1998,7 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
                 <div className="mt-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold text-slate-600">
-                      Patch Download Dokumen Privat di Code.gs Sekolah (Spreadsheet Tetap Dibatasi/Privat)
+                      Patch Download Dokumen Privat di Layanan Database Sekolah (Database Tetap Dibatasi/Privat)
                     </span>
                     <button
                       type="button"
@@ -2067,7 +2067,7 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
                   <span>
-                    Login operator sekolah langsung memverifikasi akun di Google Sheets masing-masing sekolah, sedangkan Superuser mengelola daftar sekolah, link GAS, dan status kunci dari Portal Bosmart.
+                    Login operator sekolah langsung memverifikasi akun di Database masing-masing sekolah, sedangkan Superuser mengelola daftar sekolah, koneksi Database, dan status kunci dari panel Superuser.
                     {isArbUsingDefaultSuperAdminPassword() && (
                       <span className="block mt-1 font-medium">
                         Password default saat ini: bosmart2026
@@ -2129,9 +2129,9 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
                   </h2>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Menghapus seluruh daftar sekolah lokal, link Apps Script tersimpan, cache grafik
+                  Menghapus seluruh daftar sekolah lokal, koneksi Database tersimpan, cache grafik
                   sekolah, dan pengaturan Superuser pada browser ini (dikembalikan ke pengaturan awal).
-                  Data asli di Google Sheets tidak ikut terhapus.
+                  Data asli di Database tidak ikut terhapus.
                 </p>
                 <button
                   type="button"
@@ -2220,14 +2220,14 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  URL Web App Google Apps Script (/exec)
+                  URL Endpoint Database Sekolah
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="url"
                     value={formGasUrl}
                     onChange={(e) => setFormGasUrl(e.target.value)}
-                    placeholder="https://script.google.com/macros/s/.../exec"
+                    placeholder="https://..."
                     className="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono"
                   />
                   <button
@@ -2277,7 +2277,7 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
       <ArbConfirmDialog
         isOpen={Boolean(deleteTarget)}
         title="Hapus Sekolah dari Daftar?"
-        message={`Sekolah "${deleteTarget?.namaSekolah || ''}" akan dihapus dari daftar lokal aplikasi ini (tidak menghapus file Google Sheets sekolah).`}
+        message={`Sekolah "${deleteTarget?.namaSekolah || ''}" akan dihapus dari daftar lokal aplikasi ini (tidak menghapus Database sekolah).`}
         confirmLabel="Ya, Hapus"
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
@@ -2292,7 +2292,7 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
         }
         message={
           confirmBrowserResetStep === 1
-            ? 'Seluruh pengaturan lokal Superuser, daftar sekolah, link GScript tersimpan, dan cache data pada browser ini akan dihapus dan dikembalikan ke awal. Data di Google Sheets tetap aman. Lanjutkan?'
+            ? 'Seluruh pengaturan lokal Superuser, daftar sekolah, koneksi Database tersimpan, dan cache data pada browser ini akan dihapus dan dikembalikan ke awal. Data di Database tetap aman. Lanjutkan?'
             : 'Anda yakin 100%? Setelah direset, Anda akan keluar dari aplikasi dan perlu masuk ulang menggunakan akun Superuser awal (bosmart2026) atau menarik ulang daftar sekolah.'
         }
         confirmLabel={
@@ -2362,13 +2362,13 @@ export const ArbSuperAdminDashboard: React.FC<ArbSuperAdminDashboardProps> = ({
                     <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-[11px] text-amber-950 flex items-start gap-2">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
                       <span>
-                        <strong>Perhatian:</strong> Master GAS belum dipasang dan{' '}
+                        <strong>Perhatian:</strong> Master Database belum dipasang dan{' '}
                         {analisisModalTarget === 'ALL'
-                          ? `${legacyCount} sekolah masih memakai Code.gs versi lama.`
-                          : 'sekolah ini masih memakai Code.gs versi lama.'}{' '}
-                        Agar kunci tersimpan ke Google Sheets lintas laptop, pasang{' '}
-                        <strong>URL Master GAS</strong> di menu <em>Master &amp; Keamanan</em> atau
-                        perbarui <code>Code.gs</code> sekolah ke <code>v26.11.2026</code>.
+                          ? `${legacyCount} sekolah masih memakai layanan versi lama.`
+                          : 'sekolah ini masih memakai layanan versi lama.'}{' '}
+                        Agar kunci tersimpan ke Database lintas laptop, pasang{' '}
+                        <strong>URL Master Database</strong> di menu <em>Master &amp; Keamanan</em>{' '}
+                        atau perbarui layanan Database sekolah ke versi terbaru.
                       </span>
                     </div>
                   );

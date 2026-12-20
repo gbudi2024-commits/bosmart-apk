@@ -828,7 +828,7 @@ export const AnalisisWorkshopModal: React.FC<AnalisisWorkshopModalProps> = ({
         apiOptions
       );
       onNotify(
-        `Data "${cleanNama}" berhasil disimpan ke Sheets (Jumlah otomatis dihitung).`,
+        `Data "${cleanNama}" berhasil disimpan ke Database (Jumlah otomatis dihitung).`,
         'success'
       );
       await loadWorkshopData(selectedObj?.rowNumber);
@@ -895,7 +895,7 @@ export const AnalisisWorkshopModal: React.FC<AnalisisWorkshopModalProps> = ({
 
           {loading ? (
             <div className="py-10 text-center text-xs font-medium text-emerald-700">
-              Menarik data kegiatan dari Google Sheets...
+              Menarik data kegiatan dari Database...
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
@@ -903,17 +903,12 @@ export const AnalisisWorkshopModal: React.FC<AnalisisWorkshopModalProps> = ({
                 items.length > 0 &&
                 targetAnggaran === null && (
                   <div className="px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-[11px] leading-relaxed">
-                    <p className="font-bold">Perlu Update Code.gs pada Apps Script Sekolah Ini</p>
+                    <p className="font-bold">Perlu Pembaruan Layanan Database Sekolah</p>
                     <p className="mt-0.5">
-                      Apps Script sekolah masih perlu diperbarui agar{' '}
+                      Layanan Database sekolah masih perlu diperbarui agar{' '}
                       <span className="font-semibold">Biaya Pendaftaran</span>,{' '}
                       <span className="font-semibold">Waktu Pelaksanaan</span>, dan{' '}
-                      <span className="font-semibold">Target Anggaran (Kolom Q)</span> ditarik
-                      otomatis. Salin <code>Code.gs</code> terbaru lalu klik{' '}
-                      <span className="font-semibold">
-                        Deploy &rarr; Manage deployments &rarr; Edit &rarr; New version &rarr; Deploy
-                      </span>
-                      .
+                      <span className="font-semibold">Target Anggaran</span> ditarik otomatis.
                     </p>
                   </div>
                 )}
@@ -1043,7 +1038,7 @@ export const AnalisisWorkshopModal: React.FC<AnalisisWorkshopModalProps> = ({
                     }`}
                   >
                     {selectedObj.rowNumber ? (
-                      <span className="font-bold">Baris {selectedObj.rowNumber} di Sheets · </span>
+                      <span className="font-bold">Baris {selectedObj.rowNumber} di Database · </span>
                     ) : null}
                     {missingCols.length > 0 ? (
                       <span>
@@ -1051,7 +1046,7 @@ export const AnalisisWorkshopModal: React.FC<AnalisisWorkshopModalProps> = ({
                         bersifat <strong>opsional &amp; bisa diedit</strong> langsung di bawah.
                       </span>
                     ) : (
-                      <span>Seluruh kolom otomatis terisi dari Sheets &amp; tetap bisa diedit bila perlu.</span>
+                      <span>Seluruh kolom otomatis terisi dari Database &amp; tetap bisa diedit bila perlu.</span>
                     )}
                     {selectedObj.peserta && (
                       <span className="block mt-0.5 text-[10px] opacity-85">
@@ -1305,7 +1300,7 @@ export const AnalisisWorkshopModal: React.FC<AnalisisWorkshopModalProps> = ({
                     disabled={saving || !canSubmit}
                     className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                   >
-                    {saving ? 'Menyimpan...' : 'Simpan ke Sheets'}
+                    {saving ? 'Menyimpan...' : 'Simpan ke Database'}
                   </button>
                 </div>
               </div>
@@ -1395,7 +1390,7 @@ export const AnalisisBukuModal: React.FC<AnalisisBukuModalProps> = ({
         },
         apiOptions
       );
-      onNotify('Data Analisis Kebutuhan Buku berhasil disimpan ke Google Sheets.', 'success');
+      onNotify('Data Analisis Kebutuhan Buku berhasil disimpan ke Database.', 'success');
       onClose();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Gagal menyimpan Analisis Buku.', 'error');
@@ -1698,7 +1693,7 @@ export const AnalisisSarprasModal: React.FC<AnalisisSarprasModalProps> = ({
         },
         apiOptions
       );
-      onNotify('Data Analisis Kebutuhan Sarpras berhasil disimpan ke Google Sheets.', 'success');
+      onNotify('Data Analisis Kebutuhan Sarpras berhasil disimpan ke Database.', 'success');
       onClose();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Gagal menyimpan Analisis Sarpras.', 'error');

@@ -688,7 +688,7 @@ export const ArbSchoolDashboard: React.FC<ArbSchoolDashboardProps> = ({
       return {
         success: false,
         message:
-          'Apps Script sekolah belum mendukung fitur Ganti Password. Silakan perbarui Code.gs sekolah ke versi terbaru lalu Deploy ulang.',
+          'Layanan Database sekolah belum mendukung fitur Ganti Password. Silakan perbarui ke versi terbaru.',
       };
     }
 
@@ -1094,7 +1094,7 @@ export const ArbSchoolDashboard: React.FC<ArbSchoolDashboardProps> = ({
               setInfoDialog({
                 title: 'Rencana Belanja Kegiatan (RBK)',
                 message:
-                  'Dokumen RBK tersusun otomatis setelah Penyusunan LKA dan Peta Benahi disimpan ke spreadsheet sekolah Anda.',
+                  'Dokumen RBK tersusun otomatis setelah Penyusunan LKA dan Peta Benahi disimpan ke Database sekolah Anda.',
               });
             }}
             className="w-full px-3 py-2.5 rounded-xl text-emerald-100 hover:bg-emerald-900/70 hover:text-white font-medium flex items-center gap-2.5 transition-colors cursor-pointer"
@@ -1230,7 +1230,7 @@ export const ArbSchoolDashboard: React.FC<ArbSchoolDashboardProps> = ({
                   </p>
                   <p className="text-[11px] text-amber-800 mt-0.5">
                     Perubahan yang Anda input pada mode ini bersifat simulasi lokal dan tidak
-                    mengubah data spreadsheet sekolah manapun.
+                    mengubah data Database sekolah manapun.
                   </p>
                 </div>
               </div>
@@ -1246,9 +1246,9 @@ export const ArbSchoolDashboard: React.FC<ArbSchoolDashboardProps> = ({
 
           {isNoGasConfigured && (
             <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-900 leading-relaxed">
-              Sekolah <strong>{namaSekolah}</strong> belum memiliki URL Web App Apps Script (
-              <code>/exec</code>) di pengaturan Superuser. Mintalah Superuser mengisi URL{' '}
-              <code>/exec</code> untuk sekolah ini agar data dapat disinkronkan secara langsung.
+              Sekolah <strong>{namaSekolah}</strong> belum memiliki URL koneksi Database di
+              pengaturan Superuser. Mintalah Superuser mengatur koneksi Database untuk sekolah ini
+              agar data dapat disinkronkan secara langsung.
             </div>
           )}
 
@@ -1554,10 +1554,10 @@ export const ArbSchoolDashboard: React.FC<ArbSchoolDashboardProps> = ({
         }
         message={
           resetTarget === 'irb'
-            ? 'Tindakan ini akan mengosongkan tabel Identifikasi Rapor Pendidikan (IRB) sekaligus otomatis menghapus isi tabel RKJP dan Lembar Kerja ARKAS (LKA) di Google Sheets sekolah. Lanjutkan?'
+            ? 'Tindakan ini akan mengosongkan tabel Identifikasi Rapor Pendidikan (IRB) sekaligus otomatis menghapus isi tabel RKJP dan Lembar Kerja ARKAS (LKA) di Database sekolah. Lanjutkan?'
             : resetTarget === 'rkjp'
-            ? 'Tindakan ini akan mengosongkan tabel Rencana Kerja Jangka Pendek (RKJP) sekaligus otomatis menghapus isi Lembar Kerja ARKAS (LKA) di Google Sheets sekolah. Data Analisis PBD (IRB) tetap aman. Lanjutkan?'
-            : 'Tindakan ini hanya akan mengosongkan tabel Lembar Kerja ARKAS (LKA) di Google Sheets sekolah. Data Analisis PBD (IRB) dan RKJP tetap aman. Lanjutkan?'
+            ? 'Tindakan ini akan mengosongkan tabel Rencana Kerja Jangka Pendek (RKJP) sekaligus otomatis menghapus isi Lembar Kerja ARKAS (LKA) di Database sekolah. Data Analisis PBD (IRB) tetap aman. Lanjutkan?'
+            : 'Tindakan ini hanya akan mengosongkan tabel Lembar Kerja ARKAS (LKA) di Database sekolah. Data Analisis PBD (IRB) dan RKJP tetap aman. Lanjutkan?'
         }
         confirmLabel={
           resetTarget === 'irb'
@@ -1601,7 +1601,7 @@ export const ArbSchoolDashboard: React.FC<ArbSchoolDashboardProps> = ({
         isDemo={Boolean(session.isDemo)}
         disabledReason={
           isNoGasConfigured
-            ? `Sekolah "${namaSekolah}" belum memiliki URL Web App Apps Script (/exec) aktif.`
+            ? `Sekolah "${namaSekolah}" belum memiliki koneksi Database aktif.`
             : null
         }
         onClose={() => setModalChangePassword(false)}

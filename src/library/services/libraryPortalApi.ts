@@ -282,7 +282,7 @@ export async function pullLibrarySchoolsFromPortalCsv(
   if (!sheetId) {
     return {
       success: false,
-      message: 'Link Google Spreadsheet Portal Bosmart tidak valid.',
+      message: 'Link Database tidak valid.',
     };
   }
 
@@ -297,7 +297,7 @@ export async function pullLibrarySchoolsFromPortalCsv(
     const text = await res.text();
     if (text.trim().startsWith('<')) {
       throw new Error(
-        'Database bersifat Privat. Aktifkan "Siapa saja yang memiliki link -> Pelihat" di menu Bagikan Google Sheets, atau pasang Master GAS (/exec).'
+        'Database bersifat Privat. Aktifkan izin akses baca publik di pengaturan Database, atau pasang Master Database API.'
       );
     }
     return text;
@@ -328,7 +328,7 @@ export async function pullLibrarySchoolsFromPortalCsv(
         return {
           success: false,
           missingTab: true,
-          message: `Tab "${targetTab}" belum ada di Google Sheets Portal Bosmart. Buat tab "${targetTab}" atau salin & deploy ulang Kode Master GAS terbaru (otomatis membuat tab ${targetTab}).`,
+          message: `Tabel "${targetTab}" belum ada di Database. Buat tabel "${targetTab}" atau perbarui layanan Master Database.`,
         };
       }
       includeGasUrlsFromPortal = true;
@@ -598,7 +598,7 @@ export async function syncLibraryFromPortalSpreadsheet(
   }
 
   if (!target) {
-    return { success: false, message: 'Link Google Sheets Portal Bosmart belum diisi.' };
+    return { success: false, message: 'Link Database belum diisi.' };
   }
 
   const res = await pullLibrarySchoolsFromPortalCsv(target, targetTab);
@@ -875,7 +875,7 @@ async function callMasterEndpoint<T>(
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = (await res.text()).trim();
-  if (text.startsWith('<')) throw new Error('Master Apps Script mengembalikan HTML.');
+  if (text.startsWith('<')) throw new Error('Koneksi Master Database mengembalikan HTML.');
   const json = JSON.parse(text) as { success?: boolean; data?: T; message?: string } & T;
   if (json && typeof json === 'object' && 'success' in json && json.success === false) {
     throw new Error(json.message || `Action ${action} gagal`);
@@ -977,7 +977,7 @@ export async function gantiLibrarySuperuserPassword(
     return {
       success: false,
       message:
-        'Password dikontrol Database Portal Bosmart. Edit langsung di Database Portal Bosmart, atau pasang URL Master Apps Script (/exec).',
+        'Password dikontrol Database. Edit langsung di Database, atau pasang URL Master Database API.',
     };
   }
 
@@ -994,23 +994,22 @@ export async function testLibraryMasterGas(
 ): Promise<{ success: boolean; message: string }> {
   const url = (masterUrl || getLibrarySuperuserConfig().masterGasUrl || '').trim();
   if (!url.startsWith('http')) {
-    return { success: false, message: 'URL Master Apps Script harus diawali https://...' };
+    return { success: false, message: 'URL Master Database harus diawali https://...' };
   }
   if (url.endsWith('/dev')) {
-    return { success: false, message: 'Gunakan URL Web App berakhiran /exec, bukan /dev.' };
+    return { success: false, message: 'URL koneksi Master Database tidak valid.' };
   }
   try {
     await callMasterEndpoint(url, 'ping', { masterGasUrl: url });
     void pushLibraryPortalConfigToMaster({ masterGasUrl: url });
     return {
       success: true,
-      message:
-        'Master Apps Script Portal Bosmart terhubung! Sinkronisasi LINK CENDEKIA & password 2-arah aktif.',
+      message: 'Master Database terhubung! Sinkronisasi LINK CENDEKIA & password 2-arah aktif.',
     };
   } catch (err) {
     return {
       success: false,
-      message: err instanceof Error ? err.message : 'Gagal menghubungi Master Apps Script.',
+      message: err instanceof Error ? err.message : 'Gagal menghubungi Master Database.',
     };
   }
 }

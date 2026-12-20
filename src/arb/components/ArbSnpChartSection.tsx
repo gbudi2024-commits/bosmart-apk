@@ -160,11 +160,10 @@ export const ArbSnpChartSection: React.FC<ArbSnpChartSectionProps> = ({
         <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-slate-600 bg-slate-50/70">
           <div className="space-y-1">
             <p className="font-semibold text-slate-800">
-              Grafik SNP RKJP membutuhkan pembaruan Apps Script sekolah (<code>Code.gs</code>)
+              Grafik SNP RKJP membutuhkan pembaruan layanan Database sekolah
             </p>
             <p className="text-slate-500">
-              Perbarui <code>Code.gs</code> pada Google Sheets sekolah ke versi terbaru lalu klik{' '}
-              <strong>Deploy &rarr; Manage deployments &rarr; Edit &rarr; New version</strong>.
+              Perbarui konfigurasi layanan Database sekolah ke versi terbaru lalu coba muat ulang.
             </p>
           </div>
           {onRefresh && (

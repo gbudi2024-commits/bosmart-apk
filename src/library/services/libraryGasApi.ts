@@ -350,7 +350,7 @@ export async function fetchLibraryData(options: {
   }
 
   if (targetUrl.endsWith('/dev')) {
-    throw new Error('URL Apps Script berakhiran /dev. Gunakan URL Web App berakhiran /exec.');
+    throw new Error('URL koneksi Database tidak valid.');
   }
 
   const controller = new AbortController();
@@ -380,7 +380,7 @@ export async function fetchLibraryData(options: {
       );
     }
     throw new Error(
-      `Gagal terhubung ke server Apps Script (${
+      `Gagal terhubung ke server Database (${
         err instanceof Error ? err.message : 'CORS/Jaringan'
       }).`
     );
@@ -532,7 +532,7 @@ async function postLibraryAction<T = Record<string, unknown>>(
     });
     const text = (await res.text()).trim();
     if (text.startsWith('<')) {
-      throw new Error('Apps Script mengembalikan HTML. Periksa izin deployment Web App.');
+      throw new Error('Database mengembalikan HTML. Periksa izin akses Database.');
     }
     const json = JSON.parse(text) as { status?: string; message?: string } & T;
     return json;

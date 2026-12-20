@@ -899,7 +899,7 @@ async function handleMockArbApi(action: string, payload: Record<string, unknown>
         sarpras: { pdf: '#demo-pdf-sarpras', xlsx: '#demo-xlsx-sarpras' },
       } satisfies ArbDownloadLinks;
     case 'downloadDocumentFile':
-      throw new Error('Hubungkan Google Sheets aktif untuk mengunduh dokumen PDF/Excel.');
+      throw new Error('Hubungkan Database aktif untuk mengunduh dokumen PDF/Excel.');
     case 'saveAnalisisHonor':
     case 'clearAnalisisHonor':
     case 'saveAnalisisGugus':
@@ -1231,7 +1231,7 @@ export async function callArbGasApi<T>(
   }
 
   if (targetUrl.endsWith('/dev')) {
-    throw new Error('URL Apps Script berakhiran /dev. Gunakan URL Web App berakhiran /exec.');
+    throw new Error('URL koneksi Database tidak valid.');
   }
 
   const controller = new AbortController();
@@ -1268,13 +1268,13 @@ export async function callArbGasApi<T>(
     if (err instanceof DOMException && err.name === 'AbortError') {
       const sec = Math.max(1, Math.round(timeoutMs / 1000));
       throw new Error(
-        `Koneksi ke Google Apps Script terlalu lama (timeout ${sec} detik). Silakan tekan "Sinkronkan Data" untuk mencoba ulang.`
+        `Koneksi ke Database terlalu lama (timeout ${sec} detik). Silakan tekan "Sinkronkan Data" untuk mencoba ulang.`
       );
     }
     throw new Error(
-      `Gagal terhubung ke Google Apps Script (${
+      `Gagal terhubung ke Database (${
         err instanceof Error ? err.message : 'CORS/Jaringan'
-      }). Pastikan URL berakhiran /exec dan izin Web App diset "Who has access: Anyone".`
+      }). Pastikan URL koneksi aktif dan dapat diakses.`
     );
   } finally {
     window.clearTimeout(timer);
@@ -1282,17 +1282,17 @@ export async function callArbGasApi<T>(
   }
 
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: Gagal menghubungi Google Apps Script.`);
+    throw new Error(`HTTP ${response.status}: Gagal menghubungi Database.`);
   }
 
   const rawText = (await response.text()).trim();
   if (!rawText) {
-    throw new Error('Server Google Apps Script mengembalikan respons kosong.');
+    throw new Error('Server Database mengembalikan respons kosong.');
   }
 
   if (rawText.startsWith('<')) {
     throw new Error(
-      'Google Apps Script mengembalikan halaman HTML/Login (bukan JSON). Pastikan Web App sudah di-deploy ulang dengan "Who has access: Anyone".'
+      'Database mengembalikan halaman HTML/Login (bukan JSON). Pastikan izin akses Database sudah diaktifkan.'
     );
   }
 
@@ -1304,7 +1304,7 @@ export async function callArbGasApi<T>(
   }
 
   if (json.status === 'error') {
-    throw new Error(json.message || 'Terjadi kesalahan pada server Google Apps Script.');
+    throw new Error(json.message || 'Terjadi kesalahan pada server Database.');
   }
 
   if (action === 'clearTabelRKJPFromWeb') {

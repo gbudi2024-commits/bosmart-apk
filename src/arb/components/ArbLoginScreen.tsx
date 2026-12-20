@@ -146,7 +146,7 @@ export const ArbLoginScreen: React.FC<ArbLoginScreenProps> = ({
 
       if (!latestSchool.gasApiUrl || !latestSchool.gasApiUrl.startsWith('http')) {
         setErrorMsg(
-          `Sekolah "${latestSchool.namaSekolah}" belum memiliki URL GAS (/exec) di Superuser. Gunakan Mode Demo atau atur link Apps Script di menu Superuser.`
+          `Sekolah "${latestSchool.namaSekolah}" belum memiliki URL koneksi Database di Superuser. Gunakan Mode Demo atau atur koneksi Database di menu Superuser.`
         );
         return;
       }
@@ -160,7 +160,7 @@ export const ArbLoginScreen: React.FC<ArbLoginScreenProps> = ({
 
       if (!res || !res.success) {
         setErrorMsg(
-          res?.message || 'Username atau password tidak sesuai dengan data di Google Sheets sekolah.'
+          res?.message || 'Username atau password tidak sesuai dengan data di Database sekolah.'
         );
         return;
       }
@@ -212,7 +212,7 @@ export const ArbLoginScreen: React.FC<ArbLoginScreenProps> = ({
         return;
       }
       setErrorMsg(
-        err instanceof Error ? err.message : 'Gagal menghubungi server Google Sheets sekolah.'
+        err instanceof Error ? err.message : 'Gagal menghubungi server Database sekolah.'
       );
     } finally {
       setLoading(false);
@@ -339,7 +339,7 @@ export const ArbLoginScreen: React.FC<ArbLoginScreenProps> = ({
                     disabled={syncingPortal}
                     onClick={() => void refreshFromPortal()}
                     className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:text-emerald-900 cursor-pointer disabled:opacity-60"
-                    title="Tarik ulang daftar sekolah dari Superuser / Google Sheets"
+                    title="Tarik ulang daftar sekolah dari Superuser / Database"
                   >
                     <RefreshCw className={`w-3 h-3 ${syncingPortal ? 'animate-spin' : ''}`} />
                     <span>
@@ -367,7 +367,7 @@ export const ArbLoginScreen: React.FC<ArbLoginScreenProps> = ({
                 {selectedSchool && (
                   <p className="text-[11px] text-slate-500 mt-1.5 flex items-center justify-between gap-2">
                     <span>
-                      Link GScript:{' '}
+                      Koneksi Database:{' '}
                       {selectedSchool.gasApiUrl?.startsWith('http') ? (
                         <span className="text-emerald-700 font-semibold">Aktif (Superuser)</span>
                       ) : (

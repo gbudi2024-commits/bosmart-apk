@@ -259,18 +259,16 @@ export const InputDataSekolahModal: React.FC<InputDataSekolahModalProps> = ({
             {superuserUnlocked && (
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 text-[11px] leading-relaxed">
                 <strong>Kunci Dibuka (Mode Superuser):</strong> Seluruh kolom kini dapat diubah.
-                Catatan: agar perubahan kolom NPSN/Identitas ikut menimpa sel <code>A2:I2</code>{' '}
-                di spreadsheet sekolah lama, pastikan fungsi <code>saveMasterSekolahData</code>{' '}
-                pada <code>Code.gs</code> sekolah mendukung <code>forceUnlock</code>.
+                Catatan: pastikan layanan Database sekolah sudah versi terbaru agar perubahan
+                identitas dapat disimpan.
               </div>
             )}
 
             {isIdentityOpened && !superuserUnlocked && hasSchoolData && (
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 text-[11px] leading-relaxed">
                 <strong>Kunci Identitas Dibuka Superuser:</strong> Superadmin mengizinkan Anda
-                memperbarui data identitas sekolah dan pagu BOSP untuk sementara. Pastikan{' '}
-                <code>Code.gs</code> sekolah sudah versi <code>v26.11.2026</code> agar perubahan
-                tersimpan ke Google Sheets.
+                memperbarui data identitas sekolah dan pagu BOSP untuk sementara agar tersimpan ke
+                Database.
               </div>
             )}
 
@@ -504,7 +502,7 @@ export const UploadPegawaiModal: React.FC<UploadPegawaiModalProps> = ({
         csvContent = await file.text();
       }
       await callArbGasApi('importDataPegawaiFromCSV', { csvContent }, apiOptions);
-      onNotify('Data pegawai berhasil diimpor ke Google Sheets.', 'success');
+      onNotify('Data pegawai berhasil diimpor ke Database.', 'success');
       setFile(null);
       onClose();
     } catch (err) {
@@ -1339,7 +1337,7 @@ export const DownloadDokumenModal: React.FC<DownloadDokumenModalProps> = ({
             </div>
           </div>
           <p className="text-[11px] text-slate-500">
-            Otomatis mengisi tanggal pembuatan analisis dan verifikasi Pengawas Bina di Google Sheets.
+            Otomatis mengisi tanggal pembuatan analisis dan verifikasi Pengawas Bina di Database.
           </p>
         </div>
 
@@ -1408,7 +1406,7 @@ export const DownloadDokumenModal: React.FC<DownloadDokumenModalProps> = ({
                             if (!pair || isDemoAnchor) {
                               e.preventDefault();
                               onNotify(
-                                'Hubungkan Google Sheets aktif untuk mengunduh Excel.',
+                                'Hubungkan Database aktif untuk mengunduh Excel.',
                                 'info'
                               );
                             }
@@ -1426,7 +1424,7 @@ export const DownloadDokumenModal: React.FC<DownloadDokumenModalProps> = ({
                             if (!pair || isDemoAnchor) {
                               e.preventDefault();
                               onNotify(
-                                'Hubungkan Google Sheets aktif untuk mengunduh PDF.',
+                                'Hubungkan Database aktif untuk mengunduh PDF.',
                                 'info'
                               );
                             }
@@ -1445,7 +1443,7 @@ export const DownloadDokumenModal: React.FC<DownloadDokumenModalProps> = ({
             <div className="pt-2 mt-2 border-t border-slate-200 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                  Dokumen Naskah Lengkap (Otomatis dari Sheets)
+                  Dokumen Naskah Lengkap (Otomatis dari Database)
                 </span>
                 {rktData && (
                   <span className="text-[10px] font-semibold text-slate-500">
@@ -1728,7 +1726,7 @@ const RktPreviewEditorModal: React.FC<RktPreviewEditorModalProps> = ({
               <p className="text-[11px] text-slate-500 truncate">
                 {docType === 'rkjm'
                   ? 'Naskah Bab I–VII, Rapor Pendidikan, IFAS/EFAS, SWOT, 8 SNP & 9 Komponen terisi otomatis.'
-                  : 'Data Identifikasi IRB, Matriks RKJP & jadwal ARKAS terisi otomatis dari Google Sheets.'}
+                  : 'Data Identifikasi IRB, Matriks RKJP & jadwal ARKAS terisi otomatis dari Database.'}
               </p>
             </div>
           </div>

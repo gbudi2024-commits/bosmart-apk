@@ -94,7 +94,7 @@ export const SchoolFormModal: React.FC<SchoolFormModalProps> = ({
 
   const handleTest = async () => {
     if (!form.gasApiUrl.trim()) {
-      setTestResult({ ok: false, message: 'Masukkan URL Web App Google Apps Script terlebih dahulu.' });
+      setTestResult({ ok: false, message: 'Masukkan URL endpoint Database terlebih dahulu.' });
       return;
     }
     setTesting(true);
@@ -313,16 +313,16 @@ export const SchoolFormModal: React.FC<SchoolFormModalProps> = ({
 
           <hr className="border-slate-100" />
 
-          {/* Koneksi Sheets API */}
+          {/* Koneksi Database */}
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <PlugZap className="w-4 h-4 text-indigo-600" />
-              <p className="font-bold text-slate-800">2. Koneksi Google Sheets API (1 Sheet = 1 Sekolah)</p>
+              <p className="font-bold text-slate-800">2. Koneksi Database Sekolah (1 Database = 1 Sekolah)</p>
             </div>
 
             <div>
               <label className="block font-semibold text-slate-600 mb-1">
-                URL Web App Google Apps Script (/exec)
+                URL Endpoint Database
               </label>
               <div className="flex gap-2">
                 <input
@@ -356,13 +356,13 @@ export const SchoolFormModal: React.FC<SchoolFormModalProps> = ({
 
             <div>
               <label className="block font-semibold text-slate-600 mb-1">
-                Link Google Spreadsheet Sekolah (Opsional · untuk buka cepat)
+                Link Database Sekolah (Opsional · untuk buka cepat)
               </label>
               <input
                 type="url"
                 value={form.spreadsheetUrl || ''}
                 onChange={(e) => setForm({ ...form, spreadsheetUrl: e.target.value })}
-                placeholder="https://docs.google.com/spreadsheets/d/..."
+                placeholder="https://..."
                 className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
               />
             </div>

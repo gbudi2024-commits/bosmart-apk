@@ -193,7 +193,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                   disabled={syncingPortal}
                   onClick={() => void refreshFromPortal()}
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer disabled:opacity-60"
-                  title="Tarik ulang daftar sekolah dari Superuser / Google Sheets"
+                  title="Tarik ulang daftar sekolah dari Database Superuser"
                 >
                   <RefreshCw className={`w-3 h-3 ${syncingPortal ? 'animate-spin' : ''}`} />
                   <span>
@@ -294,8 +294,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             ) : (
               <span>
                 {activeSchool
-                  ? `${activeSchool.namaSekolah} · Link GScript dari Superuser · Akun dari Sheets Sekolah`
-                  : 'Link GScript dikelola Superuser · Akun Operator dari Google Sheets Sekolah'}
+                  ? `${activeSchool.namaSekolah} · Koneksi dari Superuser · Akun dari Database Sekolah`
+                  : 'Koneksi dikelola Superuser · Akun Operator dari Database Sekolah'}
               </span>
             )}
           </div>

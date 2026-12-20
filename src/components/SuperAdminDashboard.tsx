@@ -308,8 +308,8 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
     if (!saConfig.masterGasUrl || !saConfig.masterGasUrl.trim().startsWith('http')) {
       onNotify(
         nextStatus === 'locked'
-          ? `Akses ${school.namaSekolah} dikunci Superuser (lokal). Pasang URL Master GAS (/exec) agar tulisan "locked" otomatis ditulis ke Google Sheets.`
-          : `Kunci ${school.namaSekolah} dibuka Superuser (lokal). Pasang URL Master GAS (/exec) agar otomatis terhapus dari Google Sheets.`,
+          ? `Akses ${school.namaSekolah} dikunci Superuser (lokal). Pasang URL Master Database (/exec) agar otomatis tersimpan ke Database.`
+          : `Kunci ${school.namaSekolah} dibuka Superuser (lokal). Pasang URL Master Database (/exec) agar otomatis tersinkron ke Database.`,
         'info'
       );
       return;
@@ -320,14 +320,14 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       onNotify(
         remote.message ||
           (nextStatus === 'locked'
-            ? `Akses ${school.namaSekolah} dikunci — tulisan "locked" otomatis masuk ke Google Sheets (Schools).`
-            : `Kunci ${school.namaSekolah} dibuka — tulisan "locked" otomatis dihapus dari Google Sheets (Schools).`),
+            ? `Akses ${school.namaSekolah} dikunci dan tersimpan ke Database.`
+            : `Kunci ${school.namaSekolah} dibuka dan tersimpan ke Database.`),
         'success'
       );
     } else {
       onNotify(
-        `Status lokal berubah, namun gagal memperbarui Google Sheets: ${
-          remote.message || 'Periksa URL Master GAS Portal Bosmart.'
+        `Status lokal berubah, namun gagal memperbarui Database: ${
+          remote.message || 'Periksa URL Master Database Portal Bosmart.'
         }`,
         'error'
       );
@@ -344,8 +344,8 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
     if (!saConfig.masterGasUrl || !saConfig.masterGasUrl.trim().startsWith('http')) {
       onNotify(
         nextEnabled
-          ? `Isi Otomatis AI ${school.namaSekolah} diaktifkan (lokal). Pasang URL Master GAS (/exec) & deploy kode terbaru agar otomatis tertulis ke kolom "Isi Otomatis AI" di Google Sheets.`
-          : `Isi Otomatis AI ${school.namaSekolah} dinonaktifkan (lokal). Pasang URL Master GAS (/exec) agar otomatis terhapus dari Google Sheets.`,
+          ? `Isi Otomatis AI ${school.namaSekolah} diaktifkan (lokal). Pasang URL Master Database (/exec) agar otomatis tersimpan ke Database.`
+          : `Isi Otomatis AI ${school.namaSekolah} dinonaktifkan (lokal). Pasang URL Master Database (/exec) agar otomatis tersinkron ke Database.`,
         'info'
       );
       return;
@@ -360,14 +360,14 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       onNotify(
         remote.message ||
           (nextEnabled
-            ? `Isi Otomatis AI untuk ${school.namaSekolah} diaktifkan di Google Sheets (Schools).`
-            : `Isi Otomatis AI untuk ${school.namaSekolah} dinonaktifkan di Google Sheets (Schools).`),
+            ? `Isi Otomatis AI untuk ${school.namaSekolah} diaktifkan di Database.`
+            : `Isi Otomatis AI untuk ${school.namaSekolah} dinonaktifkan di Database.`),
         'success'
       );
     } else {
       onNotify(
-        `Aturan lokal berubah, namun gagal memperbarui Google Sheets: ${
-          remote.message || 'Pastikan kode Master GAS terbaru sudah di-deploy ulang.'
+        `Aturan lokal berubah, namun gagal memperbarui Database: ${
+          remote.message || 'Pastikan kode Master Database terbaru sudah aktif.'
         }`,
         'error'
       );
@@ -384,7 +384,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       const pushed = await pushSchoolsToMasterSheet(next, saConfig.masterGasUrl);
       onNotify(
         pushed.success
-          ? `${removedName} dihapus dari kontroler & Google Sheets Portal.`
+          ? `${removedName} dihapus dari kontroler & Database Portal.`
           : `${removedName} dihapus lokal, gagal sinkron Portal: ${pushed.message}`,
         pushed.success ? 'info' : 'error'
       );
@@ -405,7 +405,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
           'success'
         );
       } else if (updated.connectionState === 'local') {
-        onNotify(`${updated.namaSekolah}: URL Sheets API belum diisi (mode lokal).`, 'info');
+        onNotify(`${updated.namaSekolah}: URL Database belum diisi (mode lokal).`, 'info');
       } else {
         onNotify(`${updated.namaSekolah}: ${updated.lastError || 'Gagal terhubung.'}`, 'error');
       }
@@ -441,7 +441,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       } else {
         const okCount = updated.filter((s) => s.connectionState === 'connected').length;
         onNotify(
-          `Sinkronisasi selesai: ${okCount} dari ${updated.length} sekolah terhubung ke Google Sheets.`,
+          `Sinkronisasi selesai: ${okCount} dari ${updated.length} sekolah terhubung ke Database.`,
           okCount > 0 ? 'success' : 'info'
         );
       }
@@ -570,7 +570,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
     if (!link) {
       setPortalPullMessage({
         ok: false,
-        text: 'Tempelkan link Google Spreadsheet Portal Bosmart terlebih dahulu.',
+        text: 'Tempelkan link Database Portal Bosmart terlebih dahulu.',
       });
       setActiveTab('settings');
       return;
@@ -621,7 +621,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
         } else {
           const okCount = synced.filter((s) => s.connectionState === 'connected').length;
           onNotify(
-            `Sinkronisasi selesai: ${okCount} dari ${synced.length} sekolah terhubung ke Google Sheets.`,
+            `Sinkronisasi selesai: ${okCount} dari ${synced.length} sekolah terhubung ke Database.`,
             okCount > 0 ? 'success' : 'info'
           );
         }
@@ -847,7 +847,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                 }`}
               >
                 <PlugZap className={`w-4 h-4 shrink-0 ${activeTab === 'connections' ? 'text-indigo-600' : 'text-slate-400'}`} />
-                <span>Koneksi Sheets API</span>
+                <span>Koneksi Database</span>
               </button>
 
               <button
@@ -916,7 +916,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-start justify-between">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-slate-500">Status Sheets API</p>
+              <p className="text-xs font-medium text-slate-500">Status Database</p>
               <p className="text-2xl font-bold text-slate-900 tabular-nums">
                 {metrics.connected}{' '}
                 <span className="text-sm font-medium text-emerald-600">Terhubung</span>
@@ -1008,7 +1008,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       <th className="py-3 px-4">Sekolah</th>
-                      <th className="py-3 px-4">Koneksi Sheets API</th>
+                      <th className="py-3 px-4">Koneksi Database</th>
                       <th className="py-3 px-4 text-center">Isi Otomatis AI</th>
                       <th className="py-3 px-4 text-right">Penerimaan</th>
                       <th className="py-3 px-4 text-right">Pengeluaran</th>
@@ -1152,7 +1152,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                                   setFormModalOpen(true);
                                 }}
                                 className="p-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg transition cursor-pointer"
-                                title="Atur identitas & Koneksi Sheets API"
+                                title="Atur identitas & Koneksi Database"
                               >
                                 <PlugZap className="w-3.5 h-3.5 text-indigo-600" />
                               </button>
@@ -1190,16 +1190,16 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
           </section>
         )}
 
-        {/* TAB 2: KONEKSI SHEETS API TERPUSAT */}
+        {/* TAB 2: KONEKSI DATABASE TERPUSAT */}
         {activeTab === 'connections' && (
           <section className="space-y-4">
             <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <h2 className="text-sm font-bold text-slate-900">
-                  Pusat Koneksi Sheets API (50 Sekolah)
+                  Pusat Koneksi Database (50 Sekolah)
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Semua URL Web App Apps Script (<code className="font-mono">/exec</code>) milik masing-masing sekolah ditarik dari tab <code className="font-mono">Schools</code> Portal Bosmart atau diatur langsung di sini (tersembunyi dari operator sekolah).
+                  Semua URL endpoint Database milik masing-masing sekolah ditarik dari Database Portal Bosmart atau diatur langsung di sini (tersembunyi dari operator sekolah).
                 </p>
               </div>
               <button
@@ -1296,7 +1296,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                   Impor Massal 50 Sekolah via Excel
                 </h2>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Siapkan daftar 50 sekolah beserta masing-masing URL Apps Script (<code className="font-mono">/exec</code>) dalam 1 file Excel, lalu impor sekaligus tanpa input satu per satu.
+                  Siapkan daftar 50 sekolah beserta masing-masing URL endpoint Database dalam 1 file Excel, lalu impor sekaligus tanpa input satu per satu.
                 </p>
               </div>
 
@@ -1388,17 +1388,17 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
             >
               <div className="space-y-1">
                 <h2 className="text-sm font-bold text-slate-900">
-                  Sumber Google Sheets &ldquo;Portal Bosmart&rdquo;
+                  Sumber Database &ldquo;Portal Bosmart&rdquo;
                 </h2>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Terhubung langsung ke tab <code className="font-mono bg-slate-100 px-1 rounded">Schools</code> (<code className="font-mono">ID Sekolah | Wilayah | Tipe | URL</code>) di Spreadsheet Portal Bosmart tanpa mengganggu tab <code className="font-mono">LINK ARB</code>, <code className="font-mono">Feedback</code>, <code className="font-mono">Subscribers</code>, dan <code className="font-mono">ChatLogs</code>.
+                  Terhubung langsung ke tabel <code className="font-mono bg-slate-100 px-1 rounded">Schools</code> (<code className="font-mono">ID Sekolah | Wilayah | Tipe | URL</code>) di Database Portal Bosmart tanpa mengganggu modul lain.
                 </p>
               </div>
 
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <label className="block font-bold text-slate-800">
-                    Link Google Sheets &ldquo;Portal Bosmart&rdquo;
+                    Link Database &ldquo;Portal Bosmart&rdquo;
                   </label>
                   {saConfig.portalSpreadsheetUrl && (
                     <a
@@ -1407,7 +1407,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                       rel="noopener noreferrer"
                       className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1"
                     >
-                      <span>Buka Sheet</span>
+                      <span>Buka Database</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
@@ -1419,7 +1419,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                     onChange={(e) =>
                       setSaConfig({ ...saConfig, portalSpreadsheetUrl: e.target.value })
                     }
-                    placeholder="https://docs.google.com/spreadsheets/d/..."
+                    placeholder="https://..."
                     className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 font-mono text-xs focus:outline-none focus:border-indigo-500"
                   />
                   <button
@@ -1442,7 +1442,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                   </p>
                 )}
                 <p className="text-[11px] text-slate-500">
-                  Pastikan di Google Sheets tombol <strong>Bagikan</strong> diset <strong>Siapa saja yang memiliki link &rarr; Pelihat</strong> agar web dapat menarik tab <code className="font-mono">Schools</code> otomatis.
+                  Pastikan akses baca Database diizinkan agar aplikasi dapat menarik daftar sekolah otomatis.
                 </p>
               </div>
 
@@ -1506,18 +1506,18 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
 
             {/* Change Super Admin Password + Master GAS Setup */}
             <div className="space-y-6">
-              {/* Master Apps Script (/exec) */}
+              {/* Master Database (/exec) */}
               <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <PlugZap className="w-4 h-4 text-indigo-600" />
                       <h2 className="text-sm font-bold text-slate-900">
-                        Master Apps Script (/exec) &mdash; Kontrol 2 Arah
+                        Master Database &mdash; Kontrol 2 Arah
                       </h2>
                     </div>
                     <p className="text-xs text-slate-500 leading-relaxed">
-                      Pasang skrip Master di spreadsheet <strong>Portal Bosmart</strong> agar verifikasi login berjalan di server Google &amp; password tab <code className="font-mono">Super Admin</code> dapat diubah langsung dari aplikasi.
+                      Hubungkan endpoint Master pada Database <strong>Portal Bosmart</strong> agar verifikasi login berjalan di server &amp; password <code className="font-mono">Super Admin</code> dapat diubah langsung dari aplikasi.
                     </p>
                   </div>
                   {saConfig.masterGasUrl?.trim().startsWith('http') && (
@@ -1529,7 +1529,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
 
                 <div className="space-y-2 text-xs">
                   <label className="block font-semibold text-slate-700">
-                    URL Web App Master Apps Script (<code className="font-mono">/exec</code>)
+                    URL Endpoint Master Database
                   </label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
@@ -1538,7 +1538,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                       onChange={(e) =>
                         setSaConfig({ ...saConfig, masterGasUrl: e.target.value })
                       }
-                      placeholder="https://script.google.com/macros/s/.../exec"
+                      placeholder="https://..."
                       className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 font-mono text-xs focus:outline-none focus:border-indigo-500"
                     />
                     <button
@@ -1570,7 +1570,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                       onClick={handlePullFromMasterGas}
                       className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-50"
                     >
-                      Tarik Sekolah via Master GAS
+                      Tarik Sekolah dari Master Database
                     </button>
                     <button
                       type="button"
@@ -1578,7 +1578,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                       onClick={handlePushToMasterGas}
                       className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-50"
                     >
-                      Simpan Daftar Sekolah ke Sheet
+                      Simpan Daftar Sekolah ke Database
                     </button>
                   </div>
                 )}
@@ -1591,7 +1591,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
                     >
                       <Code2 className="w-3.5 h-3.5" />
-                      <span>{showMasterCode ? 'Sembunyikan Kode Master Code.gs' : 'Lihat Kode Master Code.gs'}</span>
+                      <span>{showMasterCode ? 'Sembunyikan Skrip Server Master' : 'Lihat Skrip Server Master'}</span>
                     </button>
 
                     <button
@@ -1604,15 +1604,15 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
-                      <span>{copiedMasterCode ? 'Tersalin!' : 'Salin Kode Code.gs'}</span>
+                      <span>{copiedMasterCode ? 'Tersalin!' : 'Salin Skrip Master'}</span>
                     </button>
                   </div>
 
                   <ol className="text-[11px] text-slate-600 list-decimal pl-4 space-y-1">
-                    <li>Buka spreadsheet <strong>Portal Bosmart</strong> &rarr; menu <strong>Ekstensi &rarr; Apps Script</strong>.</li>
-                    <li>Hapus kode bawaan di <code className="font-mono">Code.gs</code>, lalu tempel kode Master di bawah ini.</li>
-                    <li>Klik <strong>Deploy &rarr; New deployment</strong> &rarr; Type: <strong>Web app</strong> &rarr; Execute as: <strong>Me</strong> &rarr; Who has access: <strong>Anyone</strong>.</li>
-                    <li>Salin URL <code className="font-mono">/exec</code> yang muncul, lalu tempel pada kolom URL di atas dan klik <strong>Tes &amp; Simpan</strong>.</li>
+                    <li>Buka Database <strong>Portal Bosmart</strong> &rarr; menu editor skrip server.</li>
+                    <li>Hapus kode bawaan, lalu tempel skrip Master di bawah ini.</li>
+                    <li>Lakukan <strong>Deploy &rarr; New deployment</strong> (akses publik endpoint).</li>
+                    <li>Salin URL endpoint yang muncul, lalu tempel pada kolom URL di atas dan klik <strong>Tes &amp; Simpan</strong>.</li>
                   </ol>
 
                   {showMasterCode && (
@@ -1639,16 +1639,16 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                     </span>
                   ) : (
                     <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
-                      Read-Only Portal CSV
+                      Mode Baca Saja
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Login operator sekolah langsung memverifikasi akun di Google Sheets masing-masing
-                  sekolah, sedangkan Superuser mengelola daftar sekolah, link GAS, dan status kunci
+                  Login operator sekolah langsung memverifikasi akun di Database masing-masing
+                  sekolah, sedangkan Superuser mengelola daftar sekolah, koneksi, dan status kunci
                   dari Portal Bosmart.
                   {saConfig.masterGasUrl?.trim().startsWith('http')
-                    ? ' Mode 2-arah Master Apps Script aktif.'
+                    ? ' Mode 2-arah Master Database aktif.'
                     : ''}
                 </p>
 
@@ -1703,8 +1703,8 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                   </h2>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Menghapus seluruh daftar sekolah lokal, link GScript tersimpan, KOP surat, cache
-                  BKU/RAPBS, dan password Superuser di browser ini. Data asli di Google Sheets
+                  Menghapus seluruh daftar sekolah lokal, koneksi Database tersimpan, KOP surat, cache
+                  BKU/RAPBS, dan password Superuser di browser ini. Data asli di Database
                   tidak terhapus.
                 </p>
                 <button
@@ -1737,7 +1737,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
         title="Hapus Sekolah dari Kontroler?"
         description={
           deleteTarget
-            ? `${deleteTarget.namaSekolah} (${deleteTarget.id}) akan dihapus dari daftar kontroler. Data di Google Sheets sekolah tetap aman.`
+            ? `${deleteTarget.namaSekolah} (${deleteTarget.id}) akan dihapus dari daftar kontroler. Data di Database sekolah tetap aman.`
             : ''
         }
         confirmLabel="Hapus"
@@ -1754,7 +1754,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
         }
         description={
           confirmBrowserResetStep === 1
-            ? 'Semua pengaturan lokal Superuser, daftar sekolah, link GScript tersimpan, KOP, dan cache BKU pada browser ini akan dihapus dan dikembalikan ke awal. Data Google Sheets tetap aman. Lanjutkan?'
+            ? 'Semua pengaturan lokal Superuser, daftar sekolah, koneksi Database tersimpan, KOP, dan cache BKU pada browser ini akan dihapus dan dikembalikan ke awal. Data Database tetap aman. Lanjutkan?'
             : 'Anda yakin 100%? Setelah direset, Anda akan keluar dari aplikasi dan perlu masuk ulang dengan kredensial awal (bosmart2026) atau menarik ulang daftar sekolah.'
         }
         confirmLabel={

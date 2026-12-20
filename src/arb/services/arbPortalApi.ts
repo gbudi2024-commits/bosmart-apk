@@ -522,7 +522,7 @@ export async function pullArbSchoolsFromPortalCsv(
   if (!sheetId) {
     return {
       success: false,
-      message: 'Link Google Spreadsheet Portal Bosmart tidak valid.',
+      message: 'Link Database tidak valid.',
     };
   }
 
@@ -543,7 +543,7 @@ export async function pullArbSchoolsFromPortalCsv(
       return {
         success: false,
         message:
-          'Spreadsheet bersifat Privat. Aktifkan "Siapa saja yang memiliki link -> Pelihat" di menu Bagikan Portal Bosmart.',
+          'Database bersifat Privat. Aktifkan izin akses baca publik di pengaturan Database.',
       };
     }
 
@@ -814,7 +814,7 @@ export async function syncArbFromPortalSpreadsheet(
   }
 
   if (!target) {
-    return { success: false, message: 'Link Google Sheets Portal Bosmart belum diisi.' };
+    return { success: false, message: 'Link Database belum diisi.' };
   }
   const res = await pullArbSchoolsFromPortalCsv(target, 'LINK ARB');
   if (!res.success || !res.schools) return res;
@@ -1301,7 +1301,7 @@ async function callMasterEndpoint<T>(
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = (await res.text()).trim();
-  if (text.startsWith('<')) throw new Error('Master Apps Script mengembalikan HTML.');
+  if (text.startsWith('<')) throw new Error('Koneksi Master Database mengembalikan HTML.');
   const json = JSON.parse(text) as { success?: boolean; data?: T; message?: string } & T;
   if (json && typeof json === 'object' && 'success' in json && json.success === false) {
     throw new Error(json.message || `Action ${action} gagal`);
@@ -1585,22 +1585,22 @@ export async function testArbMasterGas(
 ): Promise<{ success: boolean; message: string }> {
   const url = (masterUrl || getArbSuperAdminConfig().masterGasUrl || '').trim();
   if (!url.startsWith('http')) {
-    return { success: false, message: 'URL Master Apps Script harus diawali https://...' };
+    return { success: false, message: 'URL Master Database harus diawali https://...' };
   }
   if (url.endsWith('/dev')) {
-    return { success: false, message: 'Gunakan URL Web App berakhiran /exec, bukan /dev.' };
+    return { success: false, message: 'URL koneksi Master Database tidak valid.' };
   }
   try {
     await callMasterEndpoint(url, 'ping', { masterGasUrl: url });
     void pushArbPortalConfigToMaster({ masterGasUrl: url });
     return {
       success: true,
-      message: 'Master Apps Script Portal Bosmart terhubung! Sinkronisasi online lintas perangkat aktif.',
+      message: 'Master Database terhubung! Sinkronisasi online lintas perangkat aktif.',
     };
   } catch (err) {
     return {
       success: false,
-      message: err instanceof Error ? err.message : 'Gagal menghubungi Master Apps Script.',
+      message: err instanceof Error ? err.message : 'Gagal menghubungi Master Database.',
     };
   }
 }
