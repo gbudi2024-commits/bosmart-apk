@@ -24,7 +24,13 @@ import {
   RegisterBulananData,
   ShopProfile,
 } from '../types/bosmart';
-import { BULAN_INDO, fmt, formatTanggalIndo, toIsoDateInput } from '../utils/formatters';
+import {
+  BULAN_INDO,
+  fmt,
+  formatTanggalIndo,
+  getMonthKey,
+  toIsoDateInput,
+} from '../utils/formatters';
 import {
   buildKwitansiPrintHtml,
   buildLpjPrintHtml,
@@ -355,6 +361,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
 }) => {
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [selectedTokoIdx, setSelectedTokoIdx] = useState(0);
+  const [selectedMonth, setSelectedMonth] = useState('');
   const [tanggalPesanan, setTanggalPesanan] = useState('');
   const [titimangsaKwitansi, setTitimangsaKwitansi] = useState('');
   const [showKwitansiForm, setShowKwitansiForm] = useState(false);
@@ -364,6 +371,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setSelectedIndices([]);
+      setSelectedMonth('');
       setShowKwitansiForm(false);
       setKwitansiNominalOverride('');
     }
@@ -402,6 +410,25 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       );
     }
   };
+
+  const indexedRecords = records.map((record, originalIdx) => ({
+    record,
+    originalIdx,
+    monthKey: getMonthKey(record.tanggal),
+  }));
+
+  const monthCounts = indexedRecords.reduce<Record<string, number>>((acc, item) => {
+    if (item.monthKey) {
+      acc[item.monthKey] = (acc[item.monthKey] || 0) + 1;
+    }
+    return acc;
+  }, {});
+
+  const availableMonthKeys = Object.keys(monthCounts).sort();
+
+  const visibleRecords = selectedMonth
+    ? indexedRecords.filter((item) => item.monthKey === selectedMonth)
+    : indexedRecords;
 
   const selectedRecords = selectedIndices.map((i) => records[i]).filter(Boolean);
   const computedTotal = selectedRecords.reduce(
@@ -446,7 +473,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 w-full max-w-3xl rounded-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div className="bg-white border border-slate-200 w-full max-w-4xl rounded-2xl overflow-hidden flex flex-col max-h-[88vh]">
         <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <h3 className="font-bold text-slate-900 text-sm">Pilih Bukti Transaksi Untuk Dicetak</h3>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer">
@@ -454,8 +481,8 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
           </button>
         </div>
 
-        <div className="p-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-end">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="p-4 bg-slate-50/70 border-b border-slate-200 flex flex-col lg:flex-row gap-3 justify-between items-start lg:items-end">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                 Profil Toko Terkait
@@ -463,13 +490,34 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
               <select
                 value={selectedTokoIdx}
                 onChange={(e) => setSelectedTokoIdx(Number(e.target.value))}
-                className="w-44 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                className="w-40 sm:w-44 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
               >
                 {tokoList.map((t, i) => (
                   <option key={`${t.nama_toko}-${i}`} value={i}>
                     {t.nama_toko || `Toko ${i + 1}`}
                   </option>
                 ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-indigo-600 mb-1">
+                Pilih Bulan
+              </label>
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="w-36 sm:w-40 bg-white border border-indigo-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+              >
+                <option value="">Semua Bulan ({records.length})</option>
+                {availableMonthKeys.map((key) => {
+                  const monthIdx = parseInt(key, 10) - 1;
+                  const label = BULAN_INDO[monthIdx] || `Bulan ${key}`;
+                  return (
+                    <option key={key} value={key}>
+                      {label} ({monthCounts[key]})
+                    </option>
+                  );
+                })}
               </select>
             </div>
             <div>
@@ -496,7 +544,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowKwitansiForm(!showKwitansiForm)}
@@ -564,16 +612,20 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
         <div className="p-4 overflow-y-auto space-y-1.5 flex-1 bg-white">
           {records.length === 0 ? (
             <p className="text-center text-xs text-slate-400 py-8">Belum ada data transaksi BKU.</p>
+          ) : visibleRecords.length === 0 ? (
+            <p className="text-center text-xs text-slate-400 py-8">
+              Tidak ada transaksi pada bulan yang dipilih.
+            </p>
           ) : (
-            records.map((r, idx) => (
+            visibleRecords.map(({ record: r, originalIdx }) => (
               <label
-                key={idx}
+                key={originalIdx}
                 className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-slate-700 text-xs font-medium"
               >
                 <input
                   type="checkbox"
-                  checked={selectedIndices.includes(idx)}
-                  onChange={() => handleToggleIndex(idx)}
+                  checked={selectedIndices.includes(originalIdx)}
+                  onChange={() => handleToggleIndex(originalIdx)}
                   className="w-4 h-4 accent-indigo-600 rounded"
                 />
                 <span className="text-slate-600 font-mono font-semibold whitespace-nowrap">
