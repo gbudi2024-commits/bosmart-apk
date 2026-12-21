@@ -38,6 +38,7 @@ export interface ShopProfile {
   alamat_toko: string;
   pemilik_toko: string;
   telepon_toko: string;
+  no_rekening?: string;
 }
 
 export interface MenuMakan {

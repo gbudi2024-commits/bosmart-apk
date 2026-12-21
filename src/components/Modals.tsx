@@ -378,6 +378,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       telepon_toko: '',
       pemilik_toko: 'Penyedia',
       logo_toko: '',
+      no_rekening: '',
     };
 
   const handleToggleIndex = (idx: number) => {
@@ -708,6 +709,16 @@ export const ShopProfileModal: React.FC<ShopProfileModalProps> = ({
                 className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"
               />
             </div>
+          </div>
+          <div>
+            <label className="block font-semibold text-slate-600 mb-1">No. Rekening Toko</label>
+            <input
+              type="text"
+              value={form.no_rekening || ''}
+              onChange={(e) => setForm({ ...form, no_rekening: e.target.value })}
+              placeholder="Contoh: 0123456789 (Bank BJB)"
+              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"
+            />
           </div>
           <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
             <button

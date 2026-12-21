@@ -925,6 +925,7 @@ export default function App() {
             alamat_toko: '',
             pemilik_toko: '',
             telepon_toko: '',
+            no_rekening: '',
           }
         }
         onClose={() => setShowShopModal(false)}

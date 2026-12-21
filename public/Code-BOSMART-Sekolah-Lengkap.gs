@@ -177,10 +177,18 @@ function getDatabaseToko() {
     const rows = data.slice(1);
     return rows.map((row) => {
       let obj = {};
+      let detectedRekening = "";
       headers.forEach((header, index) => {
         let cleanHeader = String(header).trim().toLowerCase();
         obj[cleanHeader] = row[index];
+        if (!detectedRekening && cleanHeader.indexOf("reken") !== -1) {
+          detectedRekening = String(row[index] === null || row[index] === undefined ? "" : row[index]).trim();
+        }
       });
+      if (!detectedRekening && row.length > 7) {
+        detectedRekening = String(row[7] === null || row[7] === undefined ? "" : row[7]).trim();
+      }
+      obj.no_rekening = detectedRekening;
       let logoUrl = String(obj.logo_toko || "").trim();
       obj.logo_render_url = logoUrl;
       if (logoUrl && logoUrl.includes("drive.google.com")) {
@@ -234,12 +242,27 @@ function simpanPengaturanToko(dataToko) {
         "alamat_toko",
         "telepon_toko",
         "pemilik_toko",
-        "logo_toko"
+        "logo_toko",
+        "No. Rekening Toko"
       ]);
     }
     const targetNamaToko = (dataToko.nama_toko || "").trim();
     if (!targetNamaToko) throw new Error("Nama toko tidak boleh kosong.");
     const data = sheet.getDataRange().getValues();
+    const headers = data.length > 0 ? data[0] : [];
+    let rekeningColIdx = -1;
+    for (let h = 0; h < headers.length; h++) {
+      if (String(headers[h] || "").trim().toLowerCase().indexOf("reken") !== -1) {
+        rekeningColIdx = h;
+        break;
+      }
+    }
+    if (rekeningColIdx === -1) {
+      rekeningColIdx = 7; // Kolom H
+      if (!String(headers[7] || "").trim()) {
+        sheet.getRange(1, rekeningColIdx + 1).setValue("No. Rekening Toko");
+      }
+    }
     let barisDitemukan = -1;
     for (let i = 1; i < data.length; i++) {
       if (
@@ -249,11 +272,21 @@ function simpanPengaturanToko(dataToko) {
         break;
       }
     }
-    const idSekolahDefault = "SEKOLAH-01";
+    const idSekolah =
+      barisDitemukan !== -1
+        ? data[barisDitemukan - 1][0]
+        : (dataToko.id_sekolah || "SEKOLAH-01");
     const idToko =
       barisDitemukan !== -1 ? data[barisDitemukan - 1][1] : "TOKO-" + new Date().getTime();
+    const noRekening = String(
+      dataToko.no_rekening ||
+      dataToko.no_rekening_toko ||
+      dataToko.nomor_rekening ||
+      dataToko.rekening ||
+      ""
+    ).trim();
     const barisData = [
-      idSekolahDefault,
+      idSekolah,
       idToko,
       targetNamaToko,
       dataToko.alamat_toko || "",
@@ -261,11 +294,17 @@ function simpanPengaturanToko(dataToko) {
       dataToko.pemilik_toko || "",
       dataToko.logo_toko || ""
     ];
+    let targetRow = barisDitemukan;
     if (barisDitemukan !== -1) {
       sheet.getRange(barisDitemukan, 1, 1, barisData.length).setValues([barisData]);
     } else {
       sheet.appendRow(barisData);
+      targetRow = sheet.getLastRow();
     }
+    // Simpan No. Rekening sebagai teks agar angka nol di depan tidak hilang
+    const rekCell = sheet.getRange(targetRow, rekeningColIdx + 1);
+    rekCell.setNumberFormat("@");
+    rekCell.setValue(noRekening);
     return true;
   } catch (e) {
     throw new Error("Gagal menyimpan profil toko: " + e.message);

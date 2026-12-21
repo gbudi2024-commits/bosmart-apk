@@ -55,6 +55,7 @@ const DEFAULT_TOKO: ShopProfile = {
   telepon_toko: '',
   pemilik_toko: 'Geofaldi',
   logo_toko: '',
+  no_rekening: '',
 };
 
 const DEFAULT_PTK: PtkRecord[] = [
@@ -547,13 +548,38 @@ export async function simpanPtkKeSheets(
   };
 }
 
+function normalizeShopProfile(raw: ShopProfile & Record<string, unknown>): ShopProfile {
+  let noRekening = typeof raw.no_rekening === 'string' ? raw.no_rekening.trim() : '';
+  if (!noRekening && raw.no_rekening != null) {
+    noRekening = String(raw.no_rekening).trim();
+  }
+  if (!noRekening) {
+    const matchedKey = Object.keys(raw).find((k) => k.toLowerCase().includes('reken'));
+    if (matchedKey && raw[matchedKey] != null) {
+      noRekening = String(raw[matchedKey]).trim();
+    }
+  }
+  return {
+    ...raw,
+    nama_toko: String(raw.nama_toko || '').trim(),
+    logo_toko: String(raw.logo_toko || '').trim(),
+    alamat_toko: String(raw.alamat_toko || '').trim(),
+    pemilik_toko: String(raw.pemilik_toko || '').trim(),
+    telepon_toko: String(raw.telepon_toko || '').trim(),
+    no_rekening: noRekening,
+  };
+}
+
 export async function getDatabaseToko(): Promise<ShopProfile[]> {
   if (hasActiveGasEndpoint()) {
     try {
-      const list = await callGasEndpoint<ShopProfile[]>('getDatabaseToko');
+      const list = await callGasEndpoint<Array<ShopProfile & Record<string, unknown>>>(
+        'getDatabaseToko'
+      );
       if (Array.isArray(list) && list.length > 0) {
-        localStorage.setItem(KEYS.TOKO, JSON.stringify(list));
-        return list;
+        const normalized = list.map(normalizeShopProfile);
+        localStorage.setItem(KEYS.TOKO, JSON.stringify(normalized));
+        return normalized;
       }
     } catch {
       // fallback
@@ -563,12 +589,12 @@ export async function getDatabaseToko(): Promise<ShopProfile[]> {
   try {
     const rawList = localStorage.getItem(KEYS.TOKO);
     if (rawList) {
-      const parsed = JSON.parse(rawList) as ShopProfile[];
-      if (parsed.length > 0) return parsed;
+      const parsed = JSON.parse(rawList) as Array<ShopProfile & Record<string, unknown>>;
+      if (parsed.length > 0) return parsed.map(normalizeShopProfile);
     }
     const legacy = localStorage.getItem(KEYS.TOKO_LEGACY);
     if (legacy) {
-      return [JSON.parse(legacy) as ShopProfile];
+      return [normalizeShopProfile(JSON.parse(legacy) as ShopProfile & Record<string, unknown>)];
     }
   } catch {
     // ignore
@@ -577,23 +603,26 @@ export async function getDatabaseToko(): Promise<ShopProfile[]> {
 }
 
 export async function simpanPengaturanToko(dataForm: ShopProfile): Promise<ShopProfile[]> {
-  localStorage.setItem(KEYS.TOKO_LEGACY, JSON.stringify(dataForm));
+  const payload: ShopProfile = normalizeShopProfile(
+    dataForm as ShopProfile & Record<string, unknown>
+  );
+  localStorage.setItem(KEYS.TOKO_LEGACY, JSON.stringify(payload));
 
   const existing = await getDatabaseToko();
   const idx = existing.findIndex(
-    (t) => t.nama_toko.trim().toLowerCase() === dataForm.nama_toko.trim().toLowerCase()
+    (t) => t.nama_toko.trim().toLowerCase() === payload.nama_toko.trim().toLowerCase()
   );
   const updatedList = [...existing];
   if (idx >= 0) {
-    updatedList[idx] = dataForm;
+    updatedList[idx] = payload;
   } else {
-    updatedList.unshift(dataForm);
+    updatedList.unshift(payload);
   }
   localStorage.setItem(KEYS.TOKO, JSON.stringify(updatedList));
 
   if (hasActiveGasEndpoint()) {
     try {
-      await callGasEndpoint('simpanPengaturanToko', { dataForm });
+      await callGasEndpoint('simpanPengaturanToko', { dataForm: payload });
     } catch (err) {
       const cfg = getGasConfig();
       if (!cfg.useLocalFallback) throw err;
