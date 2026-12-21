@@ -206,6 +206,11 @@ export function buildLpjPrintHtml(params: {
   const currentShopAddress = toko.alamat_toko || '';
   const currentPhone = toko.telepon_toko || '';
   const currentOwner = toko.pemilik_toko || '................';
+  const currentAccountNumber = String(toko.no_rekening || '')
+    .trim()
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
   const targetUrl = toko.logo_render_url || toko.logo_toko || '';
   const logoHtml = targetUrl.trim()
     ? `<img src="${targetUrl.trim()}" style="max-height: 110px; max-width: 180px; object-fit: contain; display: block;" alt="Logo Toko">`
@@ -278,6 +283,8 @@ export function buildLpjPrintHtml(params: {
   const tglFormatted = formatTanggalIndo(tanggalTerakhir || new Date());
   const tglDokumen = tanggalKustomFormatIndo || tglFormatted;
   const metodePembayaran = nomorNotaFinal.toUpperCase().startsWith('BPU') ? 'Tunai' : 'Non Tunai';
+  const noRekeningDisplay =
+    metodePembayaran === 'Non Tunai' && currentAccountNumber ? currentAccountNumber : '-';
   const kopBlock = getKopSuratBlock(customKopHtml);
 
   const spkSection =
@@ -396,6 +403,7 @@ export function buildLpjPrintHtml(params: {
       <div style="font-size: 12px; margin-bottom: 4px; padding-top: 2px;">
         <div class="grid-info"><span>Tanggal Pembayaran</span><span>:</span><span style="font-weight:bold;">${tglFormatted}</span></div>
         <div class="grid-info"><span>Metode Pembayaran</span><span>:</span><span>${metodePembayaran}</span></div>
+        <div class="grid-info"><span>No. Rekening Toko</span><span>:</span><span>${noRekeningDisplay}</span></div>
         <div class="grid-info"><span>Total Pembayaran</span><span>:</span><span style="font-weight:bold;">Rp ${fmt(totalAkumulasi)}</span></div>
       </div>
 
