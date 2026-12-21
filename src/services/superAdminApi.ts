@@ -1290,78 +1290,148 @@ export function mergePortalSchools(
   return Array.from(map.values()).slice(0, maxSchools);
 }
 
+const DEFAULT_PORTAL_SETTINGS_GID = '1070152896';
+
 export async function pullPortalSettingsFromCsv(
-  spreadsheetUrlOrId: string
-): Promise<{ masterGasUrl?: string } | null> {
+  spreadsheetUrlOrId: string,
+  options?: { force?: boolean }
+): Promise<{
+  masterGasUrl?: string;
+  adminUsername?: string;
+  namaPengelola?: string;
+  wilayahKerja?: string;
+  maxSchools?: number;
+} | null> {
   const sheetId = extractSpreadsheetId(spreadsheetUrlOrId);
   if (!sheetId) return null;
 
-  const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(
-    'Settings'
-  )}&_t=${Date.now()}`;
-
-  try {
-    const res = await fetch(csvUrl, {
-      method: 'GET',
-      mode: 'cors',
-      redirect: 'follow',
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    const text = await res.text();
-    if (text.trim().startsWith('<')) return null;
-
-    const wb = XLSX.read(text, { type: 'string' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' });
-    if (rows.length === 0) return null;
-
-    const firstKeys = Object.keys(rows[0]).map((k) => k.trim().toLowerCase());
-    if (
-      firstKeys.some((k) =>
-        ['id sekolah', 'id_sekolah', 'nama sekolah', 'url gas', 'npsn'].includes(k)
-      )
-    ) {
-      return null;
-    }
-
-    const map: Record<string, string> = {};
-    rows.forEach((row) => {
-      const vals = Object.values(row);
-      const k = String(vals[0] ?? '').trim().toLowerCase();
-      const v = String(vals[1] ?? '').trim();
-      if (k && v) map[k] = v;
-    });
-
-    const masterGasUrl = map['master_gas_url'] || '';
-    const cur = getSuperAdminConfig();
-    let changed = false;
-    const nextCfg: SuperAdminConfig = { ...cur };
-
-    if (masterGasUrl && masterGasUrl.startsWith('http') && !cur.masterGasUrl?.trim()) {
-      nextCfg.masterGasUrl = masterGasUrl;
-      changed = true;
-    }
-    if (map['admin_username'] && cur.adminUsername === DEFAULT_SA_CONFIG.adminUsername) {
-      nextCfg.adminUsername = map['admin_username'];
-      changed = true;
-    }
-    if (map['nama_pengelola'] && cur.namaPengelola === DEFAULT_SA_CONFIG.namaPengelola) {
-      nextCfg.namaPengelola = map['nama_pengelola'];
-      changed = true;
-    }
-    if (map['wilayah_kerja'] && cur.wilayahKerja === DEFAULT_SA_CONFIG.wilayahKerja) {
-      nextCfg.wilayahKerja = map['wilayah_kerja'];
-      changed = true;
-    }
-    if (changed) {
-      saveSuperAdminConfig(nextCfg);
-    }
-
-    return { masterGasUrl: nextCfg.masterGasUrl };
-  } catch {
-    return null;
+  const defaultSheetId = extractSpreadsheetId(DEFAULT_PORTAL_SHEET_URL);
+  const candidates = [
+    `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(
+      'Settings'
+    )}&_t=${Date.now()}`,
+    `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(
+      'settings'
+    )}&_t=${Date.now()}`,
+  ];
+  if (defaultSheetId && sheetId === defaultSheetId) {
+    candidates.push(
+      `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${DEFAULT_PORTAL_SETTINGS_GID}&_t=${Date.now()}`
+    );
   }
+
+  let map: Record<string, string> | null = null;
+
+  for (const csvUrl of candidates) {
+    try {
+      const res = await fetch(csvUrl, {
+        method: 'GET',
+        mode: 'cors',
+        redirect: 'follow',
+        cache: 'no-store',
+      });
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (!text.trim() || text.trim().startsWith('<')) continue;
+
+      const wb = XLSX.read(text, { type: 'string' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
+      if (!rows || rows.length === 0) continue;
+
+      const firstRow = (rows[0] || []).map((c) => String(c ?? '').trim().toLowerCase());
+      if (
+        firstRow.some((k) =>
+          ['id sekolah', 'id_sekolah', 'nama sekolah', 'url gas', 'npsn'].includes(k)
+        )
+      ) {
+        continue;
+      }
+
+      const parsedMap: Record<string, string> = {};
+      rows.forEach((row) => {
+        if (!Array.isArray(row) || row.length < 2) return;
+        const k = String(row[0] ?? '')
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, '_');
+        const v = String(row[1] ?? '').trim();
+        if (!k || k === 'key' || !v) return;
+        parsedMap[k] = v;
+      });
+
+      if (Object.keys(parsedMap).length > 0) {
+        map = parsedMap;
+        break;
+      }
+    } catch {
+      // try next candidate URL
+    }
+  }
+
+  if (!map) return null;
+
+  const force = Boolean(options?.force);
+  const masterGasUrl = map['master_gas_url'] || '';
+  const maxSchoolsRaw = parseInt(map['max_schools'] || '', 10);
+  const cur = getSuperAdminConfig();
+  let changed = false;
+  const nextCfg: SuperAdminConfig = { ...cur };
+
+  if (
+    masterGasUrl &&
+    masterGasUrl.startsWith('http') &&
+    (force || !cur.masterGasUrl?.trim()) &&
+    cur.masterGasUrl?.trim() !== masterGasUrl
+  ) {
+    nextCfg.masterGasUrl = masterGasUrl;
+    changed = true;
+  }
+  if (
+    map['admin_username'] &&
+    (force || cur.adminUsername === DEFAULT_SA_CONFIG.adminUsername) &&
+    cur.adminUsername !== map['admin_username']
+  ) {
+    nextCfg.adminUsername = map['admin_username'];
+    changed = true;
+  }
+  if (
+    map['nama_pengelola'] &&
+    (force || cur.namaPengelola === DEFAULT_SA_CONFIG.namaPengelola) &&
+    cur.namaPengelola !== map['nama_pengelola']
+  ) {
+    nextCfg.namaPengelola = map['nama_pengelola'];
+    changed = true;
+  }
+  if (
+    map['wilayah_kerja'] &&
+    (force || cur.wilayahKerja === DEFAULT_SA_CONFIG.wilayahKerja) &&
+    cur.wilayahKerja !== map['wilayah_kerja']
+  ) {
+    nextCfg.wilayahKerja = map['wilayah_kerja'];
+    changed = true;
+  }
+  if (
+    !isNaN(maxSchoolsRaw) &&
+    maxSchoolsRaw > 0 &&
+    (force || cur.maxSchools === DEFAULT_SA_CONFIG.maxSchools) &&
+    cur.maxSchools !== maxSchoolsRaw
+  ) {
+    nextCfg.maxSchools = maxSchoolsRaw;
+    changed = true;
+  }
+
+  if (changed) {
+    saveSuperAdminConfig(nextCfg);
+  }
+
+  return {
+    masterGasUrl: nextCfg.masterGasUrl,
+    adminUsername: nextCfg.adminUsername,
+    namaPengelola: nextCfg.namaPengelola,
+    wilayahKerja: nextCfg.wilayahKerja,
+    maxSchools: nextCfg.maxSchools,
+  };
 }
 
 export async function syncFromPortalSpreadsheet(
@@ -1371,7 +1441,7 @@ export async function syncFromPortalSpreadsheet(
   let cfg = getSuperAdminConfig();
   const target = (spreadsheetUrl || cfg.portalSpreadsheetUrl || '').trim();
 
-  if (target && !cfg.masterGasUrl?.trim()) {
+  if (target) {
     await pullPortalSettingsFromCsv(target);
     cfg = getSuperAdminConfig();
   }

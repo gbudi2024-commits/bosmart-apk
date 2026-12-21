@@ -42,6 +42,7 @@ import {
   mergePortalSchools,
   parseSchoolsExcel,
   prepareBosmartSchoolCredentials,
+  pullPortalSettingsFromCsv,
   pullSchoolsFromMasterSheet,
   pullSchoolsFromPortalCsv,
   pushPortalConfigToMaster,
@@ -154,6 +155,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
     syncFromPortalSpreadsheet(undefined, saConfig.maxSchools || 50)
       .then(async (res) => {
         if (cancelled) return;
+        setSaConfig(getSuperAdminConfig());
         if (res.success && res.schools) {
           setSchools(res.schools);
           setPortalPullBusy(false);
@@ -580,7 +582,11 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
     setPortalPullMessage(null);
     saveSuperAdminConfig(saConfig);
 
-    const res = await pullSchoolsFromPortalCsv(link, 'Schools');
+    const [res] = await Promise.all([
+      pullSchoolsFromPortalCsv(link, 'Schools'),
+      pullPortalSettingsFromCsv(link, { force: true }),
+    ]);
+    setSaConfig(getSuperAdminConfig());
 
     if (!res.success || !res.schools) {
       setPortalPullBusy(false);
