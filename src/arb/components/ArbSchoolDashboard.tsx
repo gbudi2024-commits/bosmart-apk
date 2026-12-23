@@ -61,6 +61,7 @@ import {
   InputDataSekolahModal,
   UploadPegawaiModal,
   UploadRaporModal,
+  UploadRkasArkasModal,
 } from './ArbDataModals';
 import {
   IdentifikasiRaporModal,
@@ -166,6 +167,7 @@ export const ArbSchoolDashboard: React.FC<ArbSchoolDashboardProps> = ({
   const [modalPetaBenahi, setModalPetaBenahi] = useState(false);
   const [modalLka, setModalLka] = useState(false);
   const [modalDownload, setModalDownload] = useState(false);
+  const [modalRkasUpload, setModalRkasUpload] = useState(false);
   const [modalHonor, setModalHonor] = useState(false);
   const [modalGugus, setModalGugus] = useState(false);
   const [modalWorkshop, setModalWorkshop] = useState(false);
@@ -1075,11 +1077,7 @@ export const ArbSchoolDashboard: React.FC<ArbSchoolDashboardProps> = ({
             type="button"
             onClick={() => {
               closeSidebarOnMobile();
-              setInfoDialog({
-                title: 'Rekap RKAS',
-                message:
-                  'Gunakan menu "Penyusunan LKA" untuk menginput item kegiatan ke Lembar RKAS, dan menu "Download Dokumen" untuk mengunduh cetak resmi RKAS PDF maupun Excel.',
-              });
+              setModalRkasUpload(true);
             }}
             className="w-full px-3 py-2.5 rounded-xl text-emerald-100 hover:bg-emerald-900/70 hover:text-white font-medium flex items-center gap-2.5 transition-colors cursor-pointer"
           >
@@ -1505,6 +1503,14 @@ export const ArbSchoolDashboard: React.FC<ArbSchoolDashboardProps> = ({
         defaultKota={kabupaten || school?.wilayah}
         apiOptions={apiOptions}
         onClose={() => setModalDownload(false)}
+        onNotify={notify}
+      />
+
+      <UploadRkasArkasModal
+        isOpen={modalRkasUpload}
+        apiOptions={apiOptions}
+        onClose={() => setModalRkasUpload(false)}
+        onUploaded={() => loadDashboardData(false)}
         onNotify={notify}
       />
 

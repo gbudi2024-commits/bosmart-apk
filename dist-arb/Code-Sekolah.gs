@@ -152,6 +152,9 @@ function doPost(e) {
       case "saveLembarRKAS":
         result = saveLembarRKAS(payload);
         break;
+      case "importRapbsArkas":
+        result = importRapbsArkas(payload);
+        break;
 
       // 7. Reset & Download Dokumen (Privat)
       case "clearTabelRKJPFromWeb":
@@ -3151,9 +3154,9 @@ function buildDocExportConfig_(docKey, tglVerifikasiStr, tglAnalisisStr, kotaAna
   if (docKey === "irb") {
     var sheetIRB = ss.getSheetByName("IDENTIFIKASI RAPOR PENDIDIKAN");
     if (!sheetIRB) return null;
-    filterEmptyRows(sheetIRB, 9, 39, [2, 7]);
+    var irbHidden = filterEmptyRows(sheetIRB, 9, 39, [2, 7]);
     if (teksVerifikasi !== "") sheetIRB.getRange("B43").setValue(teksVerifikasi);
-    var irbSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetIRB, 39, 55, false) : null;
+    var irbSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetIRB, 39, 55, false, irbHidden) : null;
     return { gid: sheetIRB.getSheetId(), fileName: "Identifikasi_Rapor_Pendidikan_2027", portrait: false, sigSpacerMeta: irbSigMeta };
   }
   if (docKey === "rkjp") {
@@ -3161,7 +3164,7 @@ function buildDocExportConfig_(docKey, tglVerifikasiStr, tglAnalisisStr, kotaAna
     if (!sheetRKJP) return null;
     repairRkjpFallbackErrors_(ss, sheetRKJP);
     var rkjpBounds = getRkjpSheetBounds_(sheetRKJP);
-    filterEmptyRows(sheetRKJP, rkjpBounds.startRow, rkjpBounds.endDataRow, 2);
+    var rkjpHidden = filterEmptyRows(sheetRKJP, rkjpBounds.startRow, rkjpBounds.endDataRow, 2);
     if (teksVerifikasi !== "") {
       sheetRKJP.getRange(rkjpBounds.tglRow, rkjpBounds.verifCol).setValue(teksVerifikasi);
       var altRkjpCol = rkjpBounds.verifCol === 2 ? 3 : 2;
@@ -3171,7 +3174,7 @@ function buildDocExportConfig_(docKey, tglVerifikasiStr, tglAnalisisStr, kotaAna
         staleRkjpCell.clearContent();
       }
     }
-    var rkjpSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetRKJP, rkjpBounds.endDataRow, rkjpBounds.tglRow + 12, false) : null;
+    var rkjpSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetRKJP, rkjpBounds.endDataRow, rkjpBounds.tglRow + 12, false, rkjpHidden) : null;
     return { gid: sheetRKJP.getSheetId(), fileName: "Lembar_RKJP_2027", portrait: false, sigSpacerMeta: rkjpSigMeta };
   }
   if (docKey === "arkas") {
@@ -3179,7 +3182,7 @@ function buildDocExportConfig_(docKey, tglVerifikasiStr, tglAnalisisStr, kotaAna
     if (!sheetArkas) return null;
     repairArkasSheetEntries_(ss, sheetArkas, null);
     var arkasBounds = getArkasSheetBounds_(sheetArkas);
-    filterEmptyRows(sheetArkas, arkasBounds.startRow, arkasBounds.endDataRow, 2);
+    var arkasHidden = filterEmptyRows(sheetArkas, arkasBounds.startRow, arkasBounds.endDataRow, 2);
     if (teksVerifikasi !== "") {
       sheetArkas.getRange(arkasBounds.tglRow, arkasBounds.verifCol).setValue(teksVerifikasi);
       var altArkasCol = arkasBounds.verifCol === 2 ? 3 : 2;
@@ -3189,21 +3192,21 @@ function buildDocExportConfig_(docKey, tglVerifikasiStr, tglAnalisisStr, kotaAna
         staleArkasCell.clearContent();
       }
     }
-    var arkasSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetArkas, arkasBounds.endDataRow, arkasBounds.tglRow + 12, false) : null;
+    var arkasSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetArkas, arkasBounds.endDataRow, arkasBounds.tglRow + 12, false, arkasHidden) : null;
     return { gid: sheetArkas.getSheetId(), fileName: "Lembar_Kerja_ARKAS_2027", portrait: false, sigSpacerMeta: arkasSigMeta };
   }
   if (docKey === "honor") {
     var sheetHonor = ss.getSheetByName("Analisis Honor");
     if (!sheetHonor) return null;
     // Sinkron dengan saveAnalisisHonor, clearAnalisisHonor, dan H42=SUM(H10:H41)
-    filterEmptyRows(sheetHonor, 10, 41, 2);
+    var honorHidden = filterEmptyRows(sheetHonor, 10, 41, 2);
     var cellH45 = sheetHonor.getRange("H45");
     if (!cellH45.getFormula()) {
       cellH45.setFormula("='GRAFIK PROPORSI KEPATUHAN'!B2");
       cellH45.setNumberFormat("#,##0");
     }
     if (teksVerifikasi !== "") sheetHonor.getRange("B49").setValue(teksVerifikasi);
-    var honorSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetHonor, 41, 62, true) : null;
+    var honorSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetHonor, 41, 62, true, honorHidden) : null;
     return { gid: sheetHonor.getSheetId(), fileName: "Analisis_Honor_2027", portrait: true, sigSpacerMeta: honorSigMeta };
   }
   if (docKey === "kegiatanGugus") {
@@ -3251,7 +3254,7 @@ function buildDocExportConfig_(docKey, tglVerifikasiStr, tglAnalisisStr, kotaAna
     var sheetBuku = findSheetInsensitive_(ss, "Analisis Buku");
     if (!sheetBuku) return null;
     var metaBuku = getBukuSheetBounds_(sheetBuku);
-    filterEmptyRows(sheetBuku, 11, metaBuku.endDataRow, 4);
+    var bukuHidden = filterEmptyRows(sheetBuku, 11, metaBuku.endDataRow, 4);
     if (teksVerifikasi !== "") {
       sheetBuku.getRange(metaBuku.verifCol + metaBuku.tglRow).setValue(teksVerifikasi);
       // Bersihkan sisa tanggal nyasar di kolom B jika posisi resmi ada di kolom C
@@ -3263,52 +3266,38 @@ function buildDocExportConfig_(docKey, tglVerifikasiStr, tglAnalisisStr, kotaAna
       }
     }
     if (teksAnalisisGugus !== "") sheetBuku.getRange("I" + metaBuku.tglRow).setValue(teksAnalisisGugus);
-    var bukuSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetBuku, metaBuku.endDataRow, metaBuku.tglRow + 12, false) : null;
+    var bukuSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetBuku, metaBuku.endDataRow, metaBuku.tglRow + 12, false, bukuHidden) : null;
     return { gid: sheetBuku.getSheetId(), fileName: "Analisis_Kebutuhan_Buku_2027", portrait: false, sigSpacerMeta: bukuSigMeta };
   }
   if (docKey === "sarpras") {
     var sheetSarpras = findSheetInsensitive_(ss, "Analisis Sarpras");
     if (!sheetSarpras) return null;
-    filterEmptyRows(sheetSarpras, 4, 30, 2);
+    var sarprasHidden = filterEmptyRows(sheetSarpras, 4, 30, 2);
     if (teksVerifikasi !== "") sheetSarpras.getRange("B34").setValue(teksVerifikasi);
-    var sarprasSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetSarpras, 30, 48, false) : null;
+    var sarprasSigMeta = isPdfExport ? applyGenericSignaturePageBreak_(sheetSarpras, 30, 48, false, sarprasHidden) : null;
     return { gid: sheetSarpras.getSheetId(), fileName: "Analisis_Kebutuhan_Sarpras_2027", portrait: false, sigSpacerMeta: sarprasSigMeta };
   }
   return null;
 }
 
 function getDownloadLinks(tglVerifikasiStr, tglAnalisisStr, kotaAnalisisStr) {
-  var lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(15000);
-  } catch (e) {
-    throw new Error("Server sedang menyiapkan dokumen lain. Silakan coba beberapa detik lagi.");
-  }
-
-  try {
-    var irbCfg = buildDocExportConfig_("irb", tglVerifikasiStr, tglAnalisisStr, kotaAnalisisStr);
-    var rkjpCfg = buildDocExportConfig_("rkjp", tglVerifikasiStr, tglAnalisisStr, kotaAnalisisStr);
-    var arkasCfg = buildDocExportConfig_("arkas", tglVerifikasiStr, tglAnalisisStr, kotaAnalisisStr);
-    var honorCfg = buildDocExportConfig_("honor", tglVerifikasiStr, tglAnalisisStr, kotaAnalisisStr);
-    var gugusCfg = buildDocExportConfig_("kegiatanGugus", tglVerifikasiStr, tglAnalisisStr, kotaAnalisisStr);
-    var bukuCfg = buildDocExportConfig_("buku", tglVerifikasiStr, tglAnalisisStr, kotaAnalisisStr);
-    var sarprasCfg = buildDocExportConfig_("sarpras", tglVerifikasiStr, tglAnalisisStr, kotaAnalisisStr);
-
-    SpreadsheetApp.flush();
-
-    return {
-      supportsPrivateDownload: true,
-      irb: irbCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
-      rkjp: rkjpCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
-      arkas: arkasCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
-      honor: honorCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
-      kegiatanGugus: gugusCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
-      buku: bukuCfg ? { xlsx: "private-export", pdf: "private-export" } : null,
-      sarpras: sarprasCfg ? { xlsx: "private-export", pdf: "private-export" } : null
-    };
-  } finally {
-    lock.releaseLock();
-  }
+  var ss = getSpreadsheet();
+  var hasSheet = function(name) {
+    return Boolean(findSheetInsensitive_(ss, name) || ss.getSheetByName(name));
+  };
+  var mk = function(ok) {
+    return ok ? { xlsx: "private-export", pdf: "private-export" } : null;
+  };
+  return {
+    supportsPrivateDownload: true,
+    irb: mk(hasSheet("IDENTIFIKASI RAPOR PENDIDIKAN")),
+    rkjp: mk(hasSheet("RKJP")),
+    arkas: mk(hasSheet("Lembar Kerja ARKAS")),
+    honor: mk(hasSheet("Analisis Honor")),
+    kegiatanGugus: mk(hasSheet("Analisis Gugus")),
+    buku: mk(hasSheet("Analisis Buku")),
+    sarpras: mk(hasSheet("Analisis Sarpras"))
+  };
 }
 
 function downloadDocumentFile(docKey, format, tglVerifikasiStr, tglAnalisisStr, kotaAnalisisStr) {
@@ -3429,8 +3418,9 @@ function formatTanggalIndo(isoDate) {
 }
 
 function filterEmptyRows(sheet, startRow, endRow, checkColIndex) {
+  var hiddenRows = {};
   var numRows = endRow - startRow + 1;
-  if (numRows <= 0) return;
+  if (numRows <= 0) return hiddenRows;
   var colList = Array.isArray(checkColIndex) ? checkColIndex : [checkColIndex];
   var minCol = colList[0];
   var maxCol = colList[0];
@@ -3454,6 +3444,7 @@ function filterEmptyRows(sheet, startRow, endRow, checkColIndex) {
       }
     }
     if (!hasContent) {
+      hiddenRows[startRow + i] = true;
       if (hideStart === -1) {
         hideStart = startRow + i;
         hideCount = 1;
@@ -3469,6 +3460,7 @@ function filterEmptyRows(sheet, startRow, endRow, checkColIndex) {
   if (hideStart !== -1) {
     sheet.hideRows(hideStart, hideCount);
   }
+  return hiddenRows;
 }
 
 function getGrafikProporsi() {
@@ -4748,7 +4740,7 @@ function applyGugusLandscapeLayout_(sheet, lombaBounds, wsBounds, sig) {
  * Penjaga page-break otomatis untuk dokumen PDF spreadsheet (IRB, RKJP, ARKAS, Honor, Buku, Sarpras)
  * agar blok tanda tangan Kepala Sekolah / Bendahara / Pengawas tidak terpotong di batas halaman.
  */
-function applyGenericSignaturePageBreak_(sheet, lastTableRow, searchEndRow, isPortrait) {
+function applyGenericSignaturePageBreak_(sheet, lastTableRow, searchEndRow, isPortrait, hiddenRowMapOpt) {
   try {
     if (!sheet) return null;
     var maxRows = sheet.getMaxRows();
@@ -4817,6 +4809,7 @@ function applyGenericSignaturePageBreak_(sheet, lastTableRow, searchEndRow, isPo
 
     var beforePx = 0;
     for (var r = 1; r < spacerRow; r++) {
+      if (hiddenRowMapOpt && hiddenRowMapOpt[r]) continue;
       if (!sheet.isRowHiddenByUser(r)) {
         beforePx += sheet.getRowHeight(r);
       }
@@ -5708,6 +5701,349 @@ function getRktDocumentData(payload) {
     }
   }
 
+  // 3b. Sheet ARKAS (Kertas Kerja RKAS/ARKAS: Pendapatan, Belanja per Kode Keg/Rek, & Ringkasan Kanan N6:S14)
+  var arkasSheetData = {
+    hasSheet: false,
+    revenues: [],
+    belanjaRows: [],
+    summary: null
+  };
+  var sheetArkasMain = null;
+  var allSheetsForArkas = ss.getSheets();
+  for (var shIdx = 0; shIdx < allSheetsForArkas.length; shIdx++) {
+    var shNameClean = String(allSheetsForArkas[shIdx].getName() || "").trim().toLowerCase();
+    if (shNameClean === "arkas") {
+      sheetArkasMain = allSheetsForArkas[shIdx];
+      break;
+    }
+  }
+  if (sheetArkasMain && sheetArkasMain.getLastRow() >= 10) {
+    arkasSheetData.hasSheet = true;
+    var lastArkasRow = sheetArkasMain.getLastRow();
+    var maxArkasCols = Math.max(sheetArkasMain.getLastColumn(), 19);
+    var arkasMainDisp = sheetArkasMain.getRange(1, 1, lastArkasRow, maxArkasCols).getDisplayValues();
+    var arkasMainRaw = sheetArkasMain.getRange(1, 1, lastArkasRow, maxArkasCols).getValues();
+
+    var parseArkasNum_ = function(rawVal, dispVal) {
+      if (typeof rawVal === "number" && !isNaN(rawVal)) return rawVal;
+      var s = String(dispVal || rawVal || "").trim();
+      if (!s || s === "-") return 0;
+      var isNeg = /^\(.*\)$/.test(s) || /^-\s*/.test(s) || /\s-\s*rp/i.test(s);
+      var cleaned = s.replace(/[^0-9,.-]/g, "");
+      if (!cleaned) return 0;
+      if (cleaned.indexOf(".") !== -1 && cleaned.indexOf(",") !== -1) {
+        cleaned = cleaned.replace(/\./g, "").replace(",", ".");
+      } else if (cleaned.indexOf(".") !== -1) {
+        var dotParts = cleaned.split(".");
+        if (dotParts[dotParts.length - 1].length === 3) {
+          cleaned = cleaned.replace(/\./g, "");
+        }
+      } else if (cleaned.indexOf(",") !== -1) {
+        var commaParts = cleaned.split(",");
+        if (commaParts[commaParts.length - 1].length <= 2) {
+          cleaned = cleaned.replace(",", ".");
+        } else {
+          cleaned = cleaned.replace(/,/g, "");
+        }
+      }
+      var n = parseFloat(cleaned.replace(/-/g, ""));
+      if (isNaN(n)) return 0;
+      return isNeg ? -n : n;
+    };
+
+    var cleanArkasCode_ = function(val) {
+      var s = String(val || "").replace(/\s+/g, "").trim().replace(/\.+$/, "");
+      // Normalize 3-digit zero-padded third segment like 02.02.001 -> 02.02.01
+      var m3 = s.match(/^(\d{2}\.\d{2})\.0(\d{2})$/);
+      if (m3) return m3[1] + "." + m3[2];
+      return s;
+    };
+
+    var summaryObj = {
+      tahunAnggaran: "",
+      alamat: "",
+      kabupaten: "",
+      provinsi: "",
+      pendapatanTahap1: 0,
+      pendapatanTahap2: 0,
+      pendapatanTotal: 0,
+      operasiPersen: "",
+      operasiTahap1: 0,
+      operasiTahap2: 0,
+      operasiTotal: 0,
+      modalPersen: "",
+      modalTahap1: 0,
+      modalTahap2: 0,
+      modalTotal: 0,
+      belanjaTahap1: 0,
+      belanjaTahap2: 0,
+      belanjaTotal: 0,
+      selisihTahap1: 0,
+      selisihTahap2: 0,
+      selisihTotal: 0,
+      statusKeseimbangan: ""
+    };
+
+    // Baca metadata header baris 1..10
+    for (var mh = 0; mh < Math.min(10, arkasMainDisp.length); mh++) {
+      var rowJoined = arkasMainDisp[mh].slice(0, 6).join(" ").trim();
+      var taMatch = rowJoined.match(/tahun\s*anggaran\s*:?\s*(20\d{2})/i);
+      if (taMatch) summaryObj.tahunAnggaran = taMatch[1];
+      var colBVal = String(arkasMainDisp[mh][1] || "").trim().replace(/^:\s*/, "");
+      if (mh >= 5 && mh <= 9 && colBVal) {
+        if (/^kp\.|^jl\.|^jln\.|^dusun|^desa|^rt/i.test(colBVal) && !summaryObj.alamat) {
+          summaryObj.alamat = colBVal;
+        } else if (/^kab\.?|^kabupaten|^kota/i.test(colBVal) && !summaryObj.kabupaten) {
+          summaryObj.kabupaten = colBVal;
+        } else if (/^prov\.?|^provinsi/i.test(colBVal) && !summaryObj.provinsi) {
+          summaryObj.provinsi = colBVal.replace(/^prov\.?\s*/i, "").trim();
+        }
+      }
+    }
+
+    // Baca tabel Ringkasan Keuangan kanan (N..S, index 13..18, baris 1..18)
+    var hasRightSummary = false;
+    if (maxArkasCols >= 18) {
+      for (var srIdx = 0; srIdx < Math.min(18, arkasMainDisp.length); srIdx++) {
+        var sDisp = arkasMainDisp[srIdx];
+        var sRaw = arkasMainRaw[srIdx];
+        var labelN = String(sDisp[13] || "").trim();
+        var labelO = String(sDisp[14] || "").trim();
+        var labelP = String(sDisp[15] || "").trim();
+        var labelCombined = (labelN + " " + labelO + " " + labelP).toLowerCase();
+        var valQ = parseArkasNum_(sRaw[16], sDisp[16]);
+        var valR = parseArkasNum_(sRaw[17], sDisp[17]);
+        var valS = parseArkasNum_(sRaw[18], sDisp[18]);
+
+        if (labelCombined.indexOf("total rencana pendapatan") !== -1) {
+          summaryObj.pendapatanTahap1 = valQ;
+          summaryObj.pendapatanTahap2 = valR;
+          summaryObj.pendapatanTotal = valS || (valQ + valR);
+          hasRightSummary = true;
+        } else if (labelCombined.indexOf("belanja operasi") !== -1) {
+          summaryObj.operasiTahap1 = valQ;
+          summaryObj.operasiTahap2 = valR;
+          summaryObj.operasiTotal = valS || (valQ + valR);
+          var pctOp = labelP.match(/\d+[,.]?\d*\s*%/) || labelCombined.match(/\d+[,.]?\d*\s*%/);
+          if (pctOp) summaryObj.operasiPersen = pctOp[0].replace(/\s+/g, "");
+          hasRightSummary = true;
+        } else if (labelCombined.indexOf("belanja modal") !== -1) {
+          summaryObj.modalTahap1 = valQ;
+          summaryObj.modalTahap2 = valR;
+          summaryObj.modalTotal = valS || (valQ + valR);
+          var pctMd = labelP.match(/\d+[,.]?\d*\s*%/) || labelCombined.match(/\d+[,.]?\d*\s*%/);
+          if (pctMd) summaryObj.modalPersen = pctMd[0].replace(/\s+/g, "");
+          hasRightSummary = true;
+        } else if (labelCombined.indexOf("total rencana belanja") !== -1) {
+          summaryObj.belanjaTahap1 = valQ;
+          summaryObj.belanjaTahap2 = valR;
+          summaryObj.belanjaTotal = valS || (valQ + valR);
+          hasRightSummary = true;
+        } else if (labelCombined.indexOf("surplus") !== -1 || labelCombined.indexOf("defisit") !== -1 || labelCombined.indexOf("saldo keseimbangan") !== -1) {
+          if (valQ || valR || valS) {
+            summaryObj.selisihTahap1 = valQ;
+            summaryObj.selisihTahap2 = valR;
+            summaryObj.selisihTotal = valS || (valQ + valR);
+          }
+          var statMatch = (labelO + " " + labelP).match(/(BELUM SEIMBANG[^)]*\)?|SEIMBANG|SURPLUS|DEFISIT)/i);
+          if (statMatch) summaryObj.statusKeseimbangan = statMatch[1].trim().toUpperCase();
+        } else if (labelCombined.indexOf("belum seimbang") !== -1 || labelCombined.indexOf("seimbang") !== -1) {
+          summaryObj.statusKeseimbangan = (labelN + " " + labelO).replace(/^[—\-–\s]+/, "").trim().toUpperCase();
+          if (valS !== 0 || valQ !== 0 || valR !== 0) {
+            summaryObj.selisihTahap1 = valQ;
+            summaryObj.selisihTahap2 = valR;
+            summaryObj.selisihTotal = valS;
+          }
+        }
+      }
+    }
+
+    // Scan A. PENERIMAAN & B. BELANJA pada kolom A..J (index 0..9)
+    var sectionMode = "";
+    var currentKomponen = "";
+    var currentProgram = "";
+    var belanjaMap = {};
+    var belanjaRows = [];
+    var revItems = [];
+
+    for (var ar = 0; ar < arkasMainDisp.length; ar++) {
+      var dRow = arkasMainDisp[ar];
+      var rRow = arkasMainRaw[ar];
+      var cA = String(dRow[0] || "").trim();
+      var cB = String(dRow[1] || "").trim();
+      var cC = String(dRow[2] || "").trim();
+      var cD = String(dRow[3] || "").trim();
+      var cE = String(dRow[4] || "").trim();
+      var cF = String(dRow[5] || "").trim();
+      var lineHead = (cA + " " + cB).toUpperCase();
+
+      if (lineHead.indexOf("A. PENERIMAAN") !== -1 || cA.toUpperCase() === "A. PENERIMAAN") {
+        sectionMode = "PENERIMAAN";
+        continue;
+      }
+      if (lineHead.indexOf("B. BELANJA") !== -1 || cA.toUpperCase() === "B. BELANJA") {
+        sectionMode = "BELANJA";
+        continue;
+      }
+      if (lineHead.indexOf("TOTAL PENERIMAAN") !== -1 || cB.toLowerCase().indexOf("total penerimaan") !== -1) {
+        sectionMode = "";
+        continue;
+      }
+
+      if (sectionMode === "PENERIMAAN") {
+        if (/^4\./.test(cB)) {
+          var revT1 = parseArkasNum_(rRow[8], dRow[8]);
+          var revT2 = parseArkasNum_(rRow[9], dRow[9]);
+          var revTot = parseArkasNum_(rRow[7], dRow[7]) || (revT1 + revT2);
+          revItems.push({
+            kode: cleanArkasCode_(cB),
+            sumberDana: cC.replace(/\*+/g, "").trim(),
+            uraian: cD || "",
+            tahap1: revT1,
+            tahap2: revT2,
+            jumlah: revTot
+          });
+        }
+        continue;
+      }
+
+      if (sectionMode === "BELANJA") {
+        var valJml = parseArkasNum_(rRow[7], dRow[7]);
+        var valT1 = parseArkasNum_(rRow[8], dRow[8]);
+        var valT2 = parseArkasNum_(rRow[9], dRow[9]);
+        var isRekeningRow = /^5\./.test(cB);
+        var hasVolSat = cE !== "" && cF !== "" && !isNaN(parseArkasNum_(rRow[4], dRow[4]));
+
+        if (!isRekeningRow && !hasVolSat) {
+          if (!cB && !cC && cD) {
+            // Standar row (e.g. Standar Isi)
+            continue;
+          }
+          if (!cB && /^\d{1,2}$/.test(cC) && cD) {
+            currentKomponen = cD;
+            continue;
+          }
+          if (!cB && /^\d{2}\.\d{2}\.\d+/.test(cC) && cD) {
+            currentProgram = cD;
+            continue;
+          }
+          continue;
+        }
+
+        // Baris rincian belanja ARKAS
+        if (!cD && valJml <= 0 && valT1 <= 0 && valT2 <= 0) continue;
+        var cleanKeg = cleanArkasCode_(cC) || "-";
+        var cleanRek = cleanArkasCode_(cB) || "-";
+        var effT1 = valT1;
+        var effT2 = valT2;
+        var effJml = valJml > 0 ? valJml : (effT1 + effT2);
+        var jenisBel = cleanRek.indexOf("5.2") === 0 ? "Belanja Modal" : "Belanja Operasi";
+        var grpKey = cleanKeg + "||" + cleanRek + "||" + currentProgram.toLowerCase();
+
+        if (!belanjaMap[grpKey]) {
+          belanjaMap[grpKey] = {
+            kodeKegiatan: cleanKeg,
+            kodeRekening: cleanRek,
+            jenisBelanja: jenisBel,
+            komponen: currentKomponen || "Program Sekolah",
+            programKegiatan: currentProgram || "",
+            uraianItems: [],
+            itemCount: 0,
+            tahap1: 0,
+            tahap2: 0,
+            jumlah: 0,
+            sumberDana: "BOSP Reguler"
+          };
+          belanjaRows.push(belanjaMap[grpKey]);
+        }
+        var bEntry = belanjaMap[grpKey];
+        bEntry.itemCount++;
+        if (cD && bEntry.uraianItems.indexOf(cD) === -1) {
+          bEntry.uraianItems.push(cD);
+        }
+        bEntry.tahap1 += effT1;
+        bEntry.tahap2 += effT2;
+        bEntry.jumlah += effJml;
+      }
+    }
+
+    // Lengkapi angka summary bila kotak kanan N..S belum terisi / kosong
+    var sumOp1 = 0, sumOp2 = 0, sumOpTot = 0;
+    var sumMd1 = 0, sumMd2 = 0, sumMdTot = 0;
+    for (var biRow = 0; biRow < belanjaRows.length; biRow++) {
+      var br = belanjaRows[biRow];
+      if (br.jenisBelanja === "Belanja Modal") {
+        sumMd1 += br.tahap1;
+        sumMd2 += br.tahap2;
+        sumMdTot += br.jumlah;
+      } else {
+        sumOp1 += br.tahap1;
+        sumOp2 += br.tahap2;
+        sumOpTot += br.jumlah;
+      }
+    }
+
+    if (!hasRightSummary || summaryObj.belanjaTotal === 0) {
+      if (summaryObj.operasiTotal === 0) {
+        summaryObj.operasiTahap1 = sumOp1;
+        summaryObj.operasiTahap2 = sumOp2;
+        summaryObj.operasiTotal = sumOpTot;
+      }
+      if (summaryObj.modalTotal === 0) {
+        summaryObj.modalTahap1 = sumMd1;
+        summaryObj.modalTahap2 = sumMd2;
+        summaryObj.modalTotal = sumMdTot;
+      }
+      if (summaryObj.belanjaTotal === 0) {
+        summaryObj.belanjaTahap1 = summaryObj.operasiTahap1 + summaryObj.modalTahap1;
+        summaryObj.belanjaTahap2 = summaryObj.operasiTahap2 + summaryObj.modalTahap2;
+        summaryObj.belanjaTotal = summaryObj.operasiTotal + summaryObj.modalTotal;
+      }
+    }
+
+    // Hitung ulang pendapatan jika tabel kiri memiliki nominal
+    var sumRev1 = 0, sumRev2 = 0, sumRevTot = 0;
+    for (var riSum = 0; riSum < revItems.length; riSum++) {
+      sumRev1 += revItems[riSum].tahap1;
+      sumRev2 += revItems[riSum].tahap2;
+      sumRevTot += revItems[riSum].jumlah;
+    }
+    if (summaryObj.pendapatanTotal === 0 && sumRevTot > 0) {
+      summaryObj.pendapatanTahap1 = sumRev1;
+      summaryObj.pendapatanTahap2 = sumRev2;
+      summaryObj.pendapatanTotal = sumRevTot;
+    } else if (summaryObj.pendapatanTotal === 0 && master && master.penerimaanBosp) {
+      var fallbackPagu = parseIndoCurrencyNumber_(master.penerimaanBosp);
+      if (fallbackPagu > 0) {
+        summaryObj.pendapatanTahap1 = Math.round(fallbackPagu / 2);
+        summaryObj.pendapatanTahap2 = fallbackPagu - summaryObj.pendapatanTahap1;
+        summaryObj.pendapatanTotal = fallbackPagu;
+      }
+    }
+
+    if (summaryObj.belanjaTotal > 0) {
+      if (!summaryObj.operasiPersen) {
+        summaryObj.operasiPersen = ((summaryObj.operasiTotal / summaryObj.belanjaTotal) * 100).toFixed(1).replace(".", ",") + "%";
+      }
+      if (!summaryObj.modalPersen) {
+        summaryObj.modalPersen = ((summaryObj.modalTotal / summaryObj.belanjaTotal) * 100).toFixed(1).replace(".", ",") + "%";
+      }
+    }
+
+    summaryObj.selisihTahap1 = summaryObj.pendapatanTahap1 - summaryObj.belanjaTahap1;
+    summaryObj.selisihTahap2 = summaryObj.pendapatanTahap2 - summaryObj.belanjaTahap2;
+    summaryObj.selisihTotal = summaryObj.pendapatanTotal - summaryObj.belanjaTotal;
+    if (!summaryObj.statusKeseimbangan) {
+      summaryObj.statusKeseimbangan = summaryObj.selisihTotal === 0
+        ? "SEIMBANG"
+        : (summaryObj.selisihTotal > 0 ? "SURPLUS (SISA PAGU)" : "BELUM SEIMBANG (DEFISIT)");
+    }
+
+    arkasSheetData.revenues = revItems.filter(function(r) { return r.jumlah > 0; });
+    arkasSheetData.belanjaRows = belanjaRows;
+    arkasSheetData.summary = summaryObj;
+  }
+
   // 4. Data Pegawai (GTK total)
   var gtkTotal = 0;
   var sheetPegawai = findSheetInsensitive_(ss, "Data Pegawai");
@@ -5848,6 +6184,7 @@ function getRktDocumentData(payload) {
     irbItems: irbItems,
     rkjpItems: rkjpItems,
     arkasAgg: arkasAgg,
+    arkasSheetData: arkasSheetData,
     gtkTotal: gtkTotal,
     sarprasItems: sarprasItems,
     siswaEstimate: siswaEstimate,
@@ -5873,3 +6210,189 @@ function downloadRktPdf(payload) {
     base64: Utilities.base64Encode(pdfBlob.getBytes())
   };
 }
+
+/**
+ * Mengunggah data RAPBS Tahap dari ARKAS (Excel/CSV) ke sheet "ARKAS" khusus kolom A sampai J.
+ * Kolom K (pemisah) serta kolom L ke kanan (termasuk rumus Ringkasan Keuangan N:S) TIDAK disentuh.
+ */
+function importRapbsArkas(payload) {
+  var rows = payload && Array.isArray(payload.rows) ? payload.rows : [];
+  if (!rows || rows.length === 0) {
+    throw new Error("Data RAPBS Tahap kosong. Pastikan file Excel/CSV dari ARKAS sudah terbaca dengan benar.");
+  }
+  if (rows.length > 6000) {
+    throw new Error("Jumlah baris melebihi batas maksimal (6.000 baris).");
+  }
+
+  var ss = getSpreadsheet();
+  if (!ss) {
+    throw new Error("Spreadsheet Database tidak ditemukan.");
+  }
+
+  // Cari sheet persis bernama "ARKAS" (case-insensitive, bukan "Lembar Kerja ARKAS")
+  var sheet = null;
+  var allSheets = ss.getSheets();
+  for (var i = 0; i < allSheets.length; i++) {
+    var nameClean = String(allSheets[i].getName() || "").trim().toLowerCase();
+    if (nameClean === "arkas") {
+      sheet = allSheets[i];
+      break;
+    }
+  }
+  if (!sheet) {
+    sheet = ss.insertSheet("ARKAS");
+  }
+
+  var parseNumCell_ = function(v) {
+    if (typeof v === "number" && !isNaN(v)) return v;
+    var s = String(v === null || v === undefined ? "" : v).trim();
+    if (!s || s === "-") return 0;
+    var isNeg = /^\(.*\)$/.test(s) || /^-\s*/.test(s);
+    var cleaned = s.replace(/[^0-9,.-]/g, "");
+    if (!cleaned) return 0;
+    if (cleaned.indexOf(".") !== -1 && cleaned.indexOf(",") !== -1) {
+      cleaned = cleaned.replace(/\./g, "").replace(",", ".");
+    } else if (cleaned.indexOf(".") !== -1) {
+      var dp = cleaned.split(".");
+      if (dp.length > 2 || dp[dp.length - 1].length === 3) {
+        cleaned = cleaned.replace(/\./g, "");
+      }
+    } else if (cleaned.indexOf(",") !== -1) {
+      var cp = cleaned.split(",");
+      if (cp[cp.length - 1].length <= 2) {
+        cleaned = cleaned.replace(",", ".");
+      } else {
+        cleaned = cleaned.replace(/,/g, "");
+      }
+    }
+    var n = parseFloat(cleaned.replace(/-/g, ""));
+    if (isNaN(n)) return 0;
+    return isNeg ? -n : n;
+  };
+
+  // Normalisasi tiap baris ke tepat 10 kolom (A..J) dan buang baris kosong di bagian paling akhir
+  var normalized = [];
+  for (var r = 0; r < rows.length; r++) {
+    var srcRow = Array.isArray(rows[r]) ? rows[r] : [];
+    var outRow = [];
+    for (var c = 0; c < 10; c++) {
+      var raw = c < srcRow.length ? srcRow[c] : "";
+      if (raw === null || raw === undefined) {
+        outRow.push("");
+      } else if (c === 1 || c === 2) {
+        // Kolom B (Kode Rekening) & C (Kode Kegiatan): selalu simpan sebagai teks agar nol di depan aman
+        outRow.push(String(raw).trim());
+      } else if (typeof raw === "number" && !isNaN(raw)) {
+        outRow.push(raw);
+      } else {
+        outRow.push(String(raw));
+      }
+    }
+    normalized.push(outRow);
+  }
+
+  var lastNonEmpty = -1;
+  for (var k = normalized.length - 1; k >= 0; k--) {
+    var hasAny = false;
+    for (var j = 0; j < 10; j++) {
+      if (normalized[k][j] !== "" && normalized[k][j] !== null && normalized[k][j] !== undefined) {
+        hasAny = true;
+        break;
+      }
+    }
+    if (hasAny) {
+      lastNonEmpty = k;
+      break;
+    }
+  }
+  if (lastNonEmpty < 0) {
+    throw new Error("Tidak ditemukan baris berisi data pada kolom A sampai J.");
+  }
+  var finalRows = normalized.slice(0, lastNonEmpty + 1);
+
+  // Hapus ISI hanya kolom A..J (TIDAK mengubah format, kolom K, atau rumus N:S)
+  var existingLastRow = Math.max(sheet.getLastRow(), 1);
+  if (existingLastRow >= 1) {
+    sheet.getRange(1, 1, existingLastRow, 10).clearContent();
+  }
+
+  // Pastikan kolom B & C berformat teks (@) sebelum setValues agar kode "02.02.01" / "4.3.1.01." tidak rusak
+  sheet.getRange(1, 2, finalRows.length, 2).setNumberFormat("@");
+  sheet.getRange(1, 1, finalRows.length, 10).setValues(finalRows);
+  SpreadsheetApp.flush();
+
+  // Hitung ringkasan hasil upload
+  var tahunAnggaran = "";
+  var npsn = "";
+  var sectionMode = "";
+  var penerimaanCount = 0;
+  var belanjaCount = 0;
+  var totalPenerimaan = 0;
+  var totalBelanja = 0;
+  var tahap1Belanja = 0;
+  var tahap2Belanja = 0;
+
+  for (var idx = 0; idx < finalRows.length; idx++) {
+    var row = finalRows[idx];
+    var sA = String(row[0] || "").trim();
+    var sB = String(row[1] || "").trim();
+    var joinedHead = (sA + " " + sB + " " + String(row[2] || "") + " " + String(row[3] || "")).trim();
+
+    if (idx < 12) {
+      if (!tahunAnggaran) {
+        var mTa = joinedHead.match(/tahun\s*anggaran\s*:?\s*(20\d{2})/i);
+        if (mTa) tahunAnggaran = mTa[1];
+      }
+      if (!npsn) {
+        var mNpsn = joinedHead.match(/npsn\s*:?\s*(\d{6,10})/i);
+        if (mNpsn) npsn = mNpsn[1];
+      }
+    }
+
+    var headUpper = (sA + " " + sB).toUpperCase();
+    if (headUpper.indexOf("A. PENERIMAAN") !== -1) {
+      sectionMode = "PENERIMAAN";
+      continue;
+    }
+    if (headUpper.indexOf("TOTAL PENERIMAAN") !== -1) {
+      sectionMode = "";
+      continue;
+    }
+    if (headUpper.indexOf("B. BELANJA") !== -1) {
+      sectionMode = "BELANJA";
+      continue;
+    }
+
+    if (sectionMode === "PENERIMAAN" && /^4\./.test(sB)) {
+      penerimaanCount++;
+      var rt1 = parseNumCell_(row[8]);
+      var rt2 = parseNumCell_(row[9]);
+      var rtot = parseNumCell_(row[7]) || (rt1 + rt2);
+      totalPenerimaan += rtot;
+    } else if (sectionMode === "BELANJA" && /^5\./.test(sB)) {
+      belanjaCount++;
+      var bt1 = parseNumCell_(row[8]);
+      var bt2 = parseNumCell_(row[9]);
+      var btot = parseNumCell_(row[7]) || (bt1 + bt2);
+      tahap1Belanja += bt1;
+      tahap2Belanja += bt2;
+      totalBelanja += btot;
+    }
+  }
+
+  return {
+    sheetName: sheet.getName(),
+    rowCount: finalRows.length,
+    colCount: 10,
+    clearedRows: existingLastRow,
+    tahunAnggaran: tahunAnggaran,
+    npsn: npsn,
+    penerimaanCount: penerimaanCount,
+    belanjaCount: belanjaCount,
+    totalPenerimaan: totalPenerimaan,
+    totalBelanja: totalBelanja,
+    tahap1Belanja: tahap1Belanja,
+    tahap2Belanja: tahap2Belanja
+  };
+}
+

@@ -536,6 +536,23 @@ async function handleMockArbApi(action: string, payload: Record<string, unknown>
         raporUploadUnlocked: false,
       };
     }
+    case 'importRapbsArkas': {
+      const rows = Array.isArray(payload.rows) ? payload.rows : [];
+      return {
+        sheetName: 'ARKAS',
+        rowCount: rows.length,
+        colCount: 10,
+        clearedRows: rows.length,
+        penerimaanCount: Number(payload.penerimaanCount || 0),
+        belanjaCount: Number(payload.belanjaCount || 0),
+        totalPenerimaan: Number(payload.totalPenerimaan || 0),
+        totalBelanja: Number(payload.totalBelanja || 0),
+        tahap1Belanja: Number(payload.tahap1Belanja || 0),
+        tahap2Belanja: Number(payload.tahap2Belanja || 0),
+        tahunAnggaran: String(payload.tahunAnggaran || '2027'),
+        npsn: String(payload.npsn || mockDb.masterSekolah.npsn || ''),
+      };
+    }
     case 'getIdentifikasiList': {
       const latestIrb =
         mockDb.lastIrbEntry ||
@@ -1170,12 +1187,137 @@ async function handleMockArbApi(action: string, payload: Record<string, unknown>
         };
       });
 
+      const totalPaguDemo = mockDb.grafik.raporPendidikan || 116977100;
+      const demoT1 = Math.round(totalPaguDemo / 2);
+      const demoT2 = totalPaguDemo - demoT1;
+      const demoBelanjaRows = [
+        {
+          kodeKegiatan: '02.02.01',
+          kodeRekening: '5.1.02.01.01.0024',
+          jenisBelanja: 'Belanja Operasi' as const,
+          komponen: 'Pengembangan Perpustakaan',
+          programKegiatan: 'Kegiatan Pemberdayaan Perpustakaan Terutama Untuk Pengembangan Minat Baca Peserta Didik',
+          uraianItems: ['Buku Tulis-Isi 58 Lembar, 10 Pcs', 'Double Tape Ukuran 1 Inch'],
+          itemCount: 2,
+          tahap1: Math.round(demoT1 * 0.12),
+          tahap2: Math.round(demoT2 * 0.1),
+          jumlah: Math.round(demoT1 * 0.12) + Math.round(demoT2 * 0.1),
+          sumberDana: 'BOSP Reguler',
+        },
+        {
+          kodeKegiatan: '02.03.01',
+          kodeRekening: '5.1.02.01.01.0025',
+          jenisBelanja: 'Belanja Operasi' as const,
+          komponen: 'Pembelajaran & Ekstrakurikuler',
+          programKegiatan: 'Penyusunan Kurikulum',
+          uraianItems: ['Kertas HVS A4 80 Gsm', 'Kertas HVS F4 80 Gsm'],
+          itemCount: 2,
+          tahap1: Math.round(demoT1 * 0.25),
+          tahap2: 0,
+          jumlah: Math.round(demoT1 * 0.25),
+          sumberDana: 'BOSP Reguler',
+        },
+        {
+          kodeKegiatan: '03.03.02',
+          kodeRekening: '5.1.02.02.01.0003',
+          jenisBelanja: 'Belanja Operasi' as const,
+          komponen: 'Pembelajaran & Ekstrakurikuler',
+          programKegiatan: 'Pengembangan Kegiatan Literasi dan Numerasi',
+          uraianItems: ['Honorarium Narasumber / Pembahas'],
+          itemCount: 1,
+          tahap1: 0,
+          tahap2: Math.round(demoT2 * 0.28),
+          jumlah: Math.round(demoT2 * 0.28),
+          sumberDana: 'BOSP Reguler',
+        },
+        {
+          kodeKegiatan: '05.08.02',
+          kodeRekening: '5.2.02.05.02.0006',
+          jenisBelanja: 'Belanja Modal' as const,
+          komponen: 'Pemeliharaan Sarana Prasarana',
+          programKegiatan: 'Pengadaan Alat Multimedia Pembelajaran',
+          uraianItems: ['Sound System - 1 Unit Mixer, 2 Speaker 10 inch'],
+          itemCount: 1,
+          tahap1: Math.round(demoT1 * 0.15),
+          tahap2: 0,
+          jumlah: Math.round(demoT1 * 0.15),
+          sumberDana: 'BOSP Reguler',
+        },
+        {
+          kodeKegiatan: '07.12.02',
+          kodeRekening: '5.1.02.02.01.0013',
+          jenisBelanja: 'Belanja Operasi' as const,
+          komponen: 'Pembayaran Honor & Rutin',
+          programKegiatan: 'Pembayaran Honor Tenaga Kependidikan',
+          uraianItems: ['Honor Tenaga Kependidikan'],
+          itemCount: 1,
+          tahap1: Math.round(demoT1 * 0.48),
+          tahap2: Math.round(demoT2 * 0.62),
+          jumlah: Math.round(demoT1 * 0.48) + Math.round(demoT2 * 0.62),
+          sumberDana: 'BOSP Reguler',
+        },
+      ];
+      const op1 = demoBelanjaRows
+        .filter((r) => r.jenisBelanja === 'Belanja Operasi')
+        .reduce((s, r) => s + r.tahap1, 0);
+      const op2 = demoBelanjaRows
+        .filter((r) => r.jenisBelanja === 'Belanja Operasi')
+        .reduce((s, r) => s + r.tahap2, 0);
+      const md1 = demoBelanjaRows
+        .filter((r) => r.jenisBelanja === 'Belanja Modal')
+        .reduce((s, r) => s + r.tahap1, 0);
+      const md2 = demoBelanjaRows
+        .filter((r) => r.jenisBelanja === 'Belanja Modal')
+        .reduce((s, r) => s + r.tahap2, 0);
+      const belTot = op1 + op2 + md1 + md2;
+      const selTot = totalPaguDemo - belTot;
+
       return {
         supportsRktPdf: false,
         master: { ...mockDb.masterSekolah },
         irbItems,
         rkjpItems,
         arkasAgg: Array.from(arkasAggMap.values()),
+        arkasSheetData: {
+          hasSheet: true,
+          revenues: [
+            {
+              kode: '4.3.1.01',
+              sumberDana: 'Dana BOSP Reguler',
+              uraian: 'Penyaluran Dana BOSP Reguler sesuai pagu Tahun Anggaran 2027',
+              tahap1: demoT1,
+              tahap2: demoT2,
+              jumlah: totalPaguDemo,
+            },
+          ],
+          belanjaRows: demoBelanjaRows,
+          summary: {
+            tahunAnggaran: '2027',
+            pendapatanTahap1: demoT1,
+            pendapatanTahap2: demoT2,
+            pendapatanTotal: totalPaguDemo,
+            operasiPersen: `${belTot > 0 ? (((op1 + op2) / belTot) * 100).toFixed(1).replace('.', ',') : '0'}%`,
+            operasiTahap1: op1,
+            operasiTahap2: op2,
+            operasiTotal: op1 + op2,
+            modalPersen: `${belTot > 0 ? (((md1 + md2) / belTot) * 100).toFixed(1).replace('.', ',') : '0'}%`,
+            modalTahap1: md1,
+            modalTahap2: md2,
+            modalTotal: md1 + md2,
+            belanjaTahap1: op1 + md1,
+            belanjaTahap2: op2 + md2,
+            belanjaTotal: belTot,
+            selisihTahap1: demoT1 - (op1 + md1),
+            selisihTahap2: demoT2 - (op2 + md2),
+            selisihTotal: selTot,
+            statusKeseimbangan:
+              selTot === 0
+                ? 'SEIMBANG'
+                : selTot > 0
+                ? 'BELUM SEIMBANG (SISA PAGU)'
+                : 'BELUM SEIMBANG (DEFISIT)',
+          },
+        },
         gtkTotal: 9,
         sarprasItems: [
           {

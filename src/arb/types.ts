@@ -309,12 +309,68 @@ export interface RktRaporSummaryItem {
   inspirasiSpesifik?: string;
 }
 
+export interface RktArkasRevenueItem {
+  kode: string;
+  sumberDana: string;
+  uraian?: string;
+  tahap1: number;
+  tahap2: number;
+  jumlah: number;
+}
+
+export interface RktArkasBelanjaRow {
+  kodeKegiatan: string;
+  kodeRekening: string;
+  jenisBelanja: 'Belanja Operasi' | 'Belanja Modal';
+  komponen: string;
+  programKegiatan: string;
+  uraianItems: string[];
+  itemCount: number;
+  tahap1: number;
+  tahap2: number;
+  jumlah: number;
+  sumberDana?: string;
+}
+
+export interface RktArkasSummary {
+  tahunAnggaran?: string;
+  alamat?: string;
+  kabupaten?: string;
+  provinsi?: string;
+  pendapatanTahap1: number;
+  pendapatanTahap2: number;
+  pendapatanTotal: number;
+  operasiPersen?: string;
+  operasiTahap1: number;
+  operasiTahap2: number;
+  operasiTotal: number;
+  modalPersen?: string;
+  modalTahap1: number;
+  modalTahap2: number;
+  modalTotal: number;
+  belanjaTahap1: number;
+  belanjaTahap2: number;
+  belanjaTotal: number;
+  selisihTahap1: number;
+  selisihTahap2: number;
+  selisihTotal: number;
+  statusKeseimbangan: string;
+}
+
+export interface RktArkasSheetData {
+  hasSheet: boolean;
+  revenues: RktArkasRevenueItem[];
+  belanjaRows: RktArkasBelanjaRow[];
+  summary: RktArkasSummary | null;
+}
+
 export interface RktDocumentData {
   supportsRktPdf?: boolean;
   master: MasterSekolahData | null;
   irbItems: RktIrbItem[];
   rkjpItems: RktRkjpItem[];
   arkasAgg: RktArkasAggItem[];
+  arkasSheetData?: RktArkasSheetData;
   gtkTotal: number;
   sarprasItems: RktSarprasItem[];
   siswaEstimate?: number | null;
@@ -341,6 +397,7 @@ export interface RktCustomProfile {
   misi2: string;
   misi3: string;
   misi4?: string;
+  misiList?: string[];
   jumlahSiswa: string;
   siswaLaki: string;
   siswaPerempuan: string;
@@ -355,6 +412,86 @@ export interface RktCustomProfile {
   perangkatTik: string;
   pejabatMengetahuiLabel: string;
   logoDataUrl: string;
+  edsNomorSkTpmps?: string;
+  edsTanggalRapat?: string;
+  edsKetuaTpmpsNip?: string;
+  edsTpmps?: EdsTpmpsMember[];
+  edsSnpItems?: EdsSnpMappingItem[];
+  edsInternalItems?: EdsInternalEvidence[];
+  edsMonevItems?: EdsMonevItem[];
+  edsMonevPeriode?: 'tengah' | 'akhir';
+  edsMonevTanggal?: string;
+  edsMonevReportItems?: EdsLaporanMonevItem[];
+  edsMonevDipertahankan?: string;
+  edsMonevDiperbaiki?: string;
+  edsMonevPembanding?: string;
+  penetapanNomorDokumen?: string;
+  penetapanTanggalRapat?: string;
+  penetapanTanggalTetap?: string;
+  penetapanSnpMatrix?: PenetapanSnpMatrixItem[];
+  penetapanInternalItems?: PenetapanSnpInternalItem[];
+}
+
+export interface PenetapanSnpMatrixItem {
+  nomor: number;
+  standar: string;
+  pernyataan: string;
+  indikatorRapor: string;
+  baselineTarget: string;
+  alatUkur: string;
+  pj: string;
+  arah: string;
+}
+
+export interface PenetapanSnpInternalItem {
+  kode: string;
+  bidang: string;
+  standarOperasional: string;
+  target: string;
+  buktiPantauan: string;
+  pj: string;
+}
+
+export interface EdsTpmpsMember {
+  nama: string;
+  jabatan: string;
+  peran: string;
+  tugas: string;
+  fokusSnp?: string;
+}
+
+export interface EdsSnpMappingItem {
+  nomor: number;
+  standar: string;
+  indikatorRapor: string;
+  kondisiDanSkor: string;
+  buktiInternal: string;
+  kesenjangan: string;
+  status: string;
+}
+
+export interface EdsInternalEvidence {
+  aspek: string;
+  temuan: string;
+  bukti: string;
+  kaitan: string;
+}
+
+export interface EdsMonevItem {
+  periode: string;
+  cakupanSnp?: string;
+  fokus: string;
+  instrumen: string;
+  pelaksana: string;
+}
+
+export interface EdsLaporanMonevItem {
+  prioritasSnp: string;
+  kegiatanBenahi: string;
+  realisasi: string;
+  status: 'Terlaksana' | 'Sebagian' | 'Belum';
+  temuan: string;
+  rtl: string;
 }
 
 export interface ArbGasConfig {

@@ -10,6 +10,8 @@ import {
   escapeHtml,
   formatRupiahIndo,
   formatTanggalIndoFromIso,
+  getMisiListFromProfile,
+  getProfileGtkTotal,
   parseIndoAmount,
   parseRaporDeltaAndPrior,
 } from './rktDocumentBuilder';
@@ -1147,7 +1149,7 @@ export function buildRkjmHtmlDocument(
 
     <h3 class="sec-title" style="margin:6px 0 3px 0;">B. Misi</h3>
     <ol class="std-list" style="margin:2px 0 6px 18px;">
-      ${[profile.misi1, profile.misi2, profile.misi3, profile.misi4 || '']
+      ${getMisiListFromProfile(profile)
         .filter((m) => String(m || '').trim() !== '')
         .map((m) => `<li style="margin-bottom:2px;">${escapeHtml(m.trim())}</li>`)
         .join('')}
@@ -1190,7 +1192,7 @@ export function buildRkjmHtmlDocument(
       <li><strong>Administrasi dan Manajemen Sekolah:</strong> Program kerja, laporan akhir tahun, dan perencanaan PBD telah berjalan; sistem kearsipan digital dan kelengkapan administrasi tata usaha terus diperkuat.</li>
       <li><strong>Organisasi dan Kelembagaan:</strong> Struktur organisasi lengkap, tata tertib sekolah berjalan, dan kemitraan dengan Puskesmas, Polsek/Babinsa, serta Perpustakaan Daerah terjalin baik.</li>
       <li><strong>Sarana dan Prasarana:</strong> Lahan dan bangunan utama mendukung pembelajaran dengan ${escapeHtml(sarprasHeadlineText)}; penguatan ruang belajar, perpustakaan, serta rasio sanitasi ideal menjadi fokus perbaikan.</li>
-      <li><strong>Ketenagaan:</strong> Terdiri atas ${escapeHtml(guruText)}${data.gtkTotal > 0 ? ` (tercatat ${data.gtkTotal} GTK pada Data Pegawai)` : ''}; penguatan Kombel internal rutin, pemanfaatan Ruang GTK, dan pelatihan PMKKA menjadi prioritas.</li>
+      <li><strong>Ketenagaan:</strong> Terdiri atas ${escapeHtml(guruText)}${getProfileGtkTotal(profile, data.gtkTotal) > 0 ? ` (${getProfileGtkTotal(profile, data.gtkTotal)} GTK)` : ''}; penguatan Kombel internal rutin, pemanfaatan Ruang GTK, dan pelatihan PMKKA menjadi prioritas.</li>
       <li><strong>Pembiayaan dan Pendanaan:</strong> Bersumber dari Dana BOSP/ARKAS${paguBospNum > 0 ? ` (pagu BOSP ${escapeHtml(formatRupiahIndo(paguBospNum))}${totalArkasBudget > 0 ? `, rencana belanja ARKAS ${escapeHtml(formatRupiahIndo(totalArkasBudget))}` : ''})` : ''} yang dikelola transparan dan tepat waktu serta partisipasi sukarela tidak mengikat; proporsi belanja peningkatan mutu dan usulan PIP terus dioptimalkan.</li>
       <li><strong>Peserta Didik:</strong> SPMB terlaksana tertib tanpa tes calistung untuk ${escapeHtml(siswaText)} (${escapeHtml(rombelText)}), kehadiran aktif, angka putus sekolah 0%, dan layanan inklusivitas terus diperkuat.</li>
       <li><strong>Peran Serta Masyarakat:</strong> Komite Sekolah mendukung fungsi pertimbangan, pengontrol, penghubung, dan fasilitator; pelibatan orang tua dalam perencanaan dan parenting gawai bijak perlu ditingkatkan.</li>
@@ -1336,7 +1338,7 @@ export function buildRkjmHtmlDocument(
         <tr><td><strong>2. Standar Isi</strong></td><td>KSP berbasis Kurikulum Merdeka berjalan; penyesuaian B. Inggris III &amp; KKA V–VI disiapkan.</td><td>KSP berpendekatan Deep Learning mutakhir, terintegrasi muatan lokal &amp; kesiapan penuh KKA/B. Inggris.</td></tr>
         <tr><td><strong>3. Standar Proses</strong></td><td>Kualitas Pembelajaran (${escapeHtml(formatIndInline(indKual))}); pembelajaran aktif terus ditingkatkan.</td><td>≥ 85% guru menerapkan 3 prinsip Deep Learning (berkesadaran, bermakna, menggembirakan) secara konsisten.</td></tr>
         <tr><td><strong>4. Standar Penilaian</strong></td><td>Asesmen formatif–sumatif rutin dilaksanakan sesuai capaian pembelajaran.</td><td>Asesmen autentik terstandar dan 100% murid siap menghadapi Tes Kemampuan Akademik (TKA).</td></tr>
-        <tr><td><strong>5. Standar PTK</strong></td><td>Didukung ${escapeHtml(guruText)}${data.gtkTotal > 0 ? ` (${data.gtkTotal} GTK terdata)` : ''}; pelatihan PMKKA &amp; Kombel internal sedang diperkuat.</td><td>100% guru S1, ≥ 90% tersertifikasi, cakap TIK, Kombel rutin 2x/bln, beban kerja 37,5 jam/mgg terpenuhi.</td></tr>
+        <tr><td><strong>5. Standar PTK</strong></td><td>Didukung ${escapeHtml(guruText)}${getProfileGtkTotal(profile, data.gtkTotal) > 0 ? ` (${getProfileGtkTotal(profile, data.gtkTotal)} GTK)` : ''}; pelatihan PMKKA &amp; Kombel internal sedang diperkuat.</td><td>100% guru S1, ≥ 90% tersertifikasi, cakap TIK, Kombel rutin 2x/bln, beban kerja 37,5 jam/mgg terpenuhi.</td></tr>
         <tr><td><strong>6. Standar Sarpras</strong></td><td>Didukung ${escapeHtml(sarprasHeadlineText)}; butuh revitalisasi sanitasi &amp; perpustakaan.</td><td>≥ 85% sarana layak, perangkat TIK memadai, perpustakaan representatif, sanitasi higienis sesuai rasio.</td></tr>
         <tr><td><strong>7. Standar Pengelolaan</strong></td><td>Perencanaan berbasis PBD &amp; Tim TPPK telah dibentuk dan aktif berjalan.</td><td>Tata kelola digital terintegrasi, Sekolah Ramah Anak (0 kasus kekerasan), dan kemitraan aktif ≥ 3 mitra.</td></tr>
         <tr><td><strong>8. Standar Pembiayaan</strong></td><td>Pengelolaan Dana BOSP melalui ARKAS berjalan transparan${paguBospNum > 0 ? ` (pagu ${escapeHtml(formatRupiahIndo(paguBospNum))})` : ''} setiap tahun anggaran.</td><td>Anggaran 100% berbasis prioritas PBD, pelaporan WTP bebas temuan, PIP &amp; kemitraan CSR optimal.</td></tr>

@@ -1,0 +1,461 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [ 5 0 R 7 0 R 9 0 R ] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 14095 >>
+stream
+q 0.50 w 0.310 0.270 0.900 rg 0.00 755.89 595.28 86.00 re f Q
+q 0.50 w 0.200 0.170 0.620 rg 0.00 755.89 595.28 5.00 re f Q
+BT /F2 18.0 Tf 1.000 1.000 1.000 rg 38.00 807.89 Td (MAPPING APLIKASI BOSMART 2026) Tj ET
+BT /F1 10.0 Tf 0.900 0.910 1.000 rg 38.00 788.89 Td (Panduan Lengkap Sumber Data, Kolom Database, Perhitungan Otomatis & Output Cetak) Tj ET
+BT /F1 8.0 Tf 0.800 0.830 0.980 rg 38.00 771.89 Td (Dokumen Teknis Administrator  |  Disusun langsung dari struktur kode BOSMART  |  Tanpa kredensial rahasia) Tj ET
+q 0.50 w 0.310 0.270 0.900 rg 38.00 721.89 18.00 18.00 re f Q
+BT /F2 9.0 Tf 1.000 1.000 1.000 rg 44.27 727.39 Td (1) Tj ET
+BT /F2 12.0 Tf 0.060 0.090 0.160 rg 63.00 726.39 Td (Sumber Data Portal Superuser) Tj ET
+q 0.90 w 0.310 0.270 0.900 RG 38.00 716.89 m 557.28 716.89 l S Q
+BT /F1 8.3 Tf 0.390 0.450 0.550 rg 38.00 705.89 Td (Digunakan saat login, memuat daftar sekolah, mengatur status kunci akses, serta mengontrol izin fitur Isi Otomatis AI.) Tj ET
+q 0.60 w 0.930 0.950 0.990 rg 0.800 0.840 0.880 RG 38.00 674.69 519.28 20.00 re B Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 45.00 681.69 Td (Field di Aplikasi) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 162.63 694.69 m 162.63 674.69 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 169.63 681.69 Td (Tab & Kolom Portal) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 349.57 694.69 m 349.57 674.69 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 356.57 681.69 Td (Fungsi / Keterangan) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 655.09 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 662.79 Td (ID Sekolah \(id\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 674.69 m 162.63 655.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 662.79 Td (Tab Schools -> ID Sekolah \(Kolom A\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 674.69 m 349.57 655.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 662.79 Td (Identitas unik sekolah & kunci pengecekan izin fitur AI.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 625.09 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 643.19 Td (Wilayah / Tipe) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 655.09 m 162.63 625.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 643.19 Td (Wilayah \(B\), Tipe \(C\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 655.09 m 349.57 625.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 643.19 Td (Pengelompokan dan tampilan dropdown sekolah di) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 632.79 Td (layar login.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 595.09 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 613.19 Td (URL Koneksi \(gasApiUrl\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 625.09 m 162.63 595.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 613.19 Td (URL \(D\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 625.09 m 349.57 595.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 613.19 Td (Endpoint API Database sekolah yang diakses) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 602.79 Td (BOSMART.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 565.09 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 583.19 Td (Info Sekolah) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 595.09 m 162.63 565.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 583.19 Td (NPSN \(E\), Nama Sekolah \(F\), Kecamatan \(G\),) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 572.79 Td (Kepsek \(H\), Bendahara \(I\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 595.09 m 349.57 565.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 583.19 Td (Metadata ringkas sekolah yang tampil di panel) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 572.79 Td (Superuser.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 535.09 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 553.19 Td (Link Dokumen) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 565.09 m 162.63 535.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 553.19 Td (URL Spreadsheet \(J\), URL Rekon \(K\), URL Pajak) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 542.79 Td (\(L\), URL Penggunaan \(M\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 565.09 m 349.57 535.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 553.19 Td (Tautan cepat & cadangan link laporan pada modal) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 542.79 Td (analitik.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 505.09 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 523.19 Td (Status Kunci \(status\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 535.09 m 162.63 505.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 523.19 Td (Status \(N\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 535.09 m 349.57 505.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 523.19 Td (Jika berisi "locked", akses operator sekolah otomatis) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 512.79 Td (dikunci.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 485.49 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 493.19 Td (Akun Sekolah) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 505.09 m 162.63 485.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 493.19 Td (Username \(O\), Password Hash \(P\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 505.09 m 349.57 485.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 493.19 Td (Kredensial operator sekolah pada registry Superuser.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 455.49 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 473.59 Td (Isi Otomatis AI) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 485.49 m 162.63 455.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 473.59 Td (Isi Otomatis AI \(Q\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 485.49 m 349.57 455.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 473.59 Td (Jika aktif/true/ya/on/paid/bayar -> tombol AI Rapat) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 463.19 Td (diizinkan server.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 435.89 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 443.59 Td (Akun Superuser) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 455.49 m 162.63 435.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 443.59 Td (Tab Super Admin -> Username \(A\), Password \(B\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 455.49 m 349.57 435.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 443.59 Td (Verifikasi login panel Superuser BOSMART.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 405.89 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 423.99 Td (Konfigurasi Global) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 435.89 m 162.63 405.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 423.99 Td (Tab Settings -> Key \(A\), Value \(B\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 435.89 m 349.57 405.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 423.99 Td (Menyimpan master_gas_url, admin_username,) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 413.59 Td (nama_pengelola, wilayah_kerja, max_schools.) Tj ET
+q 0.50 w 0.310 0.270 0.900 rg 38.00 379.89 18.00 18.00 re f Q
+BT /F2 9.0 Tf 1.000 1.000 1.000 rg 44.27 385.39 Td (2) Tj ET
+BT /F2 12.0 Tf 0.060 0.090 0.160 rg 63.00 384.39 Td (Sumber Data Database Sekolah \(per Sekolah\)) Tj ET
+q 0.90 w 0.310 0.270 0.900 RG 38.00 374.89 m 557.28 374.89 l S Q
+BT /F1 8.3 Tf 0.390 0.450 0.550 rg 38.00 363.89 Td (Pemetaan tab dan sel yang dibaca maupun ditulis oleh backend layanan Database masing-masing sekolah.) Tj ET
+BT /F2 9.5 Tf 0.200 0.170 0.620 rg 38.00 343.69 Td (A. Tab "BKU" \(atau "BKU "\)) Tj ET
+q 0.60 w 0.930 0.950 0.990 rg 0.800 0.840 0.880 RG 38.00 317.69 519.28 20.00 re B Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 45.00 324.69 Td (Bagian / Nilai di Aplikasi) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 162.63 337.69 m 162.63 317.69 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 169.63 324.69 Td (Kolom / Sel di Tab BKU) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 365.15 337.69 m 365.15 317.69 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 372.15 324.69 Td (Keterangan) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 277.29 519.28 40.40 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 305.79 Td (Tabel BKU \(baris 2 dst\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 317.69 m 162.63 277.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 305.79 Td (Header dinamis \(fallback\): A id_sekolah, B tanggal, C) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 295.39 Td (kode_kegiatan, D kode_rekening, E no_bukti, F) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 284.99 Td (uraian, G penerimaan, H pengeluaran, I saldo) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 365.15 317.69 m 365.15 277.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 305.79 Td (Baris yang mengandung kata "jumlah", "total", atau) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 295.39 Td ("sisa kas" pada uraian dilewati otomatis.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 247.29 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 265.39 Td (Detail Barang LPJ / Nota) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 277.29 m 162.63 247.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 265.39 Td (M \(uraian detail\), N \(qty/kuantitas\), O \(satuan\), P) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 254.99 Td (\(harga_satuan\), AE \(tipe_dokumen, default INVOICE\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 365.15 277.29 m 365.15 247.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 265.39 Td (Dipakai saat cetak LPJ/Invoice. Jika kolom M) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 254.99 Td (kosong, menggunakan uraian kolom F.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 217.29 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 235.39 Td (Summary: Total Penerimaan) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 247.29 m 162.63 217.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 235.39 Td (Jumlah sel BO2:BO \(kolom 67\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 365.15 247.29 m 365.15 217.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 235.39 Td (Mode online dari server. Jika gagal/kosong ->) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 224.99 Td (dihitung dari jumlah kolom penerimaan BKU.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 187.29 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 205.39 Td (Summary: Total Pengeluaran) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 217.29 m 162.63 187.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 205.39 Td (Sel CR48) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 365.15 217.29 m 365.15 187.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 205.39 Td (Mode online dari server. Jika gagal/kosong ->) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 194.99 Td (dihitung dari jumlah kolom pengeluaran BKU.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 167.69 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 175.39 Td (Summary: Saldo Akhir) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 187.29 m 162.63 167.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 175.39 Td (Penerimaan - Pengeluaran) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 365.15 187.29 m 365.15 167.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 175.39 Td (Dihitung langsung oleh aplikasi.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 148.09 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 155.79 Td (Menu Makan) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 167.69 m 162.63 148.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 155.79 Td (BQ2 \(namaMenu\), BR2 \(harga\), BS2 \(keterangan\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 365.15 167.69 m 365.15 148.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 155.79 Td (Dibaca dan disimpan melalui menu Menu Makan.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 118.09 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 136.19 Td (Data RAPBS) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 148.09 m 162.63 118.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 136.19 Td (Kolom 74-85 \(BV:CG, 12 kolom\), mulai baris 2) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 365.15 148.09 m 365.15 118.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 136.19 Td (Diisi saat Impor RAPBS. \(Lihat catatan perbedaan) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 125.79 Td (nama BU-CF di bagian akhir\).) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 88.09 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 106.19 Td (Daftar PTK / SPPD) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 118.09 m 162.63 88.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 106.19 Td (CI5:CK \(kolom 87-89, mulai baris 5\): CI Nama, CJ) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 95.79 Td (NIP, CK Jabatan) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 365.15 118.09 m 365.15 88.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 106.19 Td (Dipakai untuk pilihan petugas SPPD dan daftar) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 95.79 Td (hadir Berita Acara Rapat.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 47.69 519.28 40.40 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 76.19 Td (Register Kas Bulanan) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 88.09 m 162.63 47.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 76.19 Td (Kolom per bulan mulai CN \(kolom 92 = Jan\) s.d. CY) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 65.79 Td (\(Des\), rumus: 91 + bulan - 1) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 365.15 88.09 m 365.15 47.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 76.19 Td (Baris 6 = Penerimaan, Baris 7 = Pengeluaran,) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 65.79 Td (Baris 15 = Kas Tunai, Baris 17 = Surat Berharga,) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 372.15 55.39 Td (Baris 22 = Saldo Bank.) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 38.00 32.00 m 557.28 32.00 l S Q
+BT /F1 7.5 Tf 0.390 0.450 0.550 rg 38.00 20.00 Td (BOSMART 2026 - Dokumen Internal Administrator) Tj ET
+BT /F1 7.5 Tf 0.390 0.450 0.550 rg 498.46 20.00 Td (Halaman 1 dari 3) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 11445 >>
+stream
+q 0.50 w 0.310 0.270 0.900 rg 0.00 835.89 595.28 6.00 re f Q
+BT /F2 8.0 Tf 0.390 0.450 0.550 rg 38.00 815.89 Td (MAPPING APLIKASI BOSMART 2026) Tj ET
+BT /F1 8.0 Tf 0.390 0.450 0.550 rg 403.86 815.89 Td (Dokumentasi Sumber Data & Perhitungan) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 38.00 809.89 m 557.28 809.89 l S Q
+BT /F2 9.5 Tf 0.200 0.170 0.620 rg 38.00 784.89 Td (B. Tab "Master Sekolah") Tj ET
+q 0.60 w 0.930 0.950 0.990 rg 0.800 0.840 0.880 RG 38.00 758.89 519.28 20.00 re B Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 45.00 765.89 Td (Nilai di Aplikasi) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 162.63 778.89 m 162.63 758.89 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 169.63 765.89 Td (Kolom / Sel) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 349.57 778.89 m 349.57 758.89 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 356.57 765.89 Td (Keterangan) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 739.29 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 746.99 Td (ID Sekolah & NPSN) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 758.89 m 162.63 739.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 746.99 Td (A \(id_sekolah\), B \(npsn\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 758.89 m 349.57 739.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 746.99 Td (Baris sekolah dicocokkan berdasarkan id_sekolah.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 698.89 519.28 40.40 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 727.39 Td (Identitas Sekolah) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 739.29 m 162.63 698.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 727.39 Td (C Nama Sekolah, D Nama Kepsek, E NIP) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 716.99 Td (Kepsek, F Nama Bendahara, G NIP Bendahara,) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 706.59 Td (H Nama PBJ, I NIP PBJ) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 739.29 m 349.57 698.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 727.39 Td (Dipakai di header aplikasi, LPJ, Kwitansi, SPPD, Rapat,) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 716.99 Td (dan Register Kas.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 668.89 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 686.99 Td (Login Operator Sekolah) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 698.89 m 162.63 668.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 686.99 Td (K \(Username\), L \(Password / Hash\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 698.89 m 349.57 668.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 686.99 Td (Diverifikasi saat login sekolah \(mendukung hash atau) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 676.59 Td (fallback cache offline\).) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 638.89 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 656.99 Td (Nomor SK) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 668.89 m 162.63 638.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 656.99 Td (M \(SK Kepsek\), N \(SK Bendahara\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 668.89 m 349.57 638.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 656.99 Td (Ditampilkan dan disimpan melalui menu Identitas) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 646.59 Td (Sekolah.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 608.89 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 626.99 Td (Link Eksternal Laporan) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 638.89 m 162.63 608.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 626.99 Td (O2 \(Rekonsiliasi\), P2 \(Rekap Pajak\), Q2) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 616.59 Td (\(Komponen Penggunaan\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 638.89 m 349.57 608.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 626.99 Td (Menjadi tautan tombol "Buka Database" di dalam modal) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 616.59 Td (laporan.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 578.89 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 596.99 Td (Masa Berlaku Lisensi) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 608.89 m 162.63 578.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 596.99 Td (R2) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 608.89 m 349.57 578.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 596.99 Td (Dipakai fungsi hapusSelOtomatis\(\) untuk) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 586.59 Td (mengosongkan sel K2:L9 saat kedaluwarsa.) Tj ET
+BT /F2 9.5 Tf 0.200 0.170 0.620 rg 38.00 559.89 Td (C. Tab "Toko" & Tab "Buku Bank" \(atau "BANK"\)) Tj ET
+q 0.60 w 0.930 0.950 0.990 rg 0.800 0.840 0.880 RG 38.00 533.89 519.28 20.00 re B Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 45.00 540.89 Td (Tab / Fitur) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 162.63 553.89 m 162.63 533.89 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 169.63 540.89 Td (Kolom / Sel) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 349.57 553.89 m 349.57 533.89 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 356.57 540.89 Td (Keterangan) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 493.49 519.28 40.40 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 521.99 Td (Tab Toko) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 533.89 m 162.63 493.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 521.99 Td (A id_sekolah, B id_toko, C nama_toko, D) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 511.59 Td (alamat_toko, E telepon_toko, F pemilik_toko, G) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 501.19 Td (logo_toko) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 533.89 m 349.57 493.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 521.99 Td (Jika logo_toko berisi link Google Drive, backend) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 511.59 Td (otomatis mengonversi ke logo_render_url \(base64 /) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 501.19 Td (view URL\).) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 463.49 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 481.59 Td (Tab Buku Bank / BANK) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 162.63 493.49 m 162.63 463.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 481.59 Td (Baris 15, kolom 91 + \(bulan - 1\) \(CN15 untuk Jan,) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 169.63 471.19 Td (dst.\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 349.57 493.49 m 349.57 463.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 481.59 Td (Digunakan oleh getSaldoBankBulanan\(bulan\) untuk) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 356.57 471.19 Td (mengambil saldo bank bulanan.) Tj ET
+q 0.50 w 0.310 0.270 0.900 rg 38.00 437.49 18.00 18.00 re f Q
+BT /F2 9.0 Tf 1.000 1.000 1.000 rg 44.27 442.99 Td (3) Tj ET
+BT /F2 12.0 Tf 0.060 0.090 0.160 rg 63.00 441.99 Td (Perhitungan Otomatis di Aplikasi \(Frontend\)) Tj ET
+q 0.90 w 0.310 0.270 0.900 RG 38.00 432.49 m 557.28 432.49 l S Q
+BT /F1 8.3 Tf 0.390 0.450 0.550 rg 38.00 421.49 Td (Nilai-nilai berikut dihitung langsung di browser dari data BKU, RAPBS, dan Identitas yang sedang aktif.) Tj ET
+q 0.60 w 0.930 0.950 0.990 rg 0.800 0.840 0.880 RG 38.00 390.29 519.28 20.00 re B Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 45.00 397.29 Td (Fitur / Tampilan) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 167.82 410.29 m 167.82 390.29 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 174.82 397.29 Td (Sumber Data) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 308.03 410.29 m 308.03 390.29 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 315.03 397.29 Td (Rumus / Aturan Perhitungan) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 360.29 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 378.39 Td (Saldo Berjalan Tabel BKU) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 167.82 390.29 m 167.82 360.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 174.82 378.39 Td (records[].penerimaan &) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 174.82 367.99 Td (pengeluaran) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 308.03 390.29 m 308.03 360.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 378.39 Td (saldo = saldoSebelumnya + penerimaan - pengeluaran \(diurutkan) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 367.99 Td (per baris BKU\).) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 319.89 519.28 40.40 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 348.39 Td (Modal Rekonsiliasi) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 167.82 360.29 m 167.82 319.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 174.82 348.39 Td (Array records \(BKU aktif\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 308.03 360.29 m 308.03 319.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 348.39 Td (Dikelompokkan per bulan \(01-12\). Belanja Tahap 1 = Jan-Jun,) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 337.99 Td (Tahap 2 = Jul-Des. Status seimbang bila saldoKumulatif ==) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 327.59 Td (totalPenerimaan - totalPengeluaran.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 279.49 519.28 40.40 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 307.99 Td (Modal Rekap Pajak) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 167.82 319.89 m 167.82 279.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 174.82 307.99 Td (uraian, penerimaan, pengeluaran) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 308.03 319.89 m 308.03 279.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 307.99 Td (Deteksi kata kunci: PPN, PPH \(21/22/23\), PAJAK, PUNGUT,) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 297.59 Td (SETOR, DAERAH/RESTORAN/PB1/MAKAN. sisaBelumSetor =) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 287.19 Td (dipungut - disetor.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 239.09 519.28 40.40 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 267.59 Td (Modal Penggunaan Dana) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 167.82 279.49 m 167.82 239.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 174.82 267.59 Td (pengeluaran, kode_kegiatan,) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 174.82 257.19 Td (rapbsRows) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 308.03 279.49 m 308.03 239.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 267.59 Td (Kelompok per kode_kegiatan \(awalan 01-11 dipetakan ke label) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 257.19 Td (komponen BOSP\). Total RAPBS = jumlah 12 kolom BU-CF.) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 246.79 Td (sisaAnggaran = totalRAPBS - totalRealisasi.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 198.69 519.28 40.40 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 227.19 Td (Register Kas \(Lokal / Custom) Tj ET
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 216.79 Td (Bank\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 167.82 239.09 m 167.82 198.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 174.82 227.19 Td (records, identitas, input) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 174.82 216.79 Td (customBankAmount) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 308.03 239.09 m 308.03 198.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 227.19 Td (saldoSebelumnya = akumulasi bulan < target. totalPenerimaan =) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 216.79 Td (saldoSebelumnya + penerimaanBulanIni. kasTunai = saldoBuku -) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 315.03 206.39 Td (bank, dipecah otomatis ke pecahan Rp100.000 s.d. Rp100.) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 38.00 32.00 m 557.28 32.00 l S Q
+BT /F1 7.5 Tf 0.390 0.450 0.550 rg 38.00 20.00 Td (BOSMART 2026 - Dokumen Internal Administrator) Tj ET
+BT /F1 7.5 Tf 0.390 0.450 0.550 rg 498.46 20.00 Td (Halaman 2 dari 3) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 9196 >>
+stream
+q 0.50 w 0.310 0.270 0.900 rg 0.00 835.89 595.28 6.00 re f Q
+BT /F2 8.0 Tf 0.390 0.450 0.550 rg 38.00 815.89 Td (MAPPING APLIKASI BOSMART 2026) Tj ET
+BT /F1 8.0 Tf 0.390 0.450 0.550 rg 403.86 815.89 Td (Dokumentasi Sumber Data & Perhitungan) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 38.00 809.89 m 557.28 809.89 l S Q
+q 0.50 w 0.310 0.270 0.900 rg 38.00 777.89 18.00 18.00 re f Q
+BT /F2 9.0 Tf 1.000 1.000 1.000 rg 44.27 783.39 Td (4) Tj ET
+BT /F2 12.0 Tf 0.060 0.090 0.160 rg 63.00 782.39 Td (Mapping Input ke Dokumen Cetak & Fitur AI) Tj ET
+q 0.90 w 0.310 0.270 0.900 RG 38.00 772.89 m 557.28 772.89 l S Q
+BT /F1 8.3 Tf 0.390 0.450 0.550 rg 38.00 761.89 Td (Sumber gabungan setiap dokumen resmi yang dihasilkan BOSMART serta alur verifikasi server untuk Isi Otomatis AI.) Tj ET
+q 0.60 w 0.930 0.950 0.990 rg 0.800 0.840 0.880 RG 38.00 730.69 519.28 20.00 re B Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 45.00 737.69 Td (Dokumen / Fitur) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 198.98 750.69 m 198.98 730.69 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 205.98 737.69 Td (Sumber Data yang Digabungkan) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 700.69 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 718.79 Td (LPJ / Invoice / Nota / BAST / SHP) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 198.98 730.69 m 198.98 700.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 718.79 Td (Baris BKU yang dicentang + profil Toko terpilih + Identitas Sekolah + tanggalPesanan \(input\) +) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 708.39 Td (customKopHtml \(Upload Header\).) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 670.69 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 688.79 Td (Kwitansi) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 198.98 700.69 m 198.98 670.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 688.79 Td (Nominal gabungan baris BKU \(atau override manual\) + keterangan \(input\) + Identitas Sekolah +) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 678.39 Td (Toko + titimangsaKwitansi.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 651.09 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 658.79 Td (SPPD) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 198.98 670.69 m 198.98 651.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 658.79 Td (Identitas Sekolah + petugas terpilih dari daftar PTK \(CI5:CK\) + customKopHtml + isian form SPPD.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 621.09 519.28 30.00 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 639.19 Td (Undangan & Berita Acara Rapat \(.doc /) Tj ET
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 628.79 Td (cetak\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 198.98 651.09 m 198.98 621.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 639.19 Td (Identitas Sekolah + daftar hadir dari PTK \(CI5:CK\) + customKopHtml + foto unggahan + isian form) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 628.79 Td (\(draft otomatis disimpan di localStorage\).) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 580.69 519.28 40.40 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 609.19 Td (Tombol "Isi Otomatis AI" \(Rapat\)) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 198.98 621.09 m 198.98 580.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 609.19 Td (Mengirim schoolId, agenda, tanggal, waktu, tempat, existingAgenda, jumlahPeserta ke POST) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 598.79 Td (/api/rapat/autofill -> server memeriksa kolom "Isi Otomatis AI" di Portal -> baru memanggil layanan) Tj ET
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 588.39 Td (AI \(API key tetap rahasia di server\).) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 561.09 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 568.79 Td (Cetak Rekap Pajak) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 198.98 580.69 m 198.98 561.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 205.98 568.79 Td (Output calculateTaxSummary\(records\) + Identitas Sekolah.) Tj ET
+q 0.50 w 0.310 0.270 0.900 rg 38.00 535.09 18.00 18.00 re f Q
+BT /F2 9.0 Tf 1.000 1.000 1.000 rg 44.27 540.59 Td (5) Tj ET
+BT /F2 12.0 Tf 0.060 0.090 0.160 rg 63.00 539.59 Td (Penyimpanan Lokal \(localStorage\) di Browser) Tj ET
+q 0.90 w 0.310 0.270 0.900 RG 38.00 530.09 m 557.28 530.09 l S Q
+BT /F1 8.3 Tf 0.390 0.450 0.550 rg 38.00 519.09 Td (Cache lokal ini digunakan agar aplikasi tetap cepat, menyimpan draft, dan mendukung mode offline.) Tj ET
+q 0.60 w 0.930 0.950 0.990 rg 0.800 0.840 0.880 RG 38.00 487.89 519.28 20.00 re B Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 45.00 494.89 Td (Nama Key) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 224.94 507.89 m 224.94 487.89 l S Q
+BT /F2 7.9 Tf 0.200 0.170 0.620 rg 231.94 494.89 Td (Isi Data) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 468.29 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 475.99 Td (bosmart_gas_config) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 487.89 m 224.94 468.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 475.99 Td (URL koneksi Database, schoolId, flag useLocalFallback, dan externalUrls.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 448.69 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 456.39 Td (bosmart_bku_data) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 468.29 m 224.94 448.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 456.39 Td (Cache baris transaksi BKU.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 429.09 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 436.79 Td (bosmart_rapbs_data) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 448.69 m 224.94 429.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 436.79 Td (Cache data RAPBS \(12 kolom per baris\).) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 409.49 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 417.19 Td (bosmart_ptk_data) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 429.09 m 224.94 409.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 417.19 Td (Cache daftar Guru & Tenaga Kependidikan \(PTK\).) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 389.89 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 397.59 Td (bosmart_toko_list / kwitansi_shop_profile) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 409.49 m 224.94 389.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 397.59 Td (Cache daftar toko mitra dan profil toko terakhir yang dipilih.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 370.29 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 377.99 Td (bosmart_menu_makan) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 389.89 m 224.94 370.29 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 377.99 Td (Cache nama menu, harga, dan keterangan makan.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 350.69 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 358.39 Td (bosmart_identitas_sekolah) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 370.29 m 224.94 350.69 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 358.39 Td (Cache identitas sekolah, Kepsek, Bendahara, PBJ, dan Nomor SK.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 331.09 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 338.79 Td (bosmart_identitas_locked_<ID>) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 350.69 m 224.94 331.09 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 338.79 Td (Status kunci form identitas per kode sekolah.) Tj ET
+q 0.45 w 1.000 1.000 1.000 rg 0.800 0.840 0.880 RG 38.00 311.49 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 319.19 Td (bosmart_local_password) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 331.09 m 224.94 311.49 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 319.19 Td (Hash password lokal untuk fallback login saat offline.) Tj ET
+q 0.45 w 0.970 0.980 0.990 rg 0.800 0.840 0.880 RG 38.00 291.89 519.28 19.60 re B Q
+BT /F2 7.6 Tf 0.060 0.090 0.160 rg 45.00 299.59 Td (kwitansi_custom_kop) Tj ET
+q 0.40 w 0.800 0.840 0.880 RG 224.94 311.49 m 224.94 291.89 l S Q
+BT /F1 7.6 Tf 0.200 0.250 0.330 rg 231.94 299.59 Td (Gambar KOP Surat \(hasil Upload Header\) dalam format base64 HTML.) Tj ET
+q 0.70 w 1.000 0.980 0.920 rg 0.960 0.620 0.040 RG 38.00 219.29 519.28 62.60 re B Q
+q 0.50 w 0.960 0.620 0.040 rg 38.00 219.29 3.50 62.60 re f Q
+BT /F2 8.8 Tf 0.470 0.210 0.060 rg 49.00 268.39 Td (Catatan Teknis Temuan Kecil pada Kode \(Belum Diubah\)) Tj ET
+BT /F1 8.1 Tf 0.470 0.210 0.060 rg 49.00 256.39 Td (Pada fungsi simpanRapbsKeSheets di script sekolah \(Code-BOSMART-Sekolah-Lengkap.gs\), rentang penulisan menggunakan) Tj ET
+BT /F1 8.1 Tf 0.470 0.210 0.060 rg 49.00 245.19 Td (getRange\(2, 74, ..., 12\) yaitu kolom 74-85 \(BV:CG\), sedangkan properti di kode frontend dinamai bu s.d. cf \(kolom 73-84\). Jika file) Tj ET
+BT /F1 8.1 Tf 0.470 0.210 0.060 rg 49.00 233.99 Td (template RAPBS Anda berada di BU:CF, ada selisih 1 kolom yang perlu disamakan.) Tj ET
+q 0.50 w 0.800 0.840 0.880 RG 38.00 32.00 m 557.28 32.00 l S Q
+BT /F1 7.5 Tf 0.390 0.450 0.550 rg 38.00 20.00 Td (BOSMART 2026 - Dokumen Internal Administrator) Tj ET
+BT /F1 7.5 Tf 0.390 0.450 0.550 rg 498.46 20.00 Td (Halaman 3 dari 3) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000135 00000 n 
+0000000232 00000 n 
+0000000334 00000 n 
+0000000476 00000 n 
+0000014624 00000 n 
+0000014766 00000 n 
+0000026264 00000 n 
+0000026407 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+35656
+%%EOF

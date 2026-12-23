@@ -417,9 +417,12 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
     monthKey: getMonthKey(record.tanggal),
   }));
 
+  let unknownMonthCount = 0;
   const monthCounts = indexedRecords.reduce<Record<string, number>>((acc, item) => {
     if (item.monthKey) {
       acc[item.monthKey] = (acc[item.monthKey] || 0) + 1;
+    } else {
+      unknownMonthCount += 1;
     }
     return acc;
   }, {});
@@ -427,7 +430,9 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
   const availableMonthKeys = Object.keys(monthCounts).sort();
 
   const visibleRecords = selectedMonth
-    ? indexedRecords.filter((item) => item.monthKey === selectedMonth)
+    ? selectedMonth === '__unknown__'
+      ? indexedRecords.filter((item) => !item.monthKey)
+      : indexedRecords.filter((item) => item.monthKey === selectedMonth)
     : indexedRecords;
 
   const selectedRecords = selectedIndices.map((i) => records[i]).filter(Boolean);
@@ -518,6 +523,11 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
                     </option>
                   );
                 })}
+                {unknownMonthCount > 0 && (
+                  <option value="__unknown__">
+                    Tanpa Tanggal ({unknownMonthCount})
+                  </option>
+                )}
               </select>
             </div>
             <div>
