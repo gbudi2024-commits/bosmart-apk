@@ -23,7 +23,7 @@ export interface HonorDocumentMeta {
   tanggalTtd: string;
 }
 
-function escHtml(value: unknown): string {
+export function escHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -32,13 +32,13 @@ function escHtml(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
-function getKopDividerHtml(compact = false): string {
+export function getKopDividerHtml(compact = false): string {
   const mt = compact ? '4px' : '6px';
   const mb = compact ? '8px' : '12px';
   return `<div style="width:100%; box-sizing:content-box; border-top:2.2px solid #000; border-bottom:1px solid #000; height:2px; margin:${mt} 0 ${mb} 0; padding:0; font-size:0; line-height:0;">&nbsp;</div>`;
 }
 
-function getKopSekolahHtml(
+export function getKopSekolahHtml(
   customKopHtml: string,
   identitas: IdentitasSekolah,
   compact = false

@@ -407,6 +407,230 @@ app.post('/api/rapat/autofill', async (req: Request, res: Response) => {
   }
 });
 
+const DOC_TYPE_PROMPTS: Record<string, { label: string; guide: string }> = {
+  program_ekskul: {
+    label: 'Program Ekstrakurikuler',
+    guide:
+      'Susun struktur: A. Latar Belakang, B. Tujuan dan Sasaran (bullets), C. Materi dan Metode Latihan (bullets), D. Jadwal dan Pelaksanaan (tabel kolom: Hari/Waktu, Materi/Kegiatan, Keterangan — 4-6 baris), E. Evaluasi dan Indikator Keberhasilan (bullets), F. Rencana Anggaran Singkat (tabel kolom: No, Uraian Kebutuhan, Sumber Dana — 3-5 baris tanpa mengarang nominal pasti jika tidak diberikan).',
+  },
+  proposal_kegiatan: {
+    label: 'Proposal / KAK Kegiatan',
+    guide:
+      'Susun struktur: A. Latar Belakang, B. Dasar Hukum / Acuan (bullets), C. Tujuan dan Sasaran (bullets), D. Waktu, Tempat, dan Bentuk Kegiatan (tabel kolom: Hari/Tanggal, Kegiatan, Penanggung Jawab — 3-5 baris), E. Susunan Kepanitiaan Singkat (bullets), F. Rencana Anggaran Biaya (tabel kolom: No, Komponen, Keterangan/Sumber — 3-5 baris tanpa mengarang angka jika tidak diberikan).',
+  },
+  laporan_kegiatan: {
+    label: 'Laporan Pelaksanaan Kegiatan',
+    guide:
+      'Susun struktur: A. Pendahuluan, B. Pelaksanaan Kegiatan (waktu, tempat, peserta), C. Hasil dan Capaian Kegiatan (bullets), D. Kendala dan Solusi (tabel kolom: Kendala, Tindak Lanjut/Solusi — 2-4 baris), E. Rekomendasi dan Tindak Lanjut (bullets).',
+  },
+  sk_panitia: {
+    label: 'Surat Keputusan (SK) Penugasan / Panitia',
+    guide:
+      'Susun struktur formal SK sekolah: MENIMBANG (bullets huruf a, b...), MENGINGAT (bullets peraturan umum pendidikan & BOSP), MEMUTUSKAN (Kesatu, Kedua, Ketiga...), dan LAMPIRAN SUSUNAN TUGAS (tabel kolom: No, Jabatan dalam Tim, Tugas Utama — 4-6 baris).',
+  },
+  surat_pemberitahuan: {
+    label: 'Surat Undangan / Pemberitahuan Resmi',
+    guide:
+      'Susun surat resmi singkat dan sopan tanpa bagian "A."/"B." yang kaku: sapaan/tujuan surat ("Kepada Yth..."), isi pemberitahuan/undangan, tabel jadwal singkat jika relevan (Hari/Tanggal, Waktu, Tempat, Agenda/Kegiatan), serta harapan kehadiran/dukungan.',
+  },
+};
+
+function sanitizeGeneratedSections(rawSections: unknown): Array<{
+  heading: string;
+  paragraphs: string[];
+  bullets: string[];
+  table?: { headers: string[]; rows: string[][] };
+}> {
+  if (!Array.isArray(rawSections)) return [];
+  return rawSections
+    .slice(0, 8)
+    .map((sec) => {
+      const obj = sec && typeof sec === 'object' ? (sec as Record<string, unknown>) : {};
+      const heading = cleanTextInput(obj.heading, 140);
+      const paragraphs = Array.isArray(obj.paragraphs)
+        ? obj.paragraphs
+            .map((p) => cleanTextInput(String(p || ''), 1200))
+            .filter(Boolean)
+            .slice(0, 5)
+        : [];
+      const bullets = Array.isArray(obj.bullets)
+        ? obj.bullets
+            .map((b) => stripLeadingListMarker(cleanTextInput(String(b || ''), 400)))
+            .filter(Boolean)
+            .slice(0, 12)
+        : [];
+      let table: { headers: string[]; rows: string[][] } | undefined;
+      if (obj.table && typeof obj.table === 'object') {
+        const t = obj.table as Record<string, unknown>;
+        const headers = Array.isArray(t.headers)
+          ? t.headers
+              .map((h) => cleanTextInput(String(h || ''), 80))
+              .filter(Boolean)
+              .slice(0, 5)
+          : [];
+        const rows = Array.isArray(t.rows)
+          ? t.rows
+              .slice(0, 10)
+              .map((r) =>
+                Array.isArray(r)
+                  ? headers.map((_, idx) => cleanTextInput(String(r[idx] ?? ''), 180))
+                  : []
+              )
+              .filter((r) => r.length > 0)
+          : [];
+        if (headers.length > 0 && rows.length > 0) {
+          table = { headers, rows };
+        }
+      }
+      return { heading, paragraphs, bullets, ...(table ? { table } : {}) };
+    })
+    .filter(
+      (s) =>
+        s.heading.length > 0 ||
+        s.paragraphs.length > 0 ||
+        s.bullets.length > 0 ||
+        Boolean(s.table)
+    );
+}
+
+app.post('/api/dokumen/generate', async (req: Request, res: Response) => {
+  try {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const jenisRaw = cleanTextInput(body.jenis, 40);
+    const preset = DOC_TYPE_PROMPTS[jenisRaw] || DOC_TYPE_PROMPTS.program_ekskul;
+    const jenis = jenisRaw in DOC_TYPE_PROMPTS ? jenisRaw : 'program_ekskul';
+
+    const topik = cleanTextInput(body.topik, 240);
+    if (!topik || topik.length < 3) {
+      res.status(400).json({
+        error: 'Mohon isi Judul / Topik Dokumen minimal 3 karakter terlebih dahulu.',
+      });
+      return;
+    }
+
+    const schoolId = cleanTextInput(body.schoolId, 80);
+    const access = await verifySchoolAiAccess(schoolId);
+    if (!access.allowed) {
+      res.status(access.status).json({ error: access.message });
+      return;
+    }
+
+    const namaSekolah = cleanTextInput(body.namaSekolah, 140) || 'Satuan Pendidikan';
+    const tahunPelajaran = cleanTextInput(body.tahunPelajaran, 40) || '2026/2027';
+    const tanggal = formatTanggalSingkat(cleanTextInput(body.tanggal, 32));
+    const tempat = cleanTextInput(body.tempat, 120) || namaSekolah;
+    const penanggungJawab = cleanTextInput(body.penanggungJawab, 120);
+    const catatan = cleanTextInput(body.catatan, 1200);
+
+    const ai = getGeminiClient();
+
+    const contextLines = [
+      `Jenis Dokumen: ${preset.label}`,
+      `Satuan Pendidikan: ${namaSekolah}`,
+      `Judul / Topik: ${topik}`,
+      `Tahun Pelajaran / Anggaran: ${tahunPelajaran}`,
+      tanggal ? `Tanggal Dokumen: ${tanggal}` : '',
+      tempat ? `Tempat: ${tempat}` : '',
+      penanggungJawab ? `Penanggung Jawab / Pembina: ${penanggungJawab}` : '',
+      catatan ? `Detail / Catatan Tambahan dari Sekolah:\n${catatan}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const interaction = await ai.interactions.create({
+      model: MODEL_NAME,
+      store: false,
+      system_instruction:
+        'Anda adalah penyusun administrasi sekolah resmi di Indonesia (SD/SMP/SMA/SMK). ' +
+        'Buat draf dokumen pendukung sekolah dalam bahasa Indonesia baku, formal, ringkas, realistis, dan siap dicetak dengan kop sekolah untuk arsip SPJ/BOSP atau supervisi. ' +
+        'Jangan menuliskan markup HTML atau Markdown (**tebal**, #judul, dsb.) di dalam string teks. ' +
+        'Jangan menuliskan nomor/bullet di awal string dalam array bullets. ' +
+        'Jangan mengarang NIP, nomor SK fiktif, atau nominal uang yang tidak diberikan oleh pengguna; gunakan catatan "sesuai pagu BOSP/RKAS" jika biaya tidak disebutkan. ' +
+        `Panduan struktur untuk jenis dokumen ini: ${preset.guide}`,
+      input: `${contextLines}\n\nHasilkan JSON terstruktur yang rapi dan siap dicetak.`,
+      generation_config: {
+        thinking_level: 'low',
+      },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            judul: { type: 'string', description: 'Judul resmi dokumen.' },
+            subjudul: { type: 'string', description: 'Subjudul singkat atau periode/tahun.' },
+            sections: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  heading: { type: 'string' },
+                  paragraphs: { type: 'array', items: { type: 'string' } },
+                  bullets: { type: 'array', items: { type: 'string' } },
+                  table: {
+                    type: 'object',
+                    properties: {
+                      headers: { type: 'array', items: { type: 'string' } },
+                      rows: {
+                        type: 'array',
+                        items: { type: 'array', items: { type: 'string' } },
+                      },
+                    },
+                    required: ['headers', 'rows'],
+                  },
+                },
+                required: ['heading', 'paragraphs', 'bullets'],
+              },
+            },
+            penutup: { type: 'string', description: 'Paragraf penutup resmi.' },
+          },
+          required: ['judul', 'subjudul', 'sections', 'penutup'],
+        },
+      },
+    });
+
+    const rawText = interaction.output_text?.trim();
+    if (!rawText) {
+      res.status(502).json({
+        error: 'Layanan AI tidak mengembalikan teks hasil. Silakan coba kembali.',
+      });
+      return;
+    }
+
+    let parsed: { judul?: unknown; subjudul?: unknown; sections?: unknown; penutup?: unknown };
+    try {
+      parsed = JSON.parse(rawText) as typeof parsed;
+    } catch {
+      res.status(502).json({
+        error: 'Format jawaban AI tidak dapat dibaca. Silakan coba klik ulang.',
+      });
+      return;
+    }
+
+    const sections = sanitizeGeneratedSections(parsed.sections);
+    if (sections.length === 0) {
+      res.status(502).json({
+        error: 'Draf dokumen AI kosong. Silakan perjelas topik lalu coba lagi.',
+      });
+      return;
+    }
+
+    res.json({
+      jenis,
+      judul: cleanTextInput(parsed.judul, 200) || topik.toUpperCase(),
+      subjudul:
+        cleanTextInput(parsed.subjudul, 180) ||
+        `${namaSekolah} — Tahun Pelajaran ${tahunPelajaran}`,
+      sections,
+      penutup: cleanTextInput(parsed.penutup, 1000),
+    });
+  } catch (error) {
+    const mapped = mapGeminiError(error);
+    console.error('[dokumen/generate] error:', error);
+    res.status(mapped.status).json({ error: mapped.message });
+  }
+});
+
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 

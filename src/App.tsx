@@ -11,6 +11,7 @@ import {
   Printer,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -68,6 +69,7 @@ import { BkuTable } from './components/BkuTable';
 import { GasConnectionModal } from './components/GasConnectionModal';
 import { PrintPreviewModal } from './components/PrintPreviewModal';
 import { DashboardLoader } from './components/DashboardLoader';
+import { AiDocumentModal } from './components/AiDocumentModal';
 import { HonorSlipModal } from './components/HonorSlipModal';
 import { SuperAdminDashboard } from './components/SuperAdminDashboard';
 import {
@@ -190,6 +192,7 @@ export default function App() {
   const [showSppdModal, setShowSppdModal] = useState(false);
   const [showRapatModal, setShowRapatModal] = useState(false);
   const [showHonorModal, setShowHonorModal] = useState(false);
+  const [showAiDocModal, setShowAiDocModal] = useState(false);
   const [showChangePassModal, setShowChangePassModal] = useState(false);
   const [registerMode, setRegisterMode] = useState<'register' | 'pemeriksaan' | null>(null);
   const [activeSchoolAiEnabled, setActiveSchoolAiEnabled] = useState<boolean>(() =>
@@ -851,6 +854,17 @@ export default function App() {
                         <Banknote className="w-3.5 h-3.5 text-teal-600" />
                         <span>Daftar Honor / Slip Gaji</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowPrintMenu(false);
+                          setShowAiDocModal(true);
+                        }}
+                        className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Dokumen Pendukung (AI)</span>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -1006,6 +1020,17 @@ export default function App() {
         identitas={identitas}
         customKopHtml={customKopHtml}
         onClose={() => setShowHonorModal(false)}
+        onNotify={notify}
+      />
+
+      <AiDocumentModal
+        isOpen={showAiDocModal}
+        schoolId={gasConfig.schoolId}
+        ptkList={ptkList}
+        identitas={identitas}
+        customKopHtml={customKopHtml}
+        aiAutofillAllowed={activeSchoolAiEnabled}
+        onClose={() => setShowAiDocModal(false)}
         onNotify={notify}
       />
 
