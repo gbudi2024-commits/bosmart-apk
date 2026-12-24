@@ -32,6 +32,12 @@ function escHtml(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+function getKopDividerHtml(compact = false): string {
+  const mt = compact ? '4px' : '6px';
+  const mb = compact ? '8px' : '12px';
+  return `<div style="width:100%; box-sizing:content-box; border-top:2.2px solid #000; border-bottom:1px solid #000; height:2px; margin:${mt} 0 ${mb} 0; padding:0; font-size:0; line-height:0;">&nbsp;</div>`;
+}
+
 function getKopSekolahHtml(
   customKopHtml: string,
   identitas: IdentitasSekolah,
@@ -43,18 +49,20 @@ function getKopSekolahHtml(
     const srcMatch = trimmed.match(/src=["']([^"']*)["']/i);
     if (srcMatch?.[1]) {
       return `
-        <div class="kop-wrap" style="width:100%; text-align:center; margin:0 0 ${compact ? '6px' : '10px'} 0; padding:0;">
+        <div class="kop-wrap" style="width:100%; text-align:center; margin:0; padding:0;">
           <img src="${srcMatch[1]}" alt="Kop Surat Sekolah" style="width:100%; max-width:100%; max-height:${maxHeight}px; height:auto; object-fit:contain; display:block; margin:0 auto;" />
-        </div>`;
+        </div>
+        ${getKopDividerHtml(compact)}`;
     }
     return `
-      <div class="kop-wrap" style="width:100%; max-height:${maxHeight}px; overflow:hidden; margin:0 0 ${compact ? '6px' : '10px'} 0; text-align:center;">
+      <div class="kop-wrap" style="width:100%; max-height:${maxHeight}px; overflow:hidden; margin:0; text-align:center;">
         ${trimmed}
-      </div>`;
+      </div>
+      ${getKopDividerHtml(compact)}`;
   }
 
   return `
-    <div class="kop-fallback" style="text-align:center; border-bottom:3px double #000; padding-bottom:${compact ? '5px' : '8px'}; margin-bottom:${compact ? '7px' : '12px'};">
+    <div class="kop-fallback" style="text-align:center; padding-bottom:${compact ? '2px' : '4px'}; margin:0;">
       <div style="font-size:${compact ? '11pt' : '14pt'}; font-weight:bold; text-transform:uppercase; letter-spacing:0.4px; color:#000;">
         ${escHtml(identitas.namaSekolah || 'SATUAN PENDIDIKAN')}
       </div>
@@ -63,7 +71,8 @@ function getKopSekolahHtml(
           ? `<div style="font-size:${compact ? '8.5pt' : '9.5pt'}; color:#334155; margin-top:2px;">NPSN: ${escHtml(identitas.npsn)}</div>`
           : ''
       }
-    </div>`;
+    </div>
+    ${getKopDividerHtml(compact)}`;
 }
 
 function formatTtdDate(tanggalTtd: string): string {
