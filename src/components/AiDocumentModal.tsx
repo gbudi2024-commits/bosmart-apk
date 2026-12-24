@@ -399,7 +399,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="font-bold text-slate-900 text-sm truncate">
-                Pembuat Dokumen Pendukung (AI)
+                Pembuat Dokumen Pendukung
               </h3>
               <p className="text-[11px] text-slate-500 truncate">
                 {hasKopImage
@@ -411,7 +411,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup pembuat dokumen AI"
+            aria-label="Tutup pembuat dokumen"
             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
