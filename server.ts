@@ -434,6 +434,18 @@ async function startServer() {
       fs.createReadStream(zipPath).pipe(res);
     });
 
+    app.get('/bosmart-full-backup.zip', (_req, res, next) => {
+      const zipPath = path.resolve(publicDir, 'bosmart-full-backup.zip');
+      if (!fs.existsSync(zipPath)) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.setHeader('Content-Disposition', 'attachment; filename="BOSMART-Full-Backup.zip"');
+      fs.createReadStream(zipPath).pipe(res);
+    });
+
     app.get(
       ['/bosmart-backup.html', '/arb-backup.html', '/library-backup.html', '/gmf-desktop-offline.html'],
       (req, res, next) => {

@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import {
   AlertTriangle,
   ArrowLeft,
+  Banknote,
   Calendar,
   ChevronDown,
   ClipboardCheck,
@@ -67,6 +68,7 @@ import { BkuTable } from './components/BkuTable';
 import { GasConnectionModal } from './components/GasConnectionModal';
 import { PrintPreviewModal } from './components/PrintPreviewModal';
 import { DashboardLoader } from './components/DashboardLoader';
+import { HonorSlipModal } from './components/HonorSlipModal';
 import { SuperAdminDashboard } from './components/SuperAdminDashboard';
 import {
   ComponentUsageModal,
@@ -187,6 +189,7 @@ export default function App() {
   const [showIdentitasModal, setShowIdentitasModal] = useState(false);
   const [showSppdModal, setShowSppdModal] = useState(false);
   const [showRapatModal, setShowRapatModal] = useState(false);
+  const [showHonorModal, setShowHonorModal] = useState(false);
   const [showChangePassModal, setShowChangePassModal] = useState(false);
   const [registerMode, setRegisterMode] = useState<'register' | 'pemeriksaan' | null>(null);
   const [activeSchoolAiEnabled, setActiveSchoolAiEnabled] = useState<boolean>(() =>
@@ -837,6 +840,17 @@ export default function App() {
                         <Users className="w-3.5 h-3.5 text-emerald-600" />
                         <span>Cetak Dokumen Rapat</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowPrintMenu(false);
+                          setShowHonorModal(true);
+                        }}
+                        className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium cursor-pointer"
+                      >
+                        <Banknote className="w-3.5 h-3.5 text-teal-600" />
+                        <span>Daftar Honor / Slip Gaji</span>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -981,6 +995,17 @@ export default function App() {
           return fresh;
         }}
         onClose={() => setShowRapatModal(false)}
+        onNotify={notify}
+      />
+
+      <HonorSlipModal
+        isOpen={showHonorModal}
+        schoolId={gasConfig.schoolId}
+        ptkList={ptkList}
+        records={records}
+        identitas={identitas}
+        customKopHtml={customKopHtml}
+        onClose={() => setShowHonorModal(false)}
         onNotify={notify}
       />
 

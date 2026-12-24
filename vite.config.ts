@@ -60,6 +60,7 @@ export default defineConfig(({mode}) => {
             '*-backup.html',
             'gmf-desktop-offline.html',
             'gmf-desktop-electron.zip',
+            'bosmart-full-backup.zip',
           ],
           runtimeCaching: [
             {
@@ -131,6 +132,19 @@ export default defineConfig(({mode}) => {
                 res.setHeader(
                   'Content-Disposition',
                   'attachment; filename="GiveMeFive-Desktop-Electron.zip"'
+                );
+                fs.createReadStream(zipPath).pipe(res);
+                return;
+              }
+            }
+            if (req.url.startsWith('/bosmart-full-backup.zip')) {
+              const zipPath = path.resolve(__dirname, 'public/bosmart-full-backup.zip');
+              if (fs.existsSync(zipPath)) {
+                res.setHeader('Content-Type', 'application/zip');
+                res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+                res.setHeader(
+                  'Content-Disposition',
+                  'attachment; filename="BOSMART-Full-Backup.zip"'
                 );
                 fs.createReadStream(zipPath).pipe(res);
                 return;

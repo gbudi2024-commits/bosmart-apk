@@ -124,8 +124,18 @@ export async function konversiSemuaGambarKeBase64(htmlString: string): Promise<s
   return tempDiv.innerHTML;
 }
 
-export async function downloadDokumenWord(htmlContent: string, namaFile: string): Promise<void> {
+export async function downloadDokumenWord(
+  htmlContent: string,
+  namaFile: string,
+  options?: { landscape?: boolean }
+): Promise<void> {
   const htmlSiapWord = await konversiSemuaGambarKeBase64(htmlContent);
+  const isLandscape = Boolean(options?.landscape);
+  const pageSize = isLandscape ? '29.7cm 21.0cm' : '21.0cm 29.7cm';
+  const pageMargin = isLandscape
+    ? '1.0cm 1.2cm 1.0cm 1.2cm'
+    : '1.2cm 1.8cm 1.4cm 1.8cm';
+  const orientationCss = isLandscape ? 'mso-page-orientation: landscape;' : '';
 
   const wordHtml = `
     <html xmlns:o='urn:schemas-microsoft-com:office:office' 
@@ -135,8 +145,9 @@ export async function downloadDokumenWord(htmlContent: string, namaFile: string)
       <meta charset="utf-8">
       <style>
         @page WordSection1 {
-          size: 21.0cm 29.7cm;
-          margin: 1.2cm 1.8cm 1.4cm 1.8cm;
+          size: ${pageSize};
+          ${orientationCss}
+          margin: ${pageMargin};
         }
         div.WordSection1 { page: WordSection1; }
         br.page-break { page-break-before: always; clear: both; }
