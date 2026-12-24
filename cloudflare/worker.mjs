@@ -528,7 +528,7 @@ async function handleDokumenGenerate(request, env) {
     const apiKey = env?.GEMINI_API_KEY || globalThis.process?.env?.GEMINI_API_KEY;
     if (!apiKey || !String(apiKey).trim()) {
       return jsonResponse(503, {
-        error: 'Layanan AI belum aktif pada server. Hubungi administrator.',
+        error: 'Layanan penyusunan otomatis belum aktif pada server. Hubungi administrator.',
       });
     }
 
@@ -612,7 +612,7 @@ async function handleDokumenGenerate(request, env) {
     const rawText = interaction.output_text?.trim();
     if (!rawText) {
       return jsonResponse(502, {
-        error: 'Layanan AI tidak mengembalikan teks hasil. Silakan coba kembali.',
+        error: 'Draf dokumen tidak dapat dihasilkan saat ini. Silakan coba kembali.',
       });
     }
 
@@ -621,14 +621,14 @@ async function handleDokumenGenerate(request, env) {
       parsed = JSON.parse(rawText);
     } catch {
       return jsonResponse(502, {
-        error: 'Format jawaban AI tidak dapat dibaca. Silakan coba klik ulang.',
+        error: 'Format draf dokumen tidak dapat dibaca. Silakan coba klik ulang.',
       });
     }
 
     const sections = sanitizeGeneratedSections(parsed?.sections);
     if (sections.length === 0) {
       return jsonResponse(502, {
-        error: 'Draf dokumen AI kosong. Silakan perjelas topik lalu coba lagi.',
+        error: 'Draf dokumen kosong. Silakan perjelas topik lalu coba lagi.',
       });
     }
 

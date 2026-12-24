@@ -7,7 +7,6 @@ import {
   Loader2,
   Plus,
   Printer,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -179,7 +178,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
   const handleGenerateAi = async () => {
     if (!aiAutofillAllowed) {
       const msg =
-        'Fitur AI belum diaktifkan untuk sekolah Anda. Hubungi Super Admin atau gunakan tombol "Buat Draf Manual".';
+        'Fitur buat draf otomatis belum diaktifkan untuk sekolah Anda. Hubungi Super Admin atau gunakan tombol "Buat Draf Manual".';
       setAiError(msg);
       onNotify(msg, 'info');
       return;
@@ -249,11 +248,20 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
       if (!response || !response.ok || !parsedJson) {
         if (!response || response.status === 404 || !parsedJson) {
           throw new Error(
-            'Fitur AI memerlukan server aplikasi aktif (Cloudflare Workers / web server). File HTML statis tidak menjalankan server AI.'
+            'Fitur buat draf otomatis memerlukan server aplikasi aktif. Pada mode file HTML statis, gunakan tombol "Buat Draf Manual".'
           );
         }
+        const rawErr =
+          typeof payload.error === 'string' && payload.error.trim()
+            ? payload.error
+                .replace(/Isi Otomatis AI/gi, 'Buat Draf Otomatis')
+                .replace(/Layanan AI/gi, 'Layanan penyusunan otomatis')
+                .replace(/Model AI/gi, 'Layanan penyusunan dokumen')
+                .replace(/fitur AI/gi, 'fitur buat draf otomatis')
+                .replace(/\bAI\b/g, 'sistem')
+            : '';
         throw new Error(
-          payload.error || 'Gagal membuat draf dokumen dari AI. Silakan coba kembali.'
+          rawErr || 'Gagal menyusun draf dokumen. Silakan coba kembali.'
         );
       }
 
@@ -277,9 +285,9 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
 
       saveCurrentDoc(generated);
       setActiveTab('editor');
-      onNotify('Draf dokumen berhasil dibuat AI dan tersimpan di browser.', 'success');
+      onNotify('Draf dokumen berhasil dibuat dan tersimpan di browser.', 'success');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal menghubungi layanan AI.';
+      const msg = err instanceof Error ? err.message : 'Gagal memproses pembuatan draf dokumen.';
       setAiError(msg);
       onNotify(msg, 'error');
     } finally {
@@ -395,7 +403,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
         <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4" />
+              <FileText className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h3 className="font-bold text-slate-900 text-sm truncate">
@@ -429,7 +437,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <FilePlus2 className="w-3.5 h-3.5" />
             <span>Buat &amp; Arsip Draf ({savedDocs.length})</span>
           </button>
           <button
@@ -598,7 +606,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
 
                 {!aiAutofillAllowed && (
                   <div className="p-2.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-[11px]">
-                    Izin fitur AI belum aktif untuk sekolah ini. Anda tetap dapat menggunakan{' '}
+                    Fitur buat draf otomatis belum aktif untuk sekolah ini. Anda tetap dapat menggunakan{' '}
                     <strong>Buat Draf Manual</strong> dengan template kop sekolah resmi.
                   </div>
                 )}
@@ -625,8 +633,8 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
                       </>
                     ) : (
                       <>
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Buat Draf dengan AI</span>
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Buat Draf Otomatis</span>
                       </>
                     )}
                   </button>
@@ -637,7 +645,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
               <div className="space-y-2">
                 <p className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                   <FolderOpen className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Arsip Draf Tersimpan (Edit &amp; cetak ulang tanpa kuota AI)</span>
+                  <span>Arsip Draf Tersimpan (Dapat diedit &amp; dicetak ulang kapan saja)</span>
                 </p>
                 {savedDocs.length === 0 ? (
                   <p className="text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-4 text-center">
@@ -883,7 +891,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
           <span className="text-[11px] text-slate-500">
             {currentDoc
               ? 'Semua perubahan tersimpan otomatis di browser.'
-              : 'Pilih jenis dokumen lalu klik Buat Draf dengan AI.'}
+              : 'Pilih jenis dokumen lalu klik Buat Draf Otomatis.'}
           </span>
           <div className="flex items-center gap-2">
             <button

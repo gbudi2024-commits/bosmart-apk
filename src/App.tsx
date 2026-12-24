@@ -11,7 +11,6 @@ import {
   Printer,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -862,7 +861,7 @@ export default function App() {
                         }}
                         className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                        <FileText className="w-3.5 h-3.5 text-amber-600" />
                         <span>Dokumen Pendukung</span>
                       </button>
                     </div>
