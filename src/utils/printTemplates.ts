@@ -4,6 +4,7 @@ import {
   PtkRecord,
   RegisterBulananData,
   ShopProfile,
+  TaxSheetRow,
 } from '../types/bosmart';
 import {
   angkaKeTerbilang,
@@ -1383,40 +1384,93 @@ export function buildPemeriksaanKasPrintHtml(
   </body></html>`;
 }
 
+function escapeTaxPrintHtml(value: string): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export function buildTaxRecapPrintHtml(
   identitas: IdentitasSekolah,
   categories: TaxCategorySummary[],
   totalDipungut: number,
   totalDisetor: number,
-  totalBelumSetor: number
+  totalBelumSetor: number,
+  sheetRows?: TaxSheetRow[],
+  sourceLabel?: string
 ): string {
+  const hasDetail = Array.isArray(sheetRows) && sheetRows.length > 0;
   const rowsHtml = categories
     .map(
       (c, i) => `
       <tr>
-        <td style="border:1px solid #000; padding:6px; text-align:center;">${i + 1}</td>
-        <td style="border:1px solid #000; padding:6px;">${c.jenis}</td>
-        <td style="border:1px solid #000; padding:6px; text-align:center;">${c.jumlahTransaksi}</td>
-        <td style="border:1px solid #000; padding:6px; text-align:right;">Rp ${fmt(c.dipungut)}</td>
-        <td style="border:1px solid #000; padding:6px; text-align:right;">Rp ${fmt(c.disetor)}</td>
-        <td style="border:1px solid #000; padding:6px; text-align:right;">Rp ${fmt(c.sisaBelumSetor)}</td>
+        <td style="border:1px solid #000; padding:5px 6px; text-align:center;">${i + 1}</td>
+        <td style="border:1px solid #000; padding:5px 6px;">${escapeTaxPrintHtml(c.jenis)}</td>
+        <td style="border:1px solid #000; padding:5px 6px; text-align:center;">${c.jumlahTransaksi}</td>
+        <td style="border:1px solid #000; padding:5px 6px; text-align:right;">Rp ${fmt(c.dipungut)}</td>
+        <td style="border:1px solid #000; padding:5px 6px; text-align:right;">Rp ${fmt(c.disetor)}</td>
+        <td style="border:1px solid #000; padding:5px 6px; text-align:right;">Rp ${fmt(c.sisaBelumSetor)}</td>
       </tr>`
     )
     .join('');
 
+  const detailTableHtml = hasDetail
+    ? `
+    <h3 style="margin:20px 0 8px; font-size:10.5pt; text-transform:uppercase;">Rincian Rekap Pajak (${sheetRows.length} Baris)</h3>
+    <table style="font-size:8.5pt;">
+      <thead>
+        <tr>
+          <th style="width:4%;">No</th>
+          <th style="width:8%;">No. Reg</th>
+          <th style="width:27%;">Uraian</th>
+          <th style="width:10%;">Nilai Belanja</th>
+          <th style="width:10%;">Jenis Setoran</th>
+          <th style="width:10%;">Jumlah Setoran</th>
+          <th style="width:10%;">Tgl Transaksi</th>
+          <th style="width:6%;">MAP</th>
+          <th style="width:8%;">Kode Billing</th>
+          <th style="width:7%;">Tgl Bayar</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${sheetRows
+          .map(
+            (r, idx) => `
+          <tr>
+            <td style="border:1px solid #000; padding:4px; text-align:center;">${escapeTaxPrintHtml(r.no || String(idx + 1))}</td>
+            <td style="border:1px solid #000; padding:4px; text-align:center;">${escapeTaxPrintHtml(r.noRegistrasi || '-')}</td>
+            <td style="border:1px solid #000; padding:4px; white-space:pre-line;">${escapeTaxPrintHtml(r.uraian || '-')}</td>
+            <td style="border:1px solid #000; padding:4px; text-align:right; white-space:nowrap;">${r.nilaiBelanja > 0 ? `Rp ${fmt(r.nilaiBelanja)}` : '-'}</td>
+            <td style="border:1px solid #000; padding:4px;">${escapeTaxPrintHtml(r.jenisSetoran || '-')}</td>
+            <td style="border:1px solid #000; padding:4px; text-align:right; white-space:nowrap;">Rp ${fmt(r.jumlahSetoran)}</td>
+            <td style="border:1px solid #000; padding:4px; white-space:nowrap;">${escapeTaxPrintHtml(r.tanggalTransaksi || '-')}</td>
+            <td style="border:1px solid #000; padding:4px; text-align:center;">${escapeTaxPrintHtml(r.mataAnggaran || '-')}</td>
+            <td style="border:1px solid #000; padding:4px;">${escapeTaxPrintHtml(r.kodeBilling || '-')}</td>
+            <td style="border:1px solid #000; padding:4px; white-space:nowrap;">${escapeTaxPrintHtml(r.tanggalBayar || '-')}</td>
+          </tr>`
+          )
+          .join('')}
+      </tbody>
+    </table>`
+    : '';
+
   return `<!DOCTYPE html>
   <html lang="id"><head><meta charset="UTF-8"><title>Rekapitulasi Pajak BOSP</title>
   <style>
-    @page { size: A4 portrait; margin: 18mm; }
-    body { font-family: Arial, sans-serif; font-size: 11pt; color: #000; }
-    h2 { text-align: center; margin-bottom: 4px; font-size: 14pt; }
-    p.sub { text-align: center; margin-top: 0; margin-bottom: 20px; font-size: 11pt; }
-    table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+    @page { size: ${hasDetail ? 'A4 landscape' : 'A4 portrait'}; margin: ${hasDetail ? '12mm' : '18mm'}; }
+    body { font-family: Arial, sans-serif; font-size: ${hasDetail ? '9.5pt' : '11pt'}; color: #000; }
+    h2 { text-align: center; margin-bottom: 4px; font-size: ${hasDetail ? '13pt' : '14pt'}; }
+    p.sub { text-align: center; margin-top: 0; margin-bottom: 16px; font-size: ${hasDetail ? '9.5pt' : '11pt'}; }
+    table { width: 100%; border-collapse: collapse; font-size: ${hasDetail ? '9pt' : '10.5pt'}; }
     tr, table.ttd-table, table.ttd-table tr, table.ttd-table td { page-break-inside: avoid !important; break-inside: avoid !important; }
-    th { border: 1px solid #000; padding: 7px; background: #f3f4f6; }
+    th { border: 1px solid #000; padding: 6px 5px; background: #f3f4f6; }
   </style></head><body>
     <h2>REKAPITULASI PAJAK DANA BOSP</h2>
-    <p class="sub">${identitas.namaSekolah} · Tahun Anggaran ${new Date().getFullYear()}</p>
+    <p class="sub">${escapeTaxPrintHtml(identitas.namaSekolah)} · Tahun Anggaran ${new Date().getFullYear()}${
+      sourceLabel ? `<br><span style="font-size:8.5pt; color:#444;">${escapeTaxPrintHtml(sourceLabel)}</span>` : ''
+    }</p>
     <table>
       <thead>
         <tr>
@@ -1431,17 +1485,18 @@ export function buildTaxRecapPrintHtml(
       <tbody>
         ${rowsHtml}
         <tr style="font-weight:bold; background:#f9fafb;">
-          <td colspan="3" style="border:1px solid #000; padding:7px; text-align:center;">TOTAL</td>
-          <td style="border:1px solid #000; padding:7px; text-align:right;">Rp ${fmt(totalDipungut)}</td>
-          <td style="border:1px solid #000; padding:7px; text-align:right;">Rp ${fmt(totalDisetor)}</td>
-          <td style="border:1px solid #000; padding:7px; text-align:right;">Rp ${fmt(totalBelumSetor)}</td>
+          <td colspan="3" style="border:1px solid #000; padding:6px; text-align:center;">TOTAL</td>
+          <td style="border:1px solid #000; padding:6px; text-align:right;">Rp ${fmt(totalDipungut)}</td>
+          <td style="border:1px solid #000; padding:6px; text-align:right;">Rp ${fmt(totalDisetor)}</td>
+          <td style="border:1px solid #000; padding:6px; text-align:right;">Rp ${fmt(totalBelumSetor)}</td>
         </tr>
       </tbody>
     </table>
-    <table class="ttd-table" style="width:100%; margin-top:32px;">
+    ${detailTableHtml}
+    <table class="ttd-table" style="width:100%; margin-top:28px;">
       <tr>
-        <td style="width:50%; text-align:center; vertical-align:top;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong>${identitas.namaKepsek}</strong><br>${identitas.nipKepsek ? `NIP. ${identitas.nipKepsek}` : ''}</td>
-        <td style="width:50%; text-align:center; vertical-align:top;">Bendahara BOSP<br><br><br><br><br><strong>${identitas.namaBendahara}</strong><br>${identitas.nipBendahara ? `NIP. ${identitas.nipBendahara}` : ''}</td>
+        <td style="width:50%; text-align:center; vertical-align:top;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong>${escapeTaxPrintHtml(identitas.namaKepsek)}</strong><br>${identitas.nipKepsek ? `NIP. ${escapeTaxPrintHtml(identitas.nipKepsek)}` : ''}</td>
+        <td style="width:50%; text-align:center; vertical-align:top;">Bendahara BOSP<br><br><br><br><br><strong>${escapeTaxPrintHtml(identitas.namaBendahara)}</strong><br>${identitas.nipBendahara ? `NIP. ${escapeTaxPrintHtml(identitas.nipBendahara)}` : ''}</td>
       </tr>
     </table>
   </body></html>`;

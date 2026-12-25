@@ -8,6 +8,7 @@ import {
   RegisterBulananData,
   ShopProfile,
   SummaryBku,
+  TaxSheetRow,
 } from '../types/bosmart';
 import {
   saveOfflineCredentialCache,
@@ -16,6 +17,8 @@ import {
 import {
   calculateRegisterBulananLocal,
   calculateSummaryFromBku,
+  parseCsvToMatrix,
+  parseTaxSheetMatrix,
   recalculateBkuSaldo,
 } from '../utils/calculations';
 import {
@@ -777,6 +780,128 @@ export async function fetchSheetExternalUrl(
   return '';
 }
 
+function extractSheetIdAndGid(url: string): { spreadsheetId: string; gid: string } | null {
+  if (!url) return null;
+  const idMatch = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if (!idMatch) return null;
+  const gidMatch = url.match(/[?&#]gid=(\d+)/);
+  return {
+    spreadsheetId: idMatch[1],
+    gid: gidMatch ? gidMatch[1] : '',
+  };
+}
+
+export interface FetchRekapPajakResult {
+  success: boolean;
+  rows: TaxSheetRow[];
+  sheetName?: string;
+  sheetUrl: string;
+  source: 'gas' | 'csv' | 'none';
+  error?: string;
+}
+
+export async function fetchRekapPajakFromSheets(
+  preferredUrl?: string
+): Promise<FetchRekapPajakResult> {
+  let resolvedUrl = (preferredUrl || '').trim();
+  if (!resolvedUrl) {
+    resolvedUrl = await fetchSheetExternalUrl('rekapPajak');
+  }
+
+  // 1) Utamakan action Apps Script getRekapPajakFromSheets (mendukung spreadsheet privat)
+  if (hasActiveGasEndpoint()) {
+    try {
+      const res = await callGasEndpoint<{
+        rows?: TaxSheetRow[];
+        matrix?: unknown[][];
+        sheetName?: string;
+        sheetUrl?: string;
+      }>('getRekapPajakFromSheets', { sheetUrl: resolvedUrl });
+
+      if (res?.sheetUrl && !resolvedUrl) {
+        resolvedUrl = res.sheetUrl;
+      }
+
+      if (res && Array.isArray(res.rows)) {
+        return {
+          success: true,
+          rows: res.rows,
+          sheetName: res.sheetName || 'REKAP PAJAK',
+          sheetUrl: resolvedUrl,
+          source: 'gas',
+        };
+      }
+      if (res && Array.isArray(res.matrix)) {
+        return {
+          success: true,
+          rows: parseTaxSheetMatrix(res.matrix),
+          sheetName: res.sheetName || 'REKAP PAJAK',
+          sheetUrl: resolvedUrl,
+          source: 'gas',
+        };
+      }
+    } catch {
+      // Fallback ke pembacaan CSV langsung dari URL sheet P2 jika Code.gs belum diperbarui
+    }
+  }
+
+  // 2) Fallback langsung via Google Sheets gviz/export CSV memakai URL tab REKAP PAJAK (sel P2)
+  const parsedUrl = extractSheetIdAndGid(resolvedUrl);
+  if (parsedUrl) {
+    const { spreadsheetId, gid } = parsedUrl;
+    const csvUrls = [
+      `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv${
+        gid ? `&gid=${gid}` : ''
+      }`,
+      `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv${
+        gid ? `&gid=${gid}` : ''
+      }`,
+    ];
+
+    for (const csvUrl of csvUrls) {
+      try {
+        const res = await fetch(csvUrl, { method: 'GET' });
+        if (!res.ok) continue;
+        const text = await res.text();
+        const trimmed = text.trim();
+        if (!trimmed || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
+          continue;
+        }
+        const matrix = parseCsvToMatrix(text);
+        const rows = parseTaxSheetMatrix(matrix);
+        return {
+          success: true,
+          rows,
+          sheetName: 'REKAP PAJAK',
+          sheetUrl: resolvedUrl,
+          source: 'csv',
+        };
+      } catch {
+        // Coba URL export berikutnya
+      }
+    }
+
+    return {
+      success: false,
+      rows: [],
+      sheetUrl: resolvedUrl,
+      source: 'none',
+      error:
+        'Tidak dapat membaca tab REKAP PAJAK secara langsung. Pastikan spreadsheet dapat dilihat dengan link atau perbarui Code.gs dengan fungsi getRekapPajakFromSheets.',
+    };
+  }
+
+  return {
+    success: false,
+    rows: [],
+    sheetUrl: resolvedUrl,
+    source: 'none',
+    error: resolvedUrl
+      ? 'URL Rekap Pajak di sel P2 tidak valid.'
+      : 'Link sheet REKAP PAJAK (Master Sekolah sel P2) belum diatur.',
+  };
+}
+
 export const GAS_CODE_TEMPLATE = `// PENTING: JANGAN HAPUS / MENIMPA isi file Code.gs Anda yang sudah ada!
 // 1. Buka Google Sheets Anda -> menu Ekstensi (Extensions) -> Apps Script.
 // 2. Scroll ke bagian PALING BAWAH file Code.gs Anda, lalu tempelkan doPost(e) & jsonResponse(obj) ini.
@@ -855,6 +980,9 @@ function doPost(e) {
         return jsonResponse(ambilUrlRekonsiliasi());
       case "ambilUrlRekapPajak":
         return jsonResponse(ambilUrlRekapPajak());
+      case "getRekapPajakFromSheets":
+        data = getRekapPajakFromSheets(body.sheetUrl);
+        break;
       case "ambilUrlKomponenPenggunaan":
         return jsonResponse(ambilUrlKomponenPenggunaan());
       default:

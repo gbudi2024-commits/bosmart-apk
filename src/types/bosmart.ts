@@ -175,3 +175,17 @@ export interface SuperAdminConfig {
   wilayahKerja: string;
   maxSchools: number;
 }
+
+export interface TaxSheetRow {
+  no: string;
+  noRegistrasi: string;
+  uraian: string;
+  nilaiBelanja: number;
+  jenisSetoran: string;
+  jumlahSetoran: number;
+  tanggalTransaksi: string;
+  mataAnggaran: string;
+  kodeBilling: string;
+  tanggalBayar: string;
+}
+

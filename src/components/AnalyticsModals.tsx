@@ -1,11 +1,14 @@
-import React, { useMemo } from 'react';
-import { ExternalLink, Printer, X } from 'lucide-react';
-import { BkuRecord, IdentitasSekolah, RapbsRow } from '../types/bosmart';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Loader2, Printer, RefreshCw, X } from 'lucide-react';
+import { BkuRecord, IdentitasSekolah, RapbsRow, TaxSheetRow } from '../types/bosmart';
 import {
   calculateComponentUsage,
   calculateReconciliation,
   calculateTaxSummary,
+  isTaxSheetRowPaid,
+  summarizeTaxSheetRows,
 } from '../utils/calculations';
+import { fetchRekapPajakFromSheets } from '../services/gasApi';
 import { fmt, formatTanggalIndo } from '../utils/formatters';
 import { buildTaxRecapPrintHtml, printHtmlViaIframe } from '../utils/printTemplates';
 
@@ -147,54 +150,152 @@ export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
   sheetUrl,
   identitas,
 }) => {
-  const tax = useMemo(() => calculateTaxSummary(records), [records]);
+  const [sheetRows, setSheetRows] = useState<TaxSheetRow[] | null>(null);
+  const [resolvedSheetUrl, setResolvedSheetUrl] = useState<string>(sheetUrl);
+  const [sheetSource, setSheetSource] = useState<'gas' | 'csv' | 'none'>('none');
+  const [sheetName, setSheetName] = useState<string>('REKAP PAJAK');
+  const [loadingSheet, setLoadingSheet] = useState(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (sheetUrl) setResolvedSheetUrl(sheetUrl);
+  }, [sheetUrl]);
+
+  const loadFromSheets = useCallback(async (urlOverride?: string) => {
+    setLoadingSheet(true);
+    setSheetError(null);
+    try {
+      const res = await fetchRekapPajakFromSheets(urlOverride ?? (sheetUrl || undefined));
+      if (res.sheetUrl) setResolvedSheetUrl(res.sheetUrl);
+      if (res.success) {
+        setSheetRows(res.rows);
+        setSheetSource(res.source);
+        setSheetName(res.sheetName || 'REKAP PAJAK');
+        setSheetError(null);
+      } else {
+        setSheetRows(null);
+        setSheetSource('none');
+        setSheetError(res.error || 'Gagal memuat data REKAP PAJAK dari Google Sheets.');
+      }
+    } catch (err) {
+      setSheetRows(null);
+      setSheetSource('none');
+      setSheetError(
+        err instanceof Error ? err.message : 'Gagal memuat data REKAP PAJAK dari Google Sheets.'
+      );
+    } finally {
+      setLoadingSheet(false);
+    }
+  }, [sheetUrl]);
+
+  useEffect(() => {
+    if (isOpen) {
+      void loadFromSheets(sheetUrl || undefined);
+    }
+  }, [isOpen, sheetUrl, loadFromSheets]);
+
+  const bkuFallbackTax = useMemo(() => calculateTaxSummary(records), [records]);
+  const sheetTax = useMemo(
+    () => (sheetRows !== null ? summarizeTaxSheetRows(sheetRows) : null),
+    [sheetRows]
+  );
+
+  const isUsingSheets = sheetRows !== null && sheetTax !== null;
+  const activeTax = sheetTax || bkuFallbackTax;
 
   if (!isOpen) return null;
+
+  const activeLinkUrl = resolvedSheetUrl || sheetUrl;
 
   const handlePrintTax = () => {
     const html = buildTaxRecapPrintHtml(
       identitas,
-      tax.categories,
-      tax.totalDipungut,
-      tax.totalDisetor,
-      tax.totalBelumSetor
+      activeTax.categories,
+      activeTax.totalDipungut,
+      activeTax.totalDisetor,
+      activeTax.totalBelumSetor,
+      isUsingSheets ? sheetRows : undefined,
+      isUsingSheets ? `Data dari Google Sheets (${sheetName})` : 'Deteksi otomatis dari BKU'
     );
     printHtmlViaIframe(html, 'print-tax-recap');
   };
 
   return (
     <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 w-full max-w-4xl rounded-2xl overflow-hidden flex flex-col max-h-[88vh]">
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
-          <div>
-            <h3 className="font-bold text-slate-900 text-sm">Rekapitulasi Pajak BOSP</h3>
-            <p className="text-xs text-slate-500">
-              Deteksi otomatis pungutan & setoran PPN, PPh 21, PPh 22, PPh 23, dan Pajak Daerah
+      <div className="bg-white border border-slate-200 w-full max-w-6xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-bold text-slate-900 text-sm">Rekapitulasi Pajak BOSP</h3>
+              {loadingSheet ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Mengambil dari Sheets...
+                </span>
+              ) : isUsingSheets ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Google Sheets &middot; {sheetName} ({sheetRows.length} baris)
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                  Cadangan BKU Lokal
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {isUsingSheets
+                ? `Data langsung diambil dari tab ${sheetName} di Google Sheets (${
+                    sheetSource === 'gas' ? 'Koneksi API Sekolah' : 'Ekspor Langsung'
+                  }).`
+                : 'Rekapitulasi pungutan & setoran PPN, PPh 21, PPh 22, PPh 23, dan Pajak Daerah'}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void loadFromSheets(activeLinkUrl || undefined)}
+              disabled={loadingSheet}
+              title="Muat ulang data pajak dari Google Sheets"
+              className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingSheet ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Muat Ulang</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 rounded-lg cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-5 overflow-y-auto space-y-5 flex-1">
+          {!loadingSheet && sheetError && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
+              <p className="font-semibold">Menampilkan deteksi sementara dari BKU lokal</p>
+              <p className="mt-0.5 text-amber-800">{sheetError}</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
               <p className="text-[11px] font-semibold text-slate-500">Total Pajak Dipungut</p>
               <p className="text-base font-bold font-mono tabular-nums text-slate-900 mt-1">
-                Rp {fmt(tax.totalDipungut)}
+                Rp {fmt(activeTax.totalDipungut)}
               </p>
             </div>
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
               <p className="text-[11px] font-semibold text-slate-500">Total Pajak Disetor</p>
               <p className="text-base font-bold font-mono tabular-nums text-emerald-700 mt-1">
-                Rp {fmt(tax.totalDisetor)}
+                Rp {fmt(activeTax.totalDisetor)}
               </p>
             </div>
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
               <p className="text-[11px] font-semibold text-slate-500">Saldo Belum Disetor</p>
               <p className="text-base font-bold font-mono tabular-nums text-amber-700 mt-1">
-                Rp {fmt(tax.totalBelumSetor)}
+                Rp {fmt(activeTax.totalBelumSetor)}
               </p>
             </div>
           </div>
@@ -211,7 +312,7 @@ export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {tax.categories.map((cat) => (
+                {activeTax.categories.map((cat) => (
                   <tr key={cat.jenis} className="hover:bg-slate-50">
                     <td className="px-3.5 py-2.5 font-medium text-slate-800">{cat.jenis}</td>
                     <td className="px-3.5 py-2.5 text-center font-mono tabular-nums text-slate-500">
@@ -232,51 +333,134 @@ export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
             </table>
           </div>
 
-          {tax.matchedRows.length > 0 && (
+          {isUsingSheets ? (
             <div className="space-y-2">
               <p className="text-xs font-semibold text-slate-700">
-                Rincian Transaksi Pajak Terdeteksi ({tax.matchedRows.length})
+                Rincian Pajak dari Google Sheets ({sheetRows.length})
               </p>
-              <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-52">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 sticky top-0">
-                    <tr>
-                      <th className="px-3 py-2">Tanggal</th>
-                      <th className="px-3 py-2">No. Bukti</th>
-                      <th className="px-3 py-2">Uraian</th>
-                      <th className="px-3 py-2">Status</th>
-                      <th className="px-3 py-2 text-right">Nominal</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {tax.matchedRows.map((m, idx) => (
-                      <tr key={idx}>
-                        <td className="px-3 py-2 whitespace-nowrap font-mono">
-                          {formatTanggalIndo(m.tanggal)}
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap font-mono">{m.no_bukti || '-'}</td>
-                        <td className="px-3 py-2">{m.uraian}</td>
-                        <td className="px-3 py-2 whitespace-nowrap font-semibold">
-                          <span className={m.status === 'Setor' ? 'text-emerald-700' : 'text-amber-700'}>
-                            {m.status}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums">
-                          Rp {fmt(m.nominal)}
-                        </td>
+              <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-80">
+                {sheetRows.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center p-5">
+                    Belum ada baris pajak pada tab {sheetName}.
+                  </p>
+                ) : (
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold text-slate-500 uppercase sticky top-0">
+                      <tr>
+                        <th className="px-2.5 py-2 text-center">No</th>
+                        <th className="px-2.5 py-2 whitespace-nowrap">No. Reg</th>
+                        <th className="px-2.5 py-2 min-w-[220px]">Uraian</th>
+                        <th className="px-2.5 py-2 text-right whitespace-nowrap">Nilai Belanja</th>
+                        <th className="px-2.5 py-2 whitespace-nowrap">Jenis Setoran</th>
+                        <th className="px-2.5 py-2 text-right whitespace-nowrap">Jumlah Setoran</th>
+                        <th className="px-2.5 py-2 whitespace-nowrap">Tgl Transaksi</th>
+                        <th className="px-2.5 py-2 text-center whitespace-nowrap">MAP</th>
+                        <th className="px-2.5 py-2 whitespace-nowrap">Kode Billing</th>
+                        <th className="px-2.5 py-2 whitespace-nowrap">Tgl Bayar</th>
+                        <th className="px-2.5 py-2 text-center whitespace-nowrap">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {sheetRows.map((row, idx) => {
+                        const paid = isTaxSheetRowPaid(row);
+                        return (
+                          <tr key={`${row.no}-${row.noRegistrasi}-${idx}`} className="hover:bg-slate-50 align-top">
+                            <td className="px-2.5 py-2 text-center font-mono text-slate-500">
+                              {row.no || idx + 1}
+                            </td>
+                            <td className="px-2.5 py-2 whitespace-nowrap font-mono text-slate-700">
+                              {row.noRegistrasi || '-'}
+                            </td>
+                            <td className="px-2.5 py-2 whitespace-pre-line text-slate-800">
+                              {row.uraian || '-'}
+                            </td>
+                            <td className="px-2.5 py-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-600">
+                              {row.nilaiBelanja > 0 ? `Rp ${fmt(row.nilaiBelanja)}` : '-'}
+                            </td>
+                            <td className="px-2.5 py-2 whitespace-nowrap text-slate-700">
+                              {row.jenisSetoran || '-'}
+                            </td>
+                            <td className="px-2.5 py-2 text-right font-mono tabular-nums whitespace-nowrap font-semibold text-slate-900">
+                              Rp {fmt(row.jumlahSetoran)}
+                            </td>
+                            <td className="px-2.5 py-2 whitespace-nowrap text-slate-600">
+                              {row.tanggalTransaksi || '-'}
+                            </td>
+                            <td className="px-2.5 py-2 text-center font-mono whitespace-nowrap text-slate-600">
+                              {row.mataAnggaran || '-'}
+                            </td>
+                            <td className="px-2.5 py-2 font-mono whitespace-nowrap text-slate-700">
+                              {row.kodeBilling || '-'}
+                            </td>
+                            <td className="px-2.5 py-2 whitespace-nowrap text-slate-600">
+                              {row.tanggalBayar || '-'}
+                            </td>
+                            <td className="px-2.5 py-2 text-center whitespace-nowrap">
+                              <span
+                                className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                  paid
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                }`}
+                              >
+                                {paid ? 'Disetor' : 'Belum Setor'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
               </div>
             </div>
+          ) : (
+            bkuFallbackTax.matchedRows.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-slate-700">
+                  Rincian Transaksi Pajak Terdeteksi ({bkuFallbackTax.matchedRows.length})
+                </p>
+                <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-52">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 sticky top-0">
+                      <tr>
+                        <th className="px-3 py-2">Tanggal</th>
+                        <th className="px-3 py-2">No. Bukti</th>
+                        <th className="px-3 py-2">Uraian</th>
+                        <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2 text-right">Nominal</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {bkuFallbackTax.matchedRows.map((m, idx) => (
+                        <tr key={idx}>
+                          <td className="px-3 py-2 whitespace-nowrap font-mono">
+                            {formatTanggalIndo(m.tanggal)}
+                          </td>
+                          <td className="px-3 py-2 whitespace-nowrap font-mono">{m.no_bukti || '-'}</td>
+                          <td className="px-3 py-2">{m.uraian}</td>
+                          <td className="px-3 py-2 whitespace-nowrap font-semibold">
+                            <span className={m.status === 'Setor' ? 'text-emerald-700' : 'text-amber-700'}>
+                              {m.status}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono tabular-nums">
+                            Rp {fmt(m.nominal)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )
           )}
         </div>
 
         <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-end gap-2">
-          {sheetUrl && (
+          {activeLinkUrl && (
             <a
-              href={sheetUrl}
+              href={activeLinkUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5"
