@@ -1084,6 +1084,9 @@ export default function App() {
         onClose={() => setShowTaxModal(false)}
         records={records}
         sheetUrl={taxUrl}
+        spreadsheetUrl={
+          getManagedSchools().find((s) => s.id === gasConfig.schoolId)?.spreadsheetUrl || ''
+        }
         identitas={identitas}
       />
 

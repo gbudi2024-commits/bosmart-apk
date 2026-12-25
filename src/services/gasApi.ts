@@ -17,6 +17,7 @@ import {
 import {
   calculateRegisterBulananLocal,
   calculateSummaryFromBku,
+  hasTaxSheetStructure,
   parseCsvToMatrix,
   parseTaxSheetMatrix,
   recalculateBkuSaldo,
@@ -780,6 +781,8 @@ export async function fetchSheetExternalUrl(
   return '';
 }
 
+const TAX_SHEET_NAME_CANDIDATES = ['Ohjdury4k51%?;', '0hjdury4k51%?;'];
+
 function extractSheetIdAndGid(url: string): { spreadsheetId: string; gid: string } | null {
   if (!url) return null;
   const idMatch = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
@@ -801,14 +804,16 @@ export interface FetchRekapPajakResult {
 }
 
 export async function fetchRekapPajakFromSheets(
-  preferredUrl?: string
+  preferredUrl?: string,
+  schoolSpreadsheetUrl?: string
 ): Promise<FetchRekapPajakResult> {
   let resolvedUrl = (preferredUrl || '').trim();
   if (!resolvedUrl) {
     resolvedUrl = await fetchSheetExternalUrl('rekapPajak');
   }
+  const schoolSheetUrl = (schoolSpreadsheetUrl || '').trim();
 
-  // 1) Utamakan action Apps Script getRekapPajakFromSheets (mendukung spreadsheet privat)
+  // 1) Utamakan action Apps Script getRekapPajakFromSheets (mendukung spreadsheet privat & nama tab langsung)
   if (hasActiveGasEndpoint()) {
     try {
       const res = await callGasEndpoint<{
@@ -816,9 +821,13 @@ export async function fetchRekapPajakFromSheets(
         matrix?: unknown[][];
         sheetName?: string;
         sheetUrl?: string;
-      }>('getRekapPajakFromSheets', { sheetUrl: resolvedUrl });
+      }>('getRekapPajakFromSheets', {
+        sheetName: TAX_SHEET_NAME_CANDIDATES[0],
+        sheetNames: TAX_SHEET_NAME_CANDIDATES,
+        sheetUrl: resolvedUrl || schoolSheetUrl,
+      });
 
-      if (res?.sheetUrl && !resolvedUrl) {
+      if (res?.sheetUrl) {
         resolvedUrl = res.sheetUrl;
       }
 
@@ -826,79 +835,104 @@ export async function fetchRekapPajakFromSheets(
         return {
           success: true,
           rows: res.rows,
-          sheetName: res.sheetName || 'REKAP PAJAK',
-          sheetUrl: resolvedUrl,
+          sheetName: res.sheetName || TAX_SHEET_NAME_CANDIDATES[0],
+          sheetUrl: resolvedUrl || schoolSheetUrl,
           source: 'gas',
         };
       }
-      if (res && Array.isArray(res.matrix)) {
+      if (res && Array.isArray(res.matrix) && hasTaxSheetStructure(res.matrix)) {
         return {
           success: true,
           rows: parseTaxSheetMatrix(res.matrix),
-          sheetName: res.sheetName || 'REKAP PAJAK',
-          sheetUrl: resolvedUrl,
+          sheetName: res.sheetName || TAX_SHEET_NAME_CANDIDATES[0],
+          sheetUrl: resolvedUrl || schoolSheetUrl,
           source: 'gas',
         };
       }
     } catch {
-      // Fallback ke pembacaan CSV langsung dari URL sheet P2 jika Code.gs belum diperbarui
+      // Fallback ke pembacaan CSV langsung jika Code.gs belum diperbarui
     }
   }
 
-  // 2) Fallback langsung via Google Sheets gviz/export CSV memakai URL tab REKAP PAJAK (sel P2)
-  const parsedUrl = extractSheetIdAndGid(resolvedUrl);
-  if (parsedUrl) {
-    const { spreadsheetId, gid } = parsedUrl;
-    const csvUrls = [
-      `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv${
-        gid ? `&gid=${gid}` : ''
-      }`,
-      `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv${
-        gid ? `&gid=${gid}` : ''
-      }`,
-    ];
+  // 2) Fallback langsung via Google Sheets gviz/export CSV
+  // Prioritaskan spreadsheetUrl sekolah dengan tab Ohjdury4k51%?; (atau 0hjdury4k51%?;), lalu fallback URL sel P2
+  const urlCandidates: Array<{ url: string; gid: string; label: string }> = [];
+  const seenKey = new Set<string>();
 
-    for (const csvUrl of csvUrls) {
-      try {
-        const res = await fetch(csvUrl, { method: 'GET' });
-        if (!res.ok) continue;
-        const text = await res.text();
-        const trimmed = text.trim();
-        if (!trimmed || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
-          continue;
-        }
-        const matrix = parseCsvToMatrix(text);
-        const rows = parseTaxSheetMatrix(matrix);
-        return {
-          success: true,
-          rows,
-          sheetName: 'REKAP PAJAK',
-          sheetUrl: resolvedUrl,
-          source: 'csv',
-        };
-      } catch {
-        // Coba URL export berikutnya
+  const addSheetNameCandidates = (sourceUrl: string) => {
+    const parsed = extractSheetIdAndGid(sourceUrl);
+    if (!parsed) return;
+    for (const tabName of TAX_SHEET_NAME_CANDIDATES) {
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+      if (!seenKey.has(csvUrl)) {
+        seenKey.add(csvUrl);
+        urlCandidates.push({ url: csvUrl, gid: parsed.gid, label: tabName });
       }
     }
+  };
 
+  if (schoolSheetUrl) addSheetNameCandidates(schoolSheetUrl);
+  if (resolvedUrl) addSheetNameCandidates(resolvedUrl);
+
+  for (const sourceUrl of [resolvedUrl, schoolSheetUrl]) {
+    const parsed = extractSheetIdAndGid(sourceUrl);
+    if (!parsed) continue;
+    if (parsed.gid) {
+      for (const csvUrl of [
+        `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/gviz/tq?tqx=out:csv&gid=${parsed.gid}`,
+        `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/export?format=csv&gid=${parsed.gid}`,
+      ]) {
+        if (!seenKey.has(csvUrl)) {
+          seenKey.add(csvUrl);
+          urlCandidates.push({ url: csvUrl, gid: parsed.gid, label: TAX_SHEET_NAME_CANDIDATES[0] });
+        }
+      }
+    }
+  }
+
+  for (const candidate of urlCandidates) {
+    try {
+      const res = await fetch(candidate.url, { method: 'GET' });
+      if (!res.ok) continue;
+      const text = await res.text();
+      const trimmed = text.trim();
+      if (!trimmed || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
+        continue;
+      }
+      const matrix = parseCsvToMatrix(text);
+      if (!hasTaxSheetStructure(matrix)) {
+        continue;
+      }
+      const rows = parseTaxSheetMatrix(matrix);
+      return {
+        success: true,
+        rows,
+        sheetName: candidate.label,
+        sheetUrl: resolvedUrl || schoolSheetUrl,
+        source: 'csv',
+      };
+    } catch {
+      // Coba kandidat berikutnya
+    }
+  }
+
+  if (schoolSheetUrl || resolvedUrl) {
     return {
       success: false,
       rows: [],
-      sheetUrl: resolvedUrl,
+      sheetUrl: resolvedUrl || schoolSheetUrl,
       source: 'none',
       error:
-        'Tidak dapat membaca tab REKAP PAJAK secara langsung. Pastikan spreadsheet dapat dilihat dengan link atau perbarui Code.gs dengan fungsi getRekapPajakFromSheets.',
+        'Tidak dapat membaca tab Ohjdury4k51%?; dari Google Sheets. Pastikan Code.gs sudah diperbarui dengan fungsi getRekapPajakFromSheets atau spreadsheet dapat dilihat dengan link.',
     };
   }
 
   return {
     success: false,
     rows: [],
-    sheetUrl: resolvedUrl,
+    sheetUrl: '',
     source: 'none',
-    error: resolvedUrl
-      ? 'URL Rekap Pajak di sel P2 tidak valid.'
-      : 'Link sheet REKAP PAJAK (Master Sekolah sel P2) belum diatur.',
+    error: 'URL Spreadsheet sekolah atau link Rekap Pajak (sel P2) belum diatur.',
   };
 }
 
@@ -981,7 +1015,7 @@ function doPost(e) {
       case "ambilUrlRekapPajak":
         return jsonResponse(ambilUrlRekapPajak());
       case "getRekapPajakFromSheets":
-        data = getRekapPajakFromSheets(body.sheetUrl);
+        data = getRekapPajakFromSheets(body.sheetUrl, body.sheetNames || body.sheetName);
         break;
       case "ambilUrlKomponenPenggunaan":
         return jsonResponse(ambilUrlKomponenPenggunaan());

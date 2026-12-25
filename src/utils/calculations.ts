@@ -304,6 +304,30 @@ function parseTaxSheetNumber(val: unknown): number {
   return parseExcelNumber(raw);
 }
 
+export function hasTaxSheetStructure(matrix: unknown[][]): boolean {
+  if (!Array.isArray(matrix) || matrix.length === 0) return false;
+  const norm = (v: unknown) =>
+    String(v ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+  for (let i = 0; i < Math.min(matrix.length, 15); i += 1) {
+    const r = matrix[i];
+    if (!Array.isArray(r)) continue;
+    const joined = r.map(norm).join(' | ');
+    if (
+      joined.includes('URAIAN') &&
+      (joined.includes('JENIS SETORAN') ||
+        joined.includes('JUMLAH SETORAN') ||
+        joined.includes('MATA ANGGARAN') ||
+        joined.includes('KODE BILLING'))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function parseTaxSheetMatrix(matrix: unknown[][]): TaxSheetRow[] {
   if (!Array.isArray(matrix) || matrix.length === 0) return [];
 

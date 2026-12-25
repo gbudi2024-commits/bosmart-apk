@@ -996,47 +996,44 @@ function ambilUrlRekapPajak() {
   }
 }
 
-function getRekapPajakFromSheets(sheetUrlOverride) {
+function getRekapPajakFromSheets(sheetUrlOverride, sheetNameHint) {
   try {
     var activeSs = SpreadsheetApp.getActiveSpreadsheet();
     var targetSheet = null;
     var resolvedUrl = sheetUrlOverride ? String(sheetUrlOverride).trim() : "";
 
-    if (!resolvedUrl) {
-      var urlRes = ambilUrlRekapPajak();
-      if (urlRes && urlRes.success && urlRes.url) {
-        resolvedUrl = urlRes.url;
+    var nameCandidates = ["Ohjdury4k51%?;", "0hjdury4k51%?;"];
+    if (Array.isArray(sheetNameHint)) {
+      for (var h = sheetNameHint.length - 1; h >= 0; h--) {
+        var hn = String(sheetNameHint[h] || "").trim();
+        if (hn && nameCandidates.indexOf(hn) === -1) nameCandidates.unshift(hn);
+      }
+    } else if (sheetNameHint && String(sheetNameHint).trim() !== "") {
+      var singleHint = String(sheetNameHint).trim();
+      if (nameCandidates.indexOf(singleHint) === -1) nameCandidates.unshift(singleHint);
+    }
+
+    // 1) Prioritas utama: buka tab Ohjdury4k51%?; (atau 0hjdury4k51%?;) langsung di spreadsheet sekolah
+    var activeSheets = activeSs.getSheets();
+    for (var n = 0; n < nameCandidates.length && !targetSheet; n++) {
+      var wanted = nameCandidates[n].trim().toLowerCase();
+      var exact = activeSs.getSheetByName(nameCandidates[n]);
+      if (exact) {
+        targetSheet = exact;
+        break;
+      }
+      for (var idx = 0; idx < activeSheets.length; idx++) {
+        if (activeSheets[idx].getName().trim().toLowerCase() === wanted) {
+          targetSheet = activeSheets[idx];
+          break;
+        }
       }
     }
 
-    if (resolvedUrl) {
-      var idMatch = resolvedUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-      var gidMatch = resolvedUrl.match(/[?&#]gid=(\d+)/);
-      var targetSs = activeSs;
-      if (idMatch && idMatch[1] !== activeSs.getId()) {
-        try {
-          targetSs = SpreadsheetApp.openByUrl(resolvedUrl);
-        } catch (openErr) {
-          Logger.log("Tidak dapat openByUrl rekap pajak: " + openErr.message);
-        }
-      }
-      if (gidMatch && targetSs) {
-        var targetGid = Number(gidMatch[1]);
-        var allSheets = targetSs.getSheets();
-        for (var i = 0; i < allSheets.length; i++) {
-          if (allSheets[i].getSheetId() === targetGid) {
-            targetSheet = allSheets[i];
-            break;
-          }
-        }
-      }
-    }
-
-    // Fallback: cari tab yang judul A1:J3 mengandung "REKAP PAJAK"
+    // 2) Fallback: cari tab di spreadsheet aktif yang judul A1:J3 mengandung "REKAP PAJAK"
     if (!targetSheet) {
-      var sheets = activeSs.getSheets();
-      for (var s = 0; s < sheets.length; s++) {
-        var sh = sheets[s];
+      for (var s = 0; s < activeSheets.length; s++) {
+        var sh = activeSheets[s];
         var lastRow = Math.min(sh.getLastRow(), 3);
         var lastCol = Math.min(sh.getLastColumn(), 10);
         if (lastRow > 0 && lastCol > 0) {
@@ -1052,10 +1049,42 @@ function getRekapPajakFromSheets(sheetUrlOverride) {
       }
     }
 
+    // 3) Fallback terakhir: cek URL / gid pada Master Sekolah!P2
+    if (!targetSheet) {
+      if (!resolvedUrl && typeof ambilUrlRekapPajak === "function") {
+        var urlRes = ambilUrlRekapPajak();
+        if (urlRes && urlRes.success && urlRes.url) {
+          resolvedUrl = urlRes.url;
+        }
+      }
+      if (resolvedUrl) {
+        var idMatch = resolvedUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        var gidMatch = resolvedUrl.match(/[?&#]gid=(\d+)/);
+        var targetSs = activeSs;
+        if (idMatch && idMatch[1] !== activeSs.getId()) {
+          try {
+            targetSs = SpreadsheetApp.openByUrl(resolvedUrl);
+          } catch (openErr) {
+            Logger.log("Tidak dapat openByUrl rekap pajak: " + openErr.message);
+          }
+        }
+        if (gidMatch && targetSs) {
+          var targetGid = Number(gidMatch[1]);
+          var allSheets = targetSs.getSheets();
+          for (var i = 0; i < allSheets.length; i++) {
+            if (allSheets[i].getSheetId() === targetGid) {
+              targetSheet = allSheets[i];
+              break;
+            }
+          }
+        }
+      }
+    }
+
     if (!targetSheet) {
       return {
         sheetName: "",
-        sheetUrl: resolvedUrl,
+        sheetUrl: resolvedUrl || activeSs.getUrl(),
         matrix: []
       };
     }
@@ -1066,7 +1095,7 @@ function getRekapPajakFromSheets(sheetUrlOverride) {
 
     return {
       sheetName: targetSheet.getName(),
-      sheetUrl: resolvedUrl || (activeSs.getUrl() + "#gid=" + targetSheet.getSheetId()),
+      sheetUrl: activeSs.getUrl() + "#gid=" + targetSheet.getSheetId(),
       matrix: matrix
     };
   } catch (error) {
@@ -1206,7 +1235,7 @@ function doPost(e) {
       case "ambilUrlRekapPajak":
         return jsonResponse(ambilUrlRekapPajak());
       case "getRekapPajakFromSheets":
-        data = getRekapPajakFromSheets(body.sheetUrl);
+        data = getRekapPajakFromSheets(body.sheetUrl, body.sheetNames || body.sheetName);
         break;
       case "ambilUrlKomponenPenggunaan":
         return jsonResponse(ambilUrlKomponenPenggunaan());

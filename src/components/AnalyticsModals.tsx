@@ -141,6 +141,7 @@ export const ReconciliationModal: React.FC<AnalyticsModalBaseProps> = ({
 
 interface TaxRecapModalProps extends AnalyticsModalBaseProps {
   identitas: IdentitasSekolah;
+  spreadsheetUrl?: string;
 }
 
 export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
@@ -148,12 +149,13 @@ export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
   onClose,
   records,
   sheetUrl,
+  spreadsheetUrl,
   identitas,
 }) => {
   const [sheetRows, setSheetRows] = useState<TaxSheetRow[] | null>(null);
   const [resolvedSheetUrl, setResolvedSheetUrl] = useState<string>(sheetUrl);
   const [sheetSource, setSheetSource] = useState<'gas' | 'csv' | 'none'>('none');
-  const [sheetName, setSheetName] = useState<string>('REKAP PAJAK');
+  const [sheetName, setSheetName] = useState<string>('Ohjdury4k51%?;');
   const [loadingSheet, setLoadingSheet] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
 
@@ -165,28 +167,31 @@ export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
     setLoadingSheet(true);
     setSheetError(null);
     try {
-      const res = await fetchRekapPajakFromSheets(urlOverride ?? (sheetUrl || undefined));
+      const res = await fetchRekapPajakFromSheets(
+        urlOverride ?? (sheetUrl || undefined),
+        spreadsheetUrl
+      );
       if (res.sheetUrl) setResolvedSheetUrl(res.sheetUrl);
       if (res.success) {
         setSheetRows(res.rows);
         setSheetSource(res.source);
-        setSheetName(res.sheetName || 'REKAP PAJAK');
+        setSheetName(res.sheetName || 'Ohjdury4k51%?;');
         setSheetError(null);
       } else {
         setSheetRows(null);
         setSheetSource('none');
-        setSheetError(res.error || 'Gagal memuat data REKAP PAJAK dari Google Sheets.');
+        setSheetError(res.error || 'Gagal memuat data tab Ohjdury4k51%?; dari Google Sheets.');
       }
     } catch (err) {
       setSheetRows(null);
       setSheetSource('none');
       setSheetError(
-        err instanceof Error ? err.message : 'Gagal memuat data REKAP PAJAK dari Google Sheets.'
+        err instanceof Error ? err.message : 'Gagal memuat data tab Ohjdury4k51%?; dari Google Sheets.'
       );
     } finally {
       setLoadingSheet(false);
     }
-  }, [sheetUrl]);
+  }, [sheetUrl, spreadsheetUrl]);
 
   useEffect(() => {
     if (isOpen) {
