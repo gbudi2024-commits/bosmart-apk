@@ -112,7 +112,26 @@ function clearBosmartSessionStorage() {
   sessionStorage.removeItem('bosmart_logged_in_data');
 }
 
+function isSuperuserRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  if (cleanPath === '/superuser') return true;
+  if (window.location.hash.toLowerCase() === '#superuser') return true;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('portal')?.toLowerCase() === 'superuser';
+}
+
 export default function App() {
+  const [isSuperuserPortal, setIsSuperuserPortal] = useState<boolean>(() => isSuperuserRoute());
+  useEffect(() => {
+    const syncRoute = () => setIsSuperuserPortal(isSuperuserRoute());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
   const [gasConfig, setGasConfig] = useState<GasConfig>(() => getGasConfig());
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     const authed =
@@ -354,10 +373,13 @@ export default function App() {
       selectedSchool || getManagedSchools().find((s) => s.id === gasConfig.schoolId) || getManagedSchools()[0];
 
     if (!targetSchool) {
-      return { ok: false, error: 'Sekolah tidak ditemukan di data Superuser.' };
+      return { ok: false, error: 'Sekolah tidak ditemukan di database.' };
     }
     if (targetSchool.status === 'locked') {
-      return { ok: false, error: 'Akses sekolah ini sedang dikunci oleh Superuser.' };
+      return {
+        ok: false,
+        error: 'Akses sekolah ini sedang dinonaktifkan sementara. Hubungi administrator.',
+      };
     }
 
     activateSchoolContext(targetSchool);
@@ -676,8 +698,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {!isAuthenticated ? (
-        <LoginScreen onLogin={handleLogin} />
+      {!isAuthenticated || (isSuperuserPortal && authRole !== 'superadmin') ? (
+        <LoginScreen
+          portalMode={isSuperuserPortal ? 'superadmin' : 'school'}
+          onLogin={handleLogin}
+        />
       ) : authRole === 'superadmin' && !isSuperAdminViewingSchool ? (
         <SuperAdminDashboard
           onEnterSchoolDashboard={handleEnterSchoolDashboard}

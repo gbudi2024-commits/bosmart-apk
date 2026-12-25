@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Building2, Lock, RefreshCw, ShieldCheck, User } from 'lucide-react';
+import { ArrowLeft, Lock, RefreshCw, ShieldCheck, User } from 'lucide-react';
 import { BosmartLogo } from './BosmartLogo';
 import { AuthRole, ManagedSchool } from '../types/bosmart';
 import {
@@ -12,6 +12,7 @@ import { getGasConfig } from '../services/gasApi';
 import { OfflineDesktopLauncher, OfflineIndicator } from './OfflineDesktopControls';
 
 interface LoginScreenProps {
+  portalMode?: AuthRole;
   onLogin: (
     username: string,
     password: string,
@@ -20,8 +21,8 @@ interface LoginScreenProps {
   ) => Promise<{ ok: boolean; error?: string }>;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
-  const [role, setRole] = useState<AuthRole>('school');
+export const LoginScreen: React.FC<LoginScreenProps> = ({ portalMode = 'school', onLogin }) => {
+  const role: AuthRole = portalMode === 'superadmin' ? 'superadmin' : 'school';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -88,19 +89,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   );
   const showSuperAdminHint = isUsingDefaultSuperAdminPassword();
 
-  const handleRoleSwitch = (nextRole: AuthRole) => {
-    setRole(nextRole);
+  useEffect(() => {
     setError('');
     setUsername('');
     setPassword('');
-  };
+  }, [role]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
     if (role === 'school' && activeSchool?.status === 'locked') {
-      setError('Akses sekolah ini sedang dikunci oleh Superuser.');
+      setError('Akses sekolah ini sedang dinonaktifkan sementara. Hubungi administrator.');
       return;
     }
 
@@ -123,7 +123,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
         } else if (role === 'superadmin') {
           setError('Username atau password Superuser tidak sesuai.');
         } else {
-          setError('Username atau password tidak sesuai dengan data Superuser.');
+          setError('Username atau password sekolah tidak sesuai.');
         }
       }
     } catch (err) {
@@ -138,10 +138,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
       <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-8 space-y-6">
         <div className="text-center space-y-2">
           <div className="w-14 h-14 mx-auto flex items-center justify-center">
-            <BosmartLogo className="w-14 h-14" />
+            {role === 'superadmin' ? (
+              <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+                <ShieldCheck className="w-7 h-7" />
+              </div>
+            ) : (
+              <BosmartLogo className="w-14 h-14" />
+            )}
           </div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Selamat Datang di BOSMART
+            {role === 'superadmin' ? 'Portal Superuser BOSMART' : 'Selamat Datang di BOSMART'}
           </h1>
           <p className="text-xs text-slate-500">
             Aplikasi Pembantu Laporan BOSP &middot;{' '}
@@ -151,34 +157,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
               ? 'Terhubung ke Database'
               : 'Mode Browser Lokal'}
           </p>
-        </div>
-
-        {/* Role Switcher */}
-        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
-          <button
-            type="button"
-            onClick={() => handleRoleSwitch('school')}
-            className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              role === 'school'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>Operator Sekolah</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleRoleSwitch('superadmin')}
-            className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              role === 'superadmin'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Superuser</span>
-          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -193,13 +171,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                   disabled={syncingPortal}
                   onClick={() => void refreshFromPortal()}
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer disabled:opacity-60"
-                  title="Tarik ulang daftar sekolah dari Database Superuser"
+                  title="Perbarui daftar sekolah dari Database"
                 >
                   <RefreshCw className={`w-3 h-3 ${syncingPortal ? 'animate-spin' : ''}`} />
                   <span>
                     {syncingPortal
                       ? 'Menyinkronkan online...'
-                      : `Data dari Superuser (${schools.length})`}
+                      : `Perbarui Sekolah (${schools.length})`}
                   </span>
                 </button>
               </div>
@@ -283,22 +261,36 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
         </form>
 
         <div className="pt-4 border-t border-slate-100 space-y-3 text-center text-[11px] text-slate-500">
-          <OfflineDesktopLauncher currentApp="bosmart" requireSuperAdmin />
-          <div>
-            {role === 'superadmin' ? (
-              <span>
-                {showSuperAdminHint
-                  ? 'Login awal: superadmin / bosmart2026 (dapat diubah di Master & Keamanan)'
-                  : `Kontroler Superuser · ${schools.length} sekolah terdaftar`}
-              </span>
-            ) : (
+          {role === 'superadmin' && (
+            <>
+              <OfflineDesktopLauncher currentApp="bosmart" requireSuperAdmin />
+              <div>
+                <span>
+                  {showSuperAdminHint
+                    ? 'Login awal: superadmin / bosmart2026 (dapat diubah di Master & Keamanan)'
+                    : `Kontroler Superuser · ${schools.length} sekolah terdaftar`}
+                </span>
+              </div>
+              <div>
+                <a
+                  href="/"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Kembali ke Login Operator Sekolah</span>
+                </a>
+              </div>
+            </>
+          )}
+          {role === 'school' && (
+            <div>
               <span>
                 {activeSchool
-                  ? `${activeSchool.namaSekolah} · Koneksi dari Superuser · Akun dari Database Sekolah`
-                  : 'Koneksi dikelola Superuser · Akun Operator dari Database Sekolah'}
+                  ? `${activeSchool.namaSekolah} · Terhubung ke Database Sekolah`
+                  : 'Akun Operator terhubung ke Database Sekolah'}
               </span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
       <OfflineIndicator />
