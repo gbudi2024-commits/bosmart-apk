@@ -1100,9 +1100,11 @@ export const DataEnrichmentModal: React.FC<DataEnrichmentModalProps> = ({
         </div>
 
         <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-2">
-          <span className="text-xs text-slate-500">
-            Fokus perbaikan: bedakan nama barang yang sama di <strong>RAPBS</strong> dan{' '}
-            <strong>BKU</strong>.
+          <span className="text-xs text-slate-500 flex-1 min-w-[240px] leading-relaxed">
+            <strong>Fokus Perbaikan:</strong> Lakukan penyesuaian nama barang yang sama berdasarkan
+            spesifikasi atau karakteristik masing-masing pada dokumen <strong>RAPBS</strong> dan{' '}
+            <strong>BKU</strong>. Pastikan penamaan barang telah sesuai dan konsisten pada kedua
+            dokumen, kemudian unggah kembali dokumen yang telah diperbaiki.
           </span>
           <button
             type="button"
