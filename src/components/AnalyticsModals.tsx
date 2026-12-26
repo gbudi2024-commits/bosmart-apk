@@ -893,7 +893,7 @@ export const DataEnrichmentModal: React.FC<DataEnrichmentModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 w-full max-w-6xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white border border-slate-200 w-full max-w-7xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -950,15 +950,20 @@ export const DataEnrichmentModal: React.FC<DataEnrichmentModalProps> = ({
 
           <div className="p-4 bg-amber-50/80 border border-amber-200 rounded-xl flex items-start gap-3 text-xs text-amber-950">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-bold text-amber-900">Keterangan & Cara Perbaikan</p>
+            <div className="space-y-1.5 leading-relaxed">
+              <p className="font-bold text-amber-900">Keterangan &amp; Cara Perbaikan</p>
               <p>
-                <strong>Alasan:</strong> Terdapat perbedaan harga di barang yang sama.
+                <strong>Alasan:</strong> Terdapat perbedaan harga pada barang dengan nama atau jenis
+                yang sama, sehingga perlu dilakukan penyesuaian identitas barang agar tidak
+                menimbulkan ketidaksesuaian data.
               </p>
               <p>
-                <strong>Cara Memperbaiki:</strong> Bedakan nama barangnya (misalkan: yang satu{' '}
-                <em>Kertas Linen</em>, yang satu <em>Kertas Linen A4</em>). Perbaiki di{' '}
-                <strong>RAPBS</strong> dan <strong>BKU</strong>-nya.
+                <strong>Cara Memperbaiki:</strong> Lakukan pembedaan nama barang sesuai dengan
+                spesifikasi atau karakteristik masing-masing barang. Sebagai contoh, barang yang
+                sebelumnya sama-sama tercatat sebagai <em>Kertas Linen</em> dapat dibedakan menjadi{' '}
+                <em>Kertas Linen</em> dan <em>Kertas Linen A4</em>. Selanjutnya, lakukan penyesuaian
+                data pada dokumen <strong>RAPBS</strong> dan <strong>BKU</strong> agar nama barang
+                serta pencatatan harganya konsisten dan sesuai.
               </p>
             </div>
           </div>
