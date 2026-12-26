@@ -9,6 +9,7 @@ import {
   ShopProfile,
   SummaryBku,
   TaxSheetRow,
+  RekonSheetData,
 } from '../types/bosmart';
 import {
   saveOfflineCredentialCache,
@@ -17,8 +18,10 @@ import {
 import {
   calculateRegisterBulananLocal,
   calculateSummaryFromBku,
+  hasRekonSheetStructure,
   hasTaxSheetStructure,
   parseCsvToMatrix,
+  parseRekonSheetMatrix,
   parseTaxSheetMatrix,
   recalculateBkuSaldo,
 } from '../utils/calculations';
@@ -1058,6 +1061,125 @@ export async function fetchRekapPajakFromSheets(
   };
 }
 
+const REKON_SHEET_NAME_CANDIDATES = ['Kcvmerop&%$?'];
+
+export interface FetchRekonsiliasiResult {
+  success: boolean;
+  data: RekonSheetData | null;
+  sheetName?: string;
+  sheetUrl: string;
+  source: 'gas' | 'csv' | 'none';
+  error?: string;
+}
+
+export async function fetchRekonsiliasiFromSheets(
+  preferredUrl?: string,
+  schoolSpreadsheetUrl?: string
+): Promise<FetchRekonsiliasiResult> {
+  let resolvedUrl = (preferredUrl || '').trim();
+  if (!resolvedUrl) {
+    resolvedUrl = await fetchSheetExternalUrl('rekonsiliasi');
+  }
+  const schoolSheetUrl = (schoolSpreadsheetUrl || '').trim();
+
+  // 1) Utamakan action Apps Script getRekonsiliasiFromSheets (mendukung spreadsheet privat)
+  if (hasActiveGasEndpoint()) {
+    try {
+      const res = await callGasEndpoint<{
+        matrix?: unknown[][];
+        sheetName?: string;
+        sheetUrl?: string;
+      }>('getRekonsiliasiFromSheets', {
+        sheetName: REKON_SHEET_NAME_CANDIDATES[0],
+        sheetNames: REKON_SHEET_NAME_CANDIDATES,
+        sheetUrl: resolvedUrl || schoolSheetUrl,
+      });
+
+      if (res?.sheetUrl) {
+        resolvedUrl = res.sheetUrl;
+      }
+
+      if (res && Array.isArray(res.matrix) && hasRekonSheetStructure(res.matrix)) {
+        return {
+          success: true,
+          data: parseRekonSheetMatrix(res.matrix),
+          sheetName: res.sheetName || REKON_SHEET_NAME_CANDIDATES[0],
+          sheetUrl: resolvedUrl || schoolSheetUrl,
+          source: 'gas',
+        };
+      }
+    } catch {
+      // Fallback ke pembacaan CSV langsung jika Code.gs belum diperbarui
+    }
+  }
+
+  // 2) Fallback langsung via Google Sheets gviz/export CSV
+  const urlCandidates: Array<{ url: string; label: string }> = [];
+  const seenKey = new Set<string>();
+
+  const addSheetNameCandidates = (sourceUrl: string) => {
+    const parsed = extractSheetIdAndGid(sourceUrl);
+    if (!parsed) return;
+    for (const tabName of REKON_SHEET_NAME_CANDIDATES) {
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}&headers=0`;
+      if (!seenKey.has(csvUrl)) {
+        seenKey.add(csvUrl);
+        urlCandidates.push({ url: csvUrl, label: tabName });
+      }
+    }
+  };
+
+  if (schoolSheetUrl) addSheetNameCandidates(schoolSheetUrl);
+  if (resolvedUrl) addSheetNameCandidates(resolvedUrl);
+
+  for (const sourceUrl of [resolvedUrl, schoolSheetUrl]) {
+    const parsed = extractSheetIdAndGid(sourceUrl);
+    if (!parsed || !parsed.gid) continue;
+    for (const csvUrl of [
+      `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/gviz/tq?tqx=out:csv&gid=${parsed.gid}&headers=0`,
+      `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/export?format=csv&gid=${parsed.gid}`,
+    ]) {
+      if (!seenKey.has(csvUrl)) {
+        seenKey.add(csvUrl);
+        urlCandidates.push({ url: csvUrl, label: REKON_SHEET_NAME_CANDIDATES[0] });
+      }
+    }
+  }
+
+  for (const candidate of urlCandidates) {
+    try {
+      const res = await fetch(candidate.url, { method: 'GET' });
+      if (!res.ok) continue;
+      const text = await res.text();
+      const trimmed = text.trim();
+      if (!trimmed || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
+        continue;
+      }
+      const matrix = parseCsvToMatrix(text);
+      if (!hasRekonSheetStructure(matrix)) {
+        continue;
+      }
+      return {
+        success: true,
+        data: parseRekonSheetMatrix(matrix),
+        sheetName: candidate.label,
+        sheetUrl: resolvedUrl || schoolSheetUrl,
+        source: 'csv',
+      };
+    } catch {
+      // Coba kandidat berikutnya
+    }
+  }
+
+  return {
+    success: false,
+    data: null,
+    sheetUrl: resolvedUrl || schoolSheetUrl,
+    source: 'none',
+    error: 'Gagal memuat data rekonsiliasi dari Database.',
+  };
+}
+
 export const GAS_CODE_TEMPLATE = `// PENTING: JANGAN HAPUS / MENIMPA isi file Code.gs Anda yang sudah ada!
 // 1. Buka Google Sheets Anda -> menu Ekstensi (Extensions) -> Apps Script.
 // 2. Scroll ke bagian PALING BAWAH file Code.gs Anda, lalu tempelkan doPost(e) & jsonResponse(obj) ini.
@@ -1137,6 +1259,9 @@ function doPost(e) {
         break;
       case "ambilUrlRekonsiliasi":
         return jsonResponse(ambilUrlRekonsiliasi());
+      case "getRekonsiliasiFromSheets":
+        data = getRekonsiliasiFromSheets(body.sheetUrl, body.sheetNames || body.sheetName);
+        break;
       case "ambilUrlRekapPajak":
         return jsonResponse(ambilUrlRekapPajak());
       case "getRekapPajakFromSheets":

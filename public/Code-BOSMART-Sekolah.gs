@@ -77,6 +77,9 @@ function doPost(e) {
         break;
       case "ambilUrlRekonsiliasi":
         return jsonResponse(ambilUrlRekonsiliasi());
+      case "getRekonsiliasiFromSheets":
+        data = getRekonsiliasiFromSheets(body.sheetUrl, body.sheetNames || body.sheetName);
+        break;
       case "ambilUrlRekapPajak":
         return jsonResponse(ambilUrlRekapPajak());
       case "getRekapPajakFromSheets":
@@ -200,6 +203,70 @@ function getDaftarMenuMakan() {
     options.push(item);
   }
   return options;
+}
+
+function getRekonsiliasiFromSheets(sheetUrlOverride, sheetNameHint) {
+  var activeSs = SpreadsheetApp.getActiveSpreadsheet();
+  var targetSheet = null;
+  var resolvedUrl = sheetUrlOverride ? String(sheetUrlOverride).trim() : "";
+
+  var nameCandidates = ["Kcvmerop&%$?"];
+  if (Array.isArray(sheetNameHint)) {
+    for (var h = sheetNameHint.length - 1; h >= 0; h--) {
+      var hn = String(sheetNameHint[h] || "").trim();
+      if (hn && nameCandidates.indexOf(hn) === -1) nameCandidates.unshift(hn);
+    }
+  } else if (sheetNameHint && String(sheetNameHint).trim() !== "") {
+    var singleHint = String(sheetNameHint).trim();
+    if (nameCandidates.indexOf(singleHint) === -1) nameCandidates.unshift(singleHint);
+  }
+
+  var activeSheets = activeSs.getSheets();
+  for (var n = 0; n < nameCandidates.length && !targetSheet; n++) {
+    var wanted = nameCandidates[n].trim().toLowerCase();
+    var exact = activeSs.getSheetByName(nameCandidates[n]);
+    if (exact) {
+      targetSheet = exact;
+      break;
+    }
+    for (var idx = 0; idx < activeSheets.length; idx++) {
+      if (activeSheets[idx].getName().trim().toLowerCase() === wanted) {
+        targetSheet = activeSheets[idx];
+        break;
+      }
+    }
+  }
+
+  if (!targetSheet) {
+    for (var s = 0; s < activeSheets.length; s++) {
+      var sh = activeSheets[s];
+      var lastRow = Math.min(sh.getLastRow(), 5);
+      var lastCol = Math.min(sh.getLastColumn(), 6);
+      if (lastRow > 0 && lastCol > 0) {
+        var topText = sh.getRange(1, 1, lastRow, lastCol).getDisplayValues()
+          .map(function(row) { return row.join(" "); })
+          .join(" ")
+          .toUpperCase();
+        if (topText.indexOf("KOMPONEN PENGGUNAAN") !== -1) {
+          targetSheet = sh;
+          break;
+        }
+      }
+    }
+  }
+
+  if (!targetSheet) {
+    return { sheetName: "", sheetUrl: resolvedUrl || activeSs.getUrl(), matrix: [] };
+  }
+
+  var lr = targetSheet.getLastRow();
+  var lc = Math.max(targetSheet.getLastColumn(), 5);
+  var matrix = lr > 0 ? targetSheet.getRange(1, 1, lr, lc).getDisplayValues() : [];
+  return {
+    sheetName: targetSheet.getName(),
+    sheetUrl: activeSs.getUrl() + "#gid=" + targetSheet.getSheetId(),
+    matrix: matrix
+  };
 }
 
 function jsonResponse(obj) {

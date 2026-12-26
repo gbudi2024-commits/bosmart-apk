@@ -190,3 +190,32 @@ export interface TaxSheetRow {
   tanggalBayar: string;
 }
 
+export interface RekonKomponenRow {
+  komponen: string;
+  anggaran: number;
+  tahap1: number;
+  tahap2: number;
+  totalRealisasi: number;
+}
+
+export interface RekonBulananSheetRow {
+  bulan: string;
+  penerimaan: number;
+  pengeluaran: number;
+  saldo: number;
+}
+
+export interface RekonSheetData {
+  komponenRows: RekonKomponenRow[];
+  totalAnggaran: number;
+  totalTahap1: number;
+  totalTahap2: number;
+  totalRealisasi: number;
+  bulananRows: RekonBulananSheetRow[];
+  bulananTotalPenerimaan: number;
+  bulananTotalPengeluaran: number;
+  bulananSaldoAkhir: number;
+  bulananSelisih: number | null;
+  periodeLabel?: string;
+}
+

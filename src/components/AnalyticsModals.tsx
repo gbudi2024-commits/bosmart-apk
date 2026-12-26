@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Loader2, Printer, RefreshCw, X } from 'lucide-react';
-import { BkuRecord, IdentitasSekolah, RapbsRow, TaxSheetRow } from '../types/bosmart';
+import {
+  BkuRecord,
+  IdentitasSekolah,
+  RapbsRow,
+  RekonSheetData,
+  TaxSheetRow,
+} from '../types/bosmart';
 import {
   calculateComponentUsage,
   calculateReconciliation,
@@ -8,7 +14,7 @@ import {
   isTaxSheetRowPaid,
   summarizeTaxSheetRows,
 } from '../utils/calculations';
-import { fetchRekapPajakFromSheets } from '../services/gasApi';
+import { fetchRekapPajakFromSheets, fetchRekonsiliasiFromSheets } from '../services/gasApi';
 import { fmt, formatTanggalIndo } from '../utils/formatters';
 import { buildTaxRecapPrintHtml, printHtmlViaIframe } from '../utils/printTemplates';
 
@@ -19,120 +25,344 @@ interface AnalyticsModalBaseProps {
   sheetUrl: string;
 }
 
-export const ReconciliationModal: React.FC<AnalyticsModalBaseProps> = ({
+interface ReconciliationModalProps extends AnalyticsModalBaseProps {
+  spreadsheetUrl?: string;
+}
+
+export const ReconciliationModal: React.FC<ReconciliationModalProps> = ({
   isOpen,
   onClose,
   records,
   sheetUrl,
+  spreadsheetUrl,
 }) => {
-  const rekon = useMemo(() => calculateReconciliation(records), [records]);
+  const [sheetData, setSheetData] = useState<RekonSheetData | null>(null);
+  const [loadingSheet, setLoadingSheet] = useState(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+
+  const loadFromSheets = useCallback(async () => {
+    setLoadingSheet(true);
+    setSheetError(null);
+    try {
+      const res = await fetchRekonsiliasiFromSheets(sheetUrl || undefined, spreadsheetUrl);
+      if (res.success && res.data) {
+        setSheetData(res.data);
+        setSheetError(null);
+      } else {
+        setSheetData(null);
+        setSheetError(res.error || 'Gagal memuat data rekonsiliasi dari Database.');
+      }
+    } catch (err) {
+      setSheetData(null);
+      setSheetError(
+        err instanceof Error ? err.message : 'Gagal memuat data rekonsiliasi dari Database.'
+      );
+    } finally {
+      setLoadingSheet(false);
+    }
+  }, [sheetUrl, spreadsheetUrl]);
+
+  useEffect(() => {
+    if (isOpen) {
+      void loadFromSheets();
+    }
+  }, [isOpen, loadFromSheets]);
+
+  const localRekon = useMemo(() => calculateReconciliation(records), [records]);
 
   if (!isOpen) return null;
 
+  const isUsingSheets = sheetData !== null;
+  const isSheetBalanced =
+    sheetData?.bulananSelisih !== null && sheetData?.bulananSelisih !== undefined
+      ? Math.abs(sheetData.bulananSelisih) < 1
+      : true;
+
   return (
     <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 w-full max-w-4xl rounded-2xl overflow-hidden flex flex-col max-h-[88vh]">
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
-          <div>
-            <h3 className="font-bold text-slate-900 text-sm">Rekonsiliasi BKU Bulanan & Tahap</h3>
-            <p className="text-xs text-slate-500">
-              Dihitung otomatis dari {records.length} transaksi BKU aktif
+      <div className="bg-white border border-slate-200 w-full max-w-5xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-bold text-slate-900 text-sm">Rekonsiliasi BKU Bulanan & Tahap</h3>
+              {loadingSheet ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Menghubungkan ke Database...
+                </span>
+              ) : isUsingSheets ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Terkoneksi
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                  Cadangan BKU Lokal
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {isUsingSheets
+                ? 'Data langsung diambil dari Database.'
+                : `Dihitung otomatis dari ${records.length} transaksi BKU aktif`}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void loadFromSheets()}
+              disabled={loadingSheet}
+              title="Muat ulang data rekonsiliasi dari Database"
+              className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingSheet ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Muat Ulang</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 rounded-lg cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-5 overflow-y-auto space-y-5 flex-1">
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
-              <p className="text-[11px] font-semibold text-slate-500">Total Penerimaan</p>
-              <p className="text-sm font-bold font-mono tabular-nums text-emerald-700 mt-1">
-                Rp {fmt(rekon.totalPenerimaan)}
-              </p>
+          {!loadingSheet && sheetError && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
+              <p className="font-semibold">Menampilkan perhitungan sementara dari BKU lokal</p>
+              <p className="mt-0.5 text-amber-800">{sheetError}</p>
             </div>
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
-              <p className="text-[11px] font-semibold text-slate-500">Belanja Tahap 1 (Jan–Jun)</p>
-              <p className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-1">
-                Rp {fmt(rekon.tahap1Pengeluaran)}
-              </p>
-            </div>
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
-              <p className="text-[11px] font-semibold text-slate-500">Belanja Tahap 2 (Jul–Des)</p>
-              <p className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-1">
-                Rp {fmt(rekon.tahap2Pengeluaran)}
-              </p>
-            </div>
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
-              <p className="text-[11px] font-semibold text-slate-500">Saldo Akhir BKU</p>
-              <p className="text-sm font-bold font-mono tabular-nums text-indigo-700 mt-1">
-                Rp {fmt(rekon.saldoAkhir)}
-              </p>
-            </div>
-          </div>
+          )}
 
-          <div className="border border-slate-200 rounded-xl overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
-                <tr>
-                  <th className="px-3.5 py-2.5">Bulan</th>
-                  <th className="px-3.5 py-2.5 text-center">Transaksi</th>
-                  <th className="px-3.5 py-2.5 text-right">Penerimaan</th>
-                  <th className="px-3.5 py-2.5 text-right">Pengeluaran</th>
-                  <th className="px-3.5 py-2.5 text-right">Saldo Kumulatif</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {rekon.rows.map((row) => (
-                  <tr key={row.monthCode} className="hover:bg-slate-50">
-                    <td className="px-3.5 py-2.5 font-medium text-slate-800">{row.monthName}</td>
-                    <td className="px-3.5 py-2.5 text-center font-mono tabular-nums text-slate-500">
-                      {row.jumlahTransaksi}
-                    </td>
-                    <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-emerald-700">
-                      Rp {fmt(row.penerimaan)}
-                    </td>
-                    <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-rose-700">
-                      Rp {fmt(row.pengeluaran)}
-                    </td>
-                    <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-slate-900">
-                      Rp {fmt(row.saldoKumulatif)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {isUsingSheets ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[11px] font-semibold text-slate-500">Total Anggaran</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-1">
+                    Rp {fmt(sheetData.totalAnggaran)}
+                  </p>
+                </div>
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[11px] font-semibold text-slate-500">Realisasi Tahap 1</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-emerald-700 mt-1">
+                    Rp {fmt(sheetData.totalTahap1)}
+                  </p>
+                </div>
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[11px] font-semibold text-slate-500">Realisasi Tahap 2</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-indigo-700 mt-1">
+                    Rp {fmt(sheetData.totalTahap2)}
+                  </p>
+                </div>
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[11px] font-semibold text-slate-500">Total Realisasi</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-1">
+                    Rp {fmt(sheetData.totalRealisasi)}
+                  </p>
+                </div>
+              </div>
+
+              {sheetData.komponenRows.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-slate-700">
+                      Komponen Penggunaan Dana BOS
+                    </p>
+                    {sheetData.periodeLabel && (
+                      <span className="text-[11px] text-slate-500">{sheetData.periodeLabel}</span>
+                    )}
+                  </div>
+                  <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                        <tr>
+                          <th className="px-3.5 py-2.5 min-w-[260px]">Komponen Penggunaan Dana BOS</th>
+                          <th className="px-3.5 py-2.5 text-right whitespace-nowrap">Anggaran</th>
+                          <th className="px-3.5 py-2.5 text-right whitespace-nowrap">Tahap 1</th>
+                          <th className="px-3.5 py-2.5 text-right whitespace-nowrap">Tahap 2</th>
+                          <th className="px-3.5 py-2.5 text-right whitespace-nowrap">Total Realisasi</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {sheetData.komponenRows.map((row, idx) => (
+                          <tr key={`${row.komponen}-${idx}`} className="hover:bg-slate-50">
+                            <td className="px-3.5 py-2 font-medium text-slate-800">{row.komponen}</td>
+                            <td className="px-3.5 py-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-700">
+                              Rp {fmt(row.anggaran)}
+                            </td>
+                            <td className="px-3.5 py-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-700">
+                              Rp {fmt(row.tahap1)}
+                            </td>
+                            <td className="px-3.5 py-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-700">
+                              Rp {fmt(row.tahap2)}
+                            </td>
+                            <td className="px-3.5 py-2 text-right font-mono tabular-nums whitespace-nowrap font-semibold text-slate-900">
+                              Rp {fmt(row.totalRealisasi)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-slate-50 border-t border-slate-200 font-bold text-slate-900">
+                        <tr>
+                          <td className="px-3.5 py-2.5">Jumlah</td>
+                          <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                            Rp {fmt(sheetData.totalAnggaran)}
+                          </td>
+                          <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-emerald-700">
+                            Rp {fmt(sheetData.totalTahap1)}
+                          </td>
+                          <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-indigo-700">
+                            Rp {fmt(sheetData.totalTahap2)}
+                          </td>
+                          <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                            Rp {fmt(sheetData.totalRealisasi)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {sheetData.bulananRows.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-slate-700">
+                    Rekapitulasi Bulanan ({sheetData.bulananRows.length} bulan)
+                  </p>
+                  <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                        <tr>
+                          <th className="px-3.5 py-2.5">Bulan</th>
+                          <th className="px-3.5 py-2.5 text-right whitespace-nowrap">Penerimaan</th>
+                          <th className="px-3.5 py-2.5 text-right whitespace-nowrap">Pengeluaran</th>
+                          <th className="px-3.5 py-2.5 text-right whitespace-nowrap">Saldo</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {sheetData.bulananRows.map((row, idx) => (
+                          <tr key={`${row.bulan}-${idx}`} className="hover:bg-slate-50">
+                            <td className="px-3.5 py-2.5 font-medium text-slate-800">{row.bulan}</td>
+                            <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-emerald-700">
+                              Rp {fmt(row.penerimaan)}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-rose-700">
+                              Rp {fmt(row.pengeluaran)}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap font-semibold text-slate-900">
+                              Rp {fmt(row.saldo)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-slate-50 border-t border-slate-200 font-bold text-slate-900">
+                        <tr>
+                          <td className="px-3.5 py-2.5">Jumlah Total</td>
+                          <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-slate-500">
+                            -
+                          </td>
+                          <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-rose-700">
+                            Rp {fmt(sheetData.bulananTotalPengeluaran)}
+                          </td>
+                          <td className="px-3.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-indigo-700">
+                            Rp {fmt(sheetData.bulananSaldoAkhir)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[11px] font-semibold text-slate-500">Total Penerimaan</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-emerald-700 mt-1">
+                    Rp {fmt(localRekon.totalPenerimaan)}
+                  </p>
+                </div>
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[11px] font-semibold text-slate-500">Belanja Tahap 1 (Jan–Jun)</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-1">
+                    Rp {fmt(localRekon.tahap1Pengeluaran)}
+                  </p>
+                </div>
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[11px] font-semibold text-slate-500">Belanja Tahap 2 (Jul–Des)</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-1">
+                    Rp {fmt(localRekon.tahap2Pengeluaran)}
+                  </p>
+                </div>
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                  <p className="text-[11px] font-semibold text-slate-500">Saldo Akhir BKU</p>
+                  <p className="text-sm font-bold font-mono tabular-nums text-indigo-700 mt-1">
+                    Rp {fmt(localRekon.saldoAkhir)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                    <tr>
+                      <th className="px-3.5 py-2.5">Bulan</th>
+                      <th className="px-3.5 py-2.5 text-center">Transaksi</th>
+                      <th className="px-3.5 py-2.5 text-right">Penerimaan</th>
+                      <th className="px-3.5 py-2.5 text-right">Pengeluaran</th>
+                      <th className="px-3.5 py-2.5 text-right">Saldo Kumulatif</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {localRekon.rows.map((row) => (
+                      <tr key={row.monthCode} className="hover:bg-slate-50">
+                        <td className="px-3.5 py-2.5 font-medium text-slate-800">{row.monthName}</td>
+                        <td className="px-3.5 py-2.5 text-center font-mono tabular-nums text-slate-500">
+                          {row.jumlahTransaksi}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-emerald-700">
+                          Rp {fmt(row.penerimaan)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-rose-700">
+                          Rp {fmt(row.pengeluaran)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-slate-900">
+                          Rp {fmt(row.saldoKumulatif)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-2">
           <span className="text-xs text-slate-500">
             Status Rekonsiliasi:{' '}
-            <strong className={rekon.isBalanced ? 'text-emerald-700' : 'text-rose-600'}>
-              {rekon.isBalanced ? 'Seimbang (Saldo Kumulatif Cocok)' : 'Perlu Pemeriksaan'}
-            </strong>
-          </span>
-          <div className="flex items-center gap-2">
-            {sheetUrl && (
-              <a
-                href={sheetUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5"
-              >
-                <ExternalLink className="w-3.5 h-3.5 text-indigo-600" />
-                Buka Database
-              </a>
+            {isUsingSheets ? (
+              <strong className={isSheetBalanced ? 'text-emerald-700' : 'text-rose-600'}>
+                {isSheetBalanced
+                  ? 'Seimbang (Tersinkron dengan Database)'
+                  : `Perlu Pemeriksaan (Selisih Rp ${fmt(sheetData.bulananSelisih || 0)})`}
+              </strong>
+            ) : (
+              <strong className={localRekon.isBalanced ? 'text-emerald-700' : 'text-rose-600'}>
+                {localRekon.isBalanced ? 'Seimbang (Saldo Kumulatif Cocok)' : 'Perlu Pemeriksaan'}
+              </strong>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl cursor-pointer"
-            >
-              Tutup
-            </button>
-          </div>
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl cursor-pointer"
+          >
+            Tutup
+          </button>
         </div>
       </div>
     </div>

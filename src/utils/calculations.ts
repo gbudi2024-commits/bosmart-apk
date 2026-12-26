@@ -3,6 +3,9 @@ import {
   IdentitasSekolah,
   RapbsRow,
   RegisterBulananData,
+  RekonBulananSheetRow,
+  RekonKomponenRow,
+  RekonSheetData,
   SummaryBku,
   TaxSheetRow,
 } from '../types/bosmart';
@@ -717,5 +720,201 @@ export function calculateRegisterBulananLocal(
       kasTunai: totalTunaiTerhitung,
       bank: bankVal,
     },
+  };
+}
+
+export function hasRekonSheetStructure(matrix: unknown[][]): boolean {
+  if (!Array.isArray(matrix) || matrix.length === 0) return false;
+  const norm = (v: unknown) =>
+    String(v ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+
+  let hasKomponen = false;
+  let hasBulanan = false;
+
+  for (let i = 0; i < Math.min(matrix.length, 45); i += 1) {
+    const r = matrix[i];
+    if (!Array.isArray(r)) continue;
+    const joined = r.map(norm).join(' | ');
+    if (
+      joined.includes('KOMPONEN PENGGUNAAN') ||
+      (joined.includes('ANGGARAN') && joined.includes('REALISASI'))
+    ) {
+      hasKomponen = true;
+    }
+    if (
+      joined.includes('PENERIMAAN') &&
+      joined.includes('PENGELUARAN') &&
+      joined.includes('SALDO')
+    ) {
+      hasBulanan = true;
+    }
+  }
+  return hasKomponen || hasBulanan;
+}
+
+export function parseRekonSheetMatrix(matrix: unknown[][]): RekonSheetData {
+  const norm = (v: unknown) =>
+    String(v ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+
+  const text = (v: unknown) =>
+    String(v ?? '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const komponenRows: RekonKomponenRow[] = [];
+  let totalAnggaran = 0;
+  let totalTahap1 = 0;
+  let totalTahap2 = 0;
+  let totalRealisasi = 0;
+  let foundKomponenTotal = false;
+
+  const bulananRows: RekonBulananSheetRow[] = [];
+  let bulananTotalPenerimaan = 0;
+  let bulananTotalPengeluaran = 0;
+  let bulananSaldoAkhir = 0;
+  let bulananSelisih: number | null = null;
+  let foundBulananTotal = false;
+  let periodeLabel = '';
+
+  let section: 'none' | 'komponen' | 'bulanan' = 'none';
+
+  for (let i = 0; i < matrix.length; i += 1) {
+    const rawRow = Array.isArray(matrix[i]) ? matrix[i] : [];
+    const colA = text(rawRow[0]);
+    const colANorm = norm(rawRow[0]);
+    const colB = text(rawRow[1]);
+    const colC = text(rawRow[2]);
+    const colD = text(rawRow[3]);
+    const colE = text(rawRow[4]);
+    const joined = rawRow.slice(0, 6).map(norm).join(' | ');
+
+    if (!colA && !colB && !colC && !colD && !colE) {
+      continue;
+    }
+
+    // Deteksi awal bagian 1: Komponen Penggunaan Dana BOS
+    if (
+      joined.includes('KOMPONEN PENGGUNAAN') ||
+      (colANorm.includes('KOMPONEN') && joined.includes('ANGGARAN'))
+    ) {
+      section = 'komponen';
+      continue;
+    }
+
+    // Deteksi awal bagian 2: Rekap Bulanan (Saldo Awal / Penerimaan / Pengeluaran / Saldo)
+    if (
+      joined.includes('PENERIMAAN') &&
+      joined.includes('PENGELUARAN') &&
+      joined.includes('SALDO')
+    ) {
+      section = 'bulanan';
+      continue;
+    }
+
+    if (section === 'komponen') {
+      // Lewati baris sub-header seperti "Tahap 1 | Tahap 2 | Total Realisasi" atau "(s/d per. 30 Juni"
+      if (
+        !colA &&
+        (joined.includes('TAHAP 1') ||
+          joined.includes('TOTAL REALISASI') ||
+          joined.includes('S/D'))
+      ) {
+        const sub = [colC, colD, colE].find((v) => /s\/d/i.test(v));
+        if (sub) periodeLabel = sub.replace(/^\(|\)$/g, '').trim();
+        continue;
+      }
+
+      const anggaran = parseTaxSheetNumber(rawRow[1]);
+      const tahap1 = parseTaxSheetNumber(rawRow[2]);
+      const tahap2 = parseTaxSheetNumber(rawRow[3]);
+      const realisasi = parseTaxSheetNumber(rawRow[4]);
+
+      if (colANorm === 'JUMLAH' || colANorm === 'TOTAL' || colANorm === 'JUMLAH TOTAL') {
+        totalAnggaran = anggaran;
+        totalTahap1 = tahap1;
+        totalTahap2 = tahap2;
+        totalRealisasi = realisasi;
+        foundKomponenTotal = true;
+        section = 'none';
+        continue;
+      }
+
+      if (!colA) continue;
+
+      komponenRows.push({
+        komponen: colA,
+        anggaran,
+        tahap1,
+        tahap2,
+        totalRealisasi: realisasi || tahap1 + tahap2,
+      });
+      continue;
+    }
+
+    if (section === 'bulanan') {
+      const penerimaan = parseTaxSheetNumber(rawRow[1]);
+      const pengeluaran = parseTaxSheetNumber(rawRow[2]);
+      const saldo = parseTaxSheetNumber(rawRow[3]);
+
+      if (
+        colANorm.includes('JUMLAH TOTAL') ||
+        colANorm === 'JUMLAH' ||
+        colANorm === 'TOTAL'
+      ) {
+        bulananTotalPenerimaan = penerimaan;
+        bulananTotalPengeluaran = pengeluaran;
+        bulananSaldoAkhir = saldo;
+        if (colE !== '') {
+          bulananSelisih = parseTaxSheetNumber(rawRow[4]);
+        }
+        foundBulananTotal = true;
+        section = 'none';
+        continue;
+      }
+
+      if (!colA) continue;
+
+      bulananRows.push({
+        bulan: colA,
+        penerimaan,
+        pengeluaran,
+        saldo,
+      });
+    }
+  }
+
+  if (!foundKomponenTotal && komponenRows.length > 0) {
+    totalAnggaran = komponenRows.reduce((s, r) => s + r.anggaran, 0);
+    totalTahap1 = komponenRows.reduce((s, r) => s + r.tahap1, 0);
+    totalTahap2 = komponenRows.reduce((s, r) => s + r.tahap2, 0);
+    totalRealisasi = komponenRows.reduce((s, r) => s + r.totalRealisasi, 0);
+  }
+
+  if (!foundBulananTotal && bulananRows.length > 0) {
+    bulananTotalPenerimaan = bulananRows[0].penerimaan;
+    bulananTotalPengeluaran = bulananRows.reduce((s, r) => s + r.pengeluaran, 0);
+    bulananSaldoAkhir = bulananRows[bulananRows.length - 1].saldo;
+  } else if (bulananTotalPenerimaan === 0 && bulananRows.length > 0) {
+    bulananTotalPenerimaan = bulananRows[0].penerimaan;
+  }
+
+  return {
+    komponenRows,
+    totalAnggaran,
+    totalTahap1,
+    totalTahap2,
+    totalRealisasi,
+    bulananRows,
+    bulananTotalPenerimaan,
+    bulananTotalPengeluaran,
+    bulananSaldoAkhir,
+    bulananSelisih,
+    periodeLabel: periodeLabel || undefined,
   };
 }

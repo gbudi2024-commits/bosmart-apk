@@ -1080,6 +1080,9 @@ export default function App() {
         onClose={() => setShowRekonModal(false)}
         records={records}
         sheetUrl={rekonUrl}
+        spreadsheetUrl={
+          getManagedSchools().find((s) => s.id === gasConfig.schoolId)?.spreadsheetUrl || ''
+        }
       />
 
       <TaxRecapModal
