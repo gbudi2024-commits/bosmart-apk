@@ -991,6 +991,9 @@ export default function App() {
       <MenuMakanModal
         isOpen={showMenuMakanModal}
         initialMenu={menuMakan}
+        spreadsheetUrl={
+          getManagedSchools().find((s) => s.id === gasConfig.schoolId)?.spreadsheetUrl || ''
+        }
         onClose={() => setShowMenuMakanModal(false)}
         onSave={async (menu) => {
           await simpanMenuMakan(menu);

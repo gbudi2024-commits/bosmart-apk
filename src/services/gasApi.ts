@@ -36,6 +36,7 @@ const KEYS = {
   TOKO: 'bosmart_toko_list',
   TOKO_LEGACY: 'kwitansi_shop_profile',
   MENU: 'bosmart_menu_makan',
+  MENU_OPTIONS: 'bosmart_menu_makan_options',
   IDENTITAS: 'bosmart_identitas_sekolah',
   PASSWORD: 'bosmart_local_password',
 };
@@ -642,6 +643,12 @@ export async function getMenuMakan(): Promise<MenuMakan | null> {
       const res = await callGasEndpoint<MenuMakan | MenuMakan[]>('getMenuMakan');
       const obj = Array.isArray(res) ? res[0] : res;
       if (obj) {
+        if (Array.isArray(obj.daftarMenu) && obj.daftarMenu.length > 0) {
+          localStorage.setItem(
+            KEYS.MENU_OPTIONS,
+            JSON.stringify(normalizeMenuOptions(obj.daftarMenu))
+          );
+        }
         localStorage.setItem(KEYS.MENU, JSON.stringify(obj));
         return obj;
       }
@@ -656,6 +663,121 @@ export async function getMenuMakan(): Promise<MenuMakan | null> {
   } catch {
     return null;
   }
+}
+
+function normalizeMenuOptions(rawItems: unknown[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of rawItems) {
+    const text = String(item ?? '').trim();
+    if (!text || seen.has(text)) continue;
+    seen.add(text);
+    out.push(text);
+  }
+  return out;
+}
+
+export interface FetchMenuOptionsResult {
+  options: string[];
+  source: 'gas' | 'csv' | 'cache' | 'none';
+  error?: string;
+}
+
+export async function fetchMenuMakanOptions(
+  schoolSpreadsheetUrl?: string
+): Promise<FetchMenuOptionsResult> {
+  // 1) Utamakan action Apps Script getDaftarMenuMakan (mendukung spreadsheet privat)
+  if (hasActiveGasEndpoint()) {
+    try {
+      const res = await callGasEndpoint<string[] | { options?: string[]; daftarMenu?: string[] }>(
+        'getDaftarMenuMakan'
+      );
+      const rawList = Array.isArray(res)
+        ? res
+        : Array.isArray(res?.options)
+          ? res.options
+          : Array.isArray(res?.daftarMenu)
+            ? res.daftarMenu
+            : null;
+      if (rawList) {
+        const options = normalizeMenuOptions(rawList);
+        localStorage.setItem(KEYS.MENU_OPTIONS, JSON.stringify(options));
+        return { options, source: 'gas' };
+      }
+    } catch {
+      // Fallback ke pembacaan CSV langsung atau data daftarMenu dari getMenuMakan
+    }
+  }
+
+  // 2) Coba dari getMenuMakan jika versi Code.gs sudah menyertakan daftarMenu
+  if (hasActiveGasEndpoint()) {
+    try {
+      const res = await callGasEndpoint<MenuMakan | MenuMakan[]>('getMenuMakan');
+      const obj = Array.isArray(res) ? res[0] : res;
+      if (obj && Array.isArray(obj.daftarMenu)) {
+        const options = normalizeMenuOptions(obj.daftarMenu);
+        if (options.length > 0) {
+          localStorage.setItem(KEYS.MENU_OPTIONS, JSON.stringify(options));
+          return { options, source: 'gas' };
+        }
+      }
+    } catch {
+      // Lanjut ke fallback CSV
+    }
+  }
+
+  // 3) Fallback langsung via Google Sheets gviz CSV (tab BKU rentang BQ17:BQ25)
+  const schoolSheetUrl = (schoolSpreadsheetUrl || '').trim();
+  const parsed = extractSheetIdAndGid(schoolSheetUrl);
+  if (parsed) {
+    const csvUrls = [
+      `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/gviz/tq?tqx=out:csv&sheet=BKU&range=BQ17:BQ25&headers=0`,
+    ];
+    if (parsed.gid) {
+      csvUrls.push(
+        `https://docs.google.com/spreadsheets/d/${parsed.spreadsheetId}/gviz/tq?tqx=out:csv&gid=${parsed.gid}&range=BQ17:BQ25&headers=0`
+      );
+    }
+    for (const csvUrl of csvUrls) {
+      try {
+        const res = await fetch(csvUrl, { method: 'GET' });
+        if (!res.ok) continue;
+        const text = await res.text();
+        const trimmed = text.trim();
+        if (!trimmed || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
+          continue;
+        }
+        const matrix = parseCsvToMatrix(text);
+        const options = normalizeMenuOptions(matrix.map((row) => row[0]));
+        localStorage.setItem(KEYS.MENU_OPTIONS, JSON.stringify(options));
+        return { options, source: 'csv' };
+      } catch {
+        // Coba kandidat berikutnya
+      }
+    }
+  }
+
+  // 4) Fallback cache lokal terakhir bila tersedia
+  try {
+    const cachedRaw = localStorage.getItem(KEYS.MENU_OPTIONS);
+    if (cachedRaw) {
+      const parsedCache = JSON.parse(cachedRaw);
+      if (Array.isArray(parsedCache)) {
+        const options = normalizeMenuOptions(parsedCache);
+        if (options.length > 0) {
+          return { options, source: 'cache' };
+        }
+      }
+    }
+  } catch {
+    // Abaikan cache rusak
+  }
+
+  return {
+    options: [],
+    source: 'none',
+    error: 'Daftar menu belum dapat dimuat dari Database.',
+  };
 }
 
 export async function simpanMenuMakan(dataMenu: MenuMakan): Promise<void> {
@@ -994,6 +1116,9 @@ function doPost(e) {
         break;
       case "getMenuMakan":
         data = getMenuMakan();
+        break;
+      case "getDaftarMenuMakan":
+        data = getDaftarMenuMakan();
         break;
       case "simpanMenuMakan":
         simpanMenuMakan(body.dataMenu || {});

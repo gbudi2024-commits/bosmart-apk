@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   Camera,
@@ -42,6 +42,7 @@ import {
   printHtmlViaIframe,
   wrapRapatHtmlForPrint,
 } from '../utils/printTemplates';
+import { fetchMenuMakanOptions } from '../services/gasApi';
 
 /* ==========================================================================
    1. MODAL TAMBAH / EDIT TRANSAKSI BKU
@@ -810,6 +811,7 @@ export const ShopProfileModal: React.FC<ShopProfileModalProps> = ({
 interface MenuMakanModalProps {
   isOpen: boolean;
   initialMenu: MenuMakan | null;
+  spreadsheetUrl?: string;
   onClose: () => void;
   onSave: (menu: MenuMakan) => Promise<void>;
 }
@@ -817,23 +819,53 @@ interface MenuMakanModalProps {
 export const MenuMakanModal: React.FC<MenuMakanModalProps> = ({
   isOpen,
   initialMenu,
+  spreadsheetUrl,
   onClose,
   onSave,
 }) => {
   const [namaMenu, setNamaMenu] = useState('');
   const [harga, setHarga] = useState<number>(0);
   const [keterangan, setKeterangan] = useState('');
+  const [menuOptions, setMenuOptions] = useState<string[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState(false);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const loadMenuOptions = useCallback(async () => {
+    setLoadingOptions(true);
+    setOptionsError(null);
+    try {
+      const res = await fetchMenuMakanOptions(spreadsheetUrl);
+      setMenuOptions(res.options);
+      if (res.options.length === 0 && res.error) {
+        setOptionsError(res.error);
+      }
+    } catch {
+      setOptionsError('Daftar menu belum dapat dimuat dari Database.');
+    } finally {
+      setLoadingOptions(false);
+    }
+  }, [spreadsheetUrl]);
 
   useEffect(() => {
     if (isOpen) {
       setNamaMenu(initialMenu?.namaMenu || '');
       setHarga(initialMenu?.harga || 0);
       setKeterangan(initialMenu?.keterangan || '');
+      if (Array.isArray(initialMenu?.daftarMenu) && initialMenu.daftarMenu.length > 0) {
+        setMenuOptions(initialMenu.daftarMenu);
+      }
+      void loadMenuOptions();
     }
-  }, [isOpen, initialMenu]);
+  }, [isOpen, initialMenu, loadMenuOptions]);
 
   if (!isOpen) return null;
+
+  const trimmedCurrentMenu = namaMenu.trim();
+  const displayOptions =
+    trimmedCurrentMenu && !menuOptions.includes(trimmedCurrentMenu)
+      ? [trimmedCurrentMenu, ...menuOptions]
+      : menuOptions;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -865,15 +897,41 @@ export const MenuMakanModal: React.FC<MenuMakanModalProps> = ({
         </div>
         <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
           <div>
-            <label className="block font-semibold text-slate-600 mb-1">Nama Menu / Paket Makan</label>
-            <input
-              type="text"
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block font-semibold text-slate-600">Nama Menu / Paket Makan</label>
+              <button
+                type="button"
+                onClick={() => void loadMenuOptions()}
+                disabled={loadingOptions}
+                title="Muat ulang daftar menu dari Database"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 disabled:opacity-50 cursor-pointer"
+              >
+                {loadingOptions ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-3 h-3" />
+                )}
+                <span>{loadingOptions ? 'Memuat...' : 'Muat Ulang'}</span>
+              </button>
+            </div>
+            <select
               required
               value={namaMenu}
               onChange={(e) => setNamaMenu(e.target.value)}
-              placeholder="Contoh: Paket Ayam Bakar + Teh Kotak"
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"
-            />
+              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500 cursor-pointer"
+            >
+              <option value="">
+                {loadingOptions ? 'Memuat daftar menu...' : '-- Pilih Menu Makan --'}
+              </option>
+              {displayOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+            {optionsError && !loadingOptions && (
+              <p className="text-[11px] text-amber-700 mt-1">{optionsError}</p>
+            )}
           </div>
           <div>
             <label className="block font-semibold text-slate-600 mb-1">Harga Satuan Porsi (Rp)</label>

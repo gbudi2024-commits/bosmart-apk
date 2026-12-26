@@ -57,6 +57,9 @@ function doPost(e) {
       case "getMenuMakan":
         data = getMenuMakan();
         break;
+      case "getDaftarMenuMakan":
+        data = getDaftarMenuMakan();
+        break;
       case "simpanMenuMakan":
         simpanMenuMakan(body.dataMenu || {});
         data = { saved: true };
@@ -183,6 +186,20 @@ function getRekapPajakFromSheets(sheetUrlOverride, sheetNameHint) {
     sheetUrl: activeSs.getUrl() + "#gid=" + targetSheet.getSheetId(),
     matrix: matrix
   };
+}
+
+function getDaftarMenuMakan() {
+  var sheet = getBkuSheet();
+  var values = sheet.getRange("BQ17:BQ25").getDisplayValues();
+  var seen = {};
+  var options = [];
+  for (var i = 0; i < values.length; i++) {
+    var item = String(values[i][0] || "").trim();
+    if (!item || seen[item]) continue;
+    seen[item] = true;
+    options.push(item);
+  }
+  return options;
 }
 
 function jsonResponse(obj) {

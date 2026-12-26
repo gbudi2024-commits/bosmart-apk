@@ -312,19 +312,47 @@ function simpanPengaturanToko(dataToko) {
 }
 
 /**
+ * Mengambil daftar pilihan Menu Makan dari tab BKU rentang BQ17:BQ25
+ */
+function getDaftarMenuMakan() {
+  try {
+    const sheet = getBkuSheet();
+    const values = sheet.getRange("BQ17:BQ25").getDisplayValues();
+    const seen = {};
+    const options = [];
+    for (var i = 0; i < values.length; i++) {
+      var item = String(values[i][0] || "").trim();
+      if (!item || seen[item]) continue;
+      seen[item] = true;
+      options.push(item);
+    }
+    return options;
+  } catch (e) {
+    throw new Error("Gagal mengambil daftar Menu Makan: " + e.message);
+  }
+}
+
+/**
  * Mengambil Menu Makan secara aman
  */
 function getMenuMakan() {
   try {
     const sheet = getBkuSheet();
     const values = sheet.getRange("BQ2:BS2").getValues()[0];
+    let daftarMenu = [];
+    try {
+      daftarMenu = getDaftarMenuMakan();
+    } catch (_) {
+      daftarMenu = [];
+    }
     if (!values || !values[0]) {
       return [
         {
           namaMenu: "",
           harga: 0,
           keterangan: "",
-          diupdate_pada: ""
+          diupdate_pada: "",
+          daftarMenu: daftarMenu
         }
       ];
     }
@@ -333,7 +361,8 @@ function getMenuMakan() {
         namaMenu: String(values[0] || ""),
         harga: Number(values[1]) || 0,
         keterangan: String(values[2] || ""),
-        diupdate_pada: ""
+        diupdate_pada: "",
+        daftarMenu: daftarMenu
       }
     ];
   } catch (e) {
@@ -1213,6 +1242,9 @@ function doPost(e) {
         break;
       case "getMenuMakan":
         data = getMenuMakan();
+        break;
+      case "getDaftarMenuMakan":
+        data = getDaftarMenuMakan();
         break;
       case "simpanMenuMakan":
         simpanMenuMakan(body.dataMenu || {});

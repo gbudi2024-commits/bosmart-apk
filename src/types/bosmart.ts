@@ -46,6 +46,7 @@ export interface MenuMakan {
   harga: number;
   keterangan: string;
   diupdate_pada?: string;
+  daftarMenu?: string[];
 }
 
 export interface PtkRecord {
