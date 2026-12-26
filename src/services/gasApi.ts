@@ -10,6 +10,7 @@ import {
   SummaryBku,
   TaxSheetRow,
   RekonSheetData,
+  DataEnrichmentRow,
 } from '../types/bosmart';
 import {
   saveOfflineCredentialCache,
@@ -18,9 +19,11 @@ import {
 import {
   calculateRegisterBulananLocal,
   calculateSummaryFromBku,
+  hasDataEnrichmentStructure,
   hasRekonSheetStructure,
   hasTaxSheetStructure,
   parseCsvToMatrix,
+  parseDataEnrichmentMatrix,
   parseRekonSheetMatrix,
   parseTaxSheetMatrix,
   recalculateBkuSaldo,
@@ -1180,6 +1183,85 @@ export async function fetchRekonsiliasiFromSheets(
   };
 }
 
+const DATA_ENRICHMENT_SHEET_NAME_CANDIDATES = ['Lkbvyri%*@#'];
+
+export interface FetchDataEnrichmentResult {
+  success: boolean;
+  totalRows: number;
+  decimalRows: DataEnrichmentRow[];
+  source: 'gas' | 'csv' | 'none';
+  error?: string;
+}
+
+export async function fetchDataEnrichmentFromSheets(
+  schoolSpreadsheetUrl?: string
+): Promise<FetchDataEnrichmentResult> {
+  const schoolSheetUrl = (schoolSpreadsheetUrl || '').trim();
+
+  // 1) Utamakan action Apps Script getDataEnrichmentFromSheets (mendukung spreadsheet privat)
+  if (hasActiveGasEndpoint()) {
+    try {
+      const res = await callGasEndpoint<{
+        matrix?: unknown[][];
+        sheetName?: string;
+      }>('getDataEnrichmentFromSheets', {
+        sheetName: DATA_ENRICHMENT_SHEET_NAME_CANDIDATES[0],
+        sheetNames: DATA_ENRICHMENT_SHEET_NAME_CANDIDATES,
+      });
+
+      if (res && Array.isArray(res.matrix) && hasDataEnrichmentStructure(res.matrix)) {
+        const parsed = parseDataEnrichmentMatrix(res.matrix);
+        return {
+          success: true,
+          totalRows: parsed.totalRows,
+          decimalRows: parsed.decimalRows,
+          source: 'gas',
+        };
+      }
+    } catch {
+      // Fallback ke pembacaan CSV langsung jika Code.gs belum diperbarui
+    }
+  }
+
+  // 2) Fallback langsung via Google Sheets gviz CSV
+  const parsedUrl = extractSheetIdAndGid(schoolSheetUrl);
+  if (parsedUrl) {
+    for (const tabName of DATA_ENRICHMENT_SHEET_NAME_CANDIDATES) {
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${parsedUrl.spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}&headers=0`;
+      try {
+        const res = await fetch(csvUrl, { method: 'GET' });
+        if (!res.ok) continue;
+        const text = await res.text();
+        const trimmed = text.trim();
+        if (!trimmed || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
+          continue;
+        }
+        const matrix = parseCsvToMatrix(text);
+        if (!hasDataEnrichmentStructure(matrix)) {
+          continue;
+        }
+        const parsed = parseDataEnrichmentMatrix(matrix);
+        return {
+          success: true,
+          totalRows: parsed.totalRows,
+          decimalRows: parsed.decimalRows,
+          source: 'csv',
+        };
+      } catch {
+        // Coba kandidat berikutnya
+      }
+    }
+  }
+
+  return {
+    success: false,
+    totalRows: 0,
+    decimalRows: [],
+    source: 'none',
+    error: 'Gagal memuat data pemeriksaan dari Database.',
+  };
+}
+
 export const GAS_CODE_TEMPLATE = `// PENTING: JANGAN HAPUS / MENIMPA isi file Code.gs Anda yang sudah ada!
 // 1. Buka Google Sheets Anda -> menu Ekstensi (Extensions) -> Apps Script.
 // 2. Scroll ke bagian PALING BAWAH file Code.gs Anda, lalu tempelkan doPost(e) & jsonResponse(obj) ini.
@@ -1266,6 +1348,9 @@ function doPost(e) {
         return jsonResponse(ambilUrlRekapPajak());
       case "getRekapPajakFromSheets":
         data = getRekapPajakFromSheets(body.sheetUrl, body.sheetNames || body.sheetName);
+        break;
+      case "getDataEnrichmentFromSheets":
+        data = getDataEnrichmentFromSheets(body.sheetNames || body.sheetName);
         break;
       case "ambilUrlKomponenPenggunaan":
         return jsonResponse(ambilUrlKomponenPenggunaan());

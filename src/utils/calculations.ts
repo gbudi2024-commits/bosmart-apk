@@ -1,5 +1,6 @@
 import {
   BkuRecord,
+  DataEnrichmentRow,
   IdentitasSekolah,
   RapbsRow,
   RegisterBulananData,
@@ -917,4 +918,181 @@ export function parseRekonSheetMatrix(matrix: unknown[][]): RekonSheetData {
     bulananSelisih,
     periodeLabel: periodeLabel || undefined,
   };
+}
+
+export function analyzeDecimalValue(val: unknown): { isDecimal: boolean; numericValue: number } {
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val)) return { isDecimal: false, numericValue: 0 };
+    return {
+      isDecimal: Math.abs(val - Math.round(val)) > 1e-9,
+      numericValue: val,
+    };
+  }
+
+  const raw = String(val ?? '')
+    .replace(/rp/gi, '')
+    .replace(/\s+/g, '')
+    .trim();
+
+  if (!raw || raw === '-') return { isDecimal: false, numericValue: 0 };
+
+  // Ribuan format Indonesia (mis. "2.500.000", "150.000") -> bilangan bulat
+  if (/^-?\d{1,3}(\.\d{3})+$/.test(raw)) {
+    const n = Number(raw.replace(/\./g, ''));
+    return { isDecimal: false, numericValue: Number.isFinite(n) ? n : 0 };
+  }
+
+  // Ribuan format Inggris (mis. "2,500,000") -> bilangan bulat
+  if (/^-?\d{1,3}(,\d{3})+$/.test(raw)) {
+    const n = Number(raw.replace(/,/g, ''));
+    return { isDecimal: false, numericValue: Number.isFinite(n) ? n : 0 };
+  }
+
+  // Bilangan bulat polos (mis. "50", "110000")
+  if (/^-?\d+$/.test(raw)) {
+    const n = Number(raw);
+    return { isDecimal: false, numericValue: Number.isFinite(n) ? n : 0 };
+  }
+
+  // Desimal format Indonesia (mis. "1,363636364" atau "1.234,56")
+  if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(raw) || /^-?\d+,\d+$/.test(raw)) {
+    const normalized = raw.replace(/\./g, '').replace(',', '.');
+    const n = Number(normalized);
+    if (!Number.isFinite(n)) return { isDecimal: false, numericValue: 0 };
+    return {
+      isDecimal: Math.abs(n - Math.round(n)) > 1e-9,
+      numericValue: n,
+    };
+  }
+
+  // Desimal format Inggris (mis. "1.363636364" atau "1,234.56")
+  if (/^-?\d{1,3}(,\d{3})+\.\d+$/.test(raw) || /^-?\d+\.\d+$/.test(raw)) {
+    const normalized = raw.replace(/,/g, '');
+    const n = Number(normalized);
+    if (!Number.isFinite(n)) return { isDecimal: false, numericValue: 0 };
+    return {
+      isDecimal: Math.abs(n - Math.round(n)) > 1e-9,
+      numericValue: n,
+    };
+  }
+
+  return { isDecimal: false, numericValue: 0 };
+}
+
+export function hasDataEnrichmentStructure(matrix: unknown[][]): boolean {
+  if (!Array.isArray(matrix) || matrix.length === 0) return false;
+  const norm = (v: unknown) =>
+    String(v ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+
+  for (let i = 0; i < Math.min(matrix.length, 15); i += 1) {
+    const r = matrix[i];
+    if (!Array.isArray(r)) continue;
+    const joined = r.map(norm).join(' | ');
+    if (
+      joined.includes('URAIAN') &&
+      (joined.includes('QTY') || joined.includes('HARGA') || joined.includes('JUMLAH'))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function parseDataEnrichmentMatrix(matrix: unknown[][]): {
+  totalRows: number;
+  decimalRows: DataEnrichmentRow[];
+} {
+  if (!Array.isArray(matrix) || matrix.length === 0) {
+    return { totalRows: 0, decimalRows: [] };
+  }
+
+  const norm = (v: unknown) =>
+    String(v ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+
+  const text = (v: unknown) => String(v ?? '').trim();
+
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(matrix.length, 15); i += 1) {
+    const r = matrix[i];
+    if (!Array.isArray(r)) continue;
+    const joined = r.map(norm).join(' | ');
+    if (
+      joined.includes('URAIAN') &&
+      (joined.includes('QTY') || joined.includes('HARGA') || joined.includes('JUMLAH'))
+    ) {
+      headerIdx = i;
+      break;
+    }
+  }
+
+  const headerRow =
+    headerIdx >= 0 && Array.isArray(matrix[headerIdx]) ? matrix[headerIdx].map(norm) : [];
+
+  const findCol = (patterns: string[], fallback: number): number => {
+    for (const p of patterns) {
+      const idx = headerRow.findIndex((h) => h.includes(p));
+      if (idx >= 0) return idx;
+    }
+    return fallback;
+  };
+
+  const colTanggal = headerIdx >= 0 ? findCol(['TANGGAL', 'TGL'], 0) : 0;
+  const colKode = headerIdx >= 0 ? findCol(['KODE KEGIATAN', 'KEGIATAN'], 1) : 1;
+  const colUraian = headerIdx >= 0 ? findCol(['URAIAN', 'BARANG'], 2) : 2;
+  const colBukti = headerIdx >= 0 ? findCol(['NO. BUKTI', 'NO BUKTI', 'BUKTI'], 3) : 3;
+  const colQty = headerIdx >= 0 ? findCol(['QTY', 'VOLUME', 'KUANTITAS'], 4) : 4;
+  const colSatuan = headerIdx >= 0 ? findCol(['SATUAN'], 5) : 5;
+  const colHarga = headerIdx >= 0 ? findCol(['HARGA'], 6) : 6;
+  const colJumlah = headerIdx >= 0 ? findCol(['JUMLAH', 'TOTAL'], 7) : 7;
+
+  const startIdx = headerIdx >= 0 ? headerIdx + 1 : 1;
+  let totalRows = 0;
+  const decimalRows: DataEnrichmentRow[] = [];
+
+  for (let i = startIdx; i < matrix.length; i += 1) {
+    const r = matrix[i];
+    if (!Array.isArray(r)) continue;
+
+    const tanggal = text(r[colTanggal]);
+    const kodeKegiatan = text(r[colKode]);
+    const uraian = text(r[colUraian]);
+    const noBukti = text(r[colBukti]);
+    const qtyRaw = text(r[colQty]);
+    const satuan = text(r[colSatuan]);
+    const hargaRaw = text(r[colHarga]);
+    const jumlahRaw = text(r[colJumlah]);
+
+    if (!tanggal && !kodeKegiatan && !uraian && !noBukti && !qtyRaw && !hargaRaw && !jumlahRaw) {
+      continue;
+    }
+
+    totalRows += 1;
+
+    const decimalFields: Array<'qty' | 'harga' | 'jumlah'> = [];
+    if (analyzeDecimalValue(r[colQty]).isDecimal) decimalFields.push('qty');
+    if (analyzeDecimalValue(r[colHarga]).isDecimal) decimalFields.push('harga');
+    if (analyzeDecimalValue(r[colJumlah]).isDecimal) decimalFields.push('jumlah');
+
+    if (decimalFields.length > 0) {
+      decimalRows.push({
+        tanggal,
+        kodeKegiatan,
+        uraian,
+        noBukti,
+        qtyRaw,
+        satuan,
+        hargaRaw,
+        jumlahRaw,
+        decimalFields,
+      });
+    }
+  }
+
+  return { totalRows, decimalRows };
 }

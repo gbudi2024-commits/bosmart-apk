@@ -219,3 +219,15 @@ export interface RekonSheetData {
   periodeLabel?: string;
 }
 
+export interface DataEnrichmentRow {
+  tanggal: string;
+  kodeKegiatan: string;
+  uraian: string;
+  noBukti: string;
+  qtyRaw: string;
+  satuan: string;
+  hargaRaw: string;
+  jumlahRaw: string;
+  decimalFields: Array<'qty' | 'harga' | 'jumlah'>;
+}
+

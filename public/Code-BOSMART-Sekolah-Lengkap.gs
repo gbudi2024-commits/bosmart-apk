@@ -1272,6 +1272,9 @@ function doPost(e) {
       case "getRekapPajakFromSheets":
         data = getRekapPajakFromSheets(body.sheetUrl, body.sheetNames || body.sheetName);
         break;
+      case "getDataEnrichmentFromSheets":
+        data = getDataEnrichmentFromSheets(body.sheetNames || body.sheetName);
+        break;
       case "ambilUrlKomponenPenggunaan":
         return jsonResponse(ambilUrlKomponenPenggunaan());
       default:
@@ -1386,6 +1389,56 @@ function getRekonsiliasiFromSheets(sheetUrlOverride, sheetNameHint) {
     };
   } catch (e) {
     throw new Error("Gagal mengambil data rekonsiliasi: " + e.message);
+  }
+}
+
+function getDataEnrichmentFromSheets(sheetNameHint) {
+  try {
+    var activeSs = SpreadsheetApp.getActiveSpreadsheet();
+    var targetSheet = null;
+
+    var nameCandidates = ["Lkbvyri%*@#" ];
+    if (Array.isArray(sheetNameHint)) {
+      for (var h = sheetNameHint.length - 1; h >= 0; h--) {
+        var hn = String(sheetNameHint[h] || "").trim();
+        if (hn && nameCandidates.indexOf(hn) === -1) nameCandidates.unshift(hn);
+      }
+    } else if (sheetNameHint && String(sheetNameHint).trim() !== "") {
+      var singleHint = String(sheetNameHint).trim();
+      if (nameCandidates.indexOf(singleHint) === -1) nameCandidates.unshift(singleHint);
+    }
+
+    var activeSheets = activeSs.getSheets();
+    for (var n = 0; n < nameCandidates.length && !targetSheet; n++) {
+      var wanted = nameCandidates[n].trim().toLowerCase();
+      var exact = activeSs.getSheetByName(nameCandidates[n]);
+      if (exact) {
+        targetSheet = exact;
+        break;
+      }
+      for (var idx = 0; idx < activeSheets.length; idx++) {
+        if (activeSheets[idx].getName().trim().toLowerCase() === wanted) {
+          targetSheet = activeSheets[idx];
+          break;
+        }
+      }
+    }
+
+    if (!targetSheet) {
+      return { sheetName: "", sheetUrl: activeSs.getUrl(), matrix: [] };
+    }
+
+    var lr = targetSheet.getLastRow();
+    var lc = Math.max(targetSheet.getLastColumn(), 8);
+    var matrix = lr > 0 ? targetSheet.getRange(1, 1, lr, lc).getDisplayValues() : [];
+
+    return {
+      sheetName: targetSheet.getName(),
+      sheetUrl: activeSs.getUrl() + "#gid=" + targetSheet.getSheetId(),
+      matrix: matrix
+    };
+  } catch (e) {
+    throw new Error("Gagal mengambil data enrichment: " + e.message);
   }
 }
 

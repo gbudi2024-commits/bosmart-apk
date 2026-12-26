@@ -73,6 +73,7 @@ import { HonorSlipModal } from './components/HonorSlipModal';
 import { SuperAdminDashboard } from './components/SuperAdminDashboard';
 import {
   ComponentUsageModal,
+  DataEnrichmentModal,
   ReconciliationModal,
   TaxRecapModal,
 } from './components/AnalyticsModals';
@@ -221,6 +222,7 @@ export default function App() {
   const [showRekonModal, setShowRekonModal] = useState(false);
   const [showTaxModal, setShowTaxModal] = useState(false);
   const [showUsageModal, setShowUsageModal] = useState(false);
+  const [showEnrichmentModal, setShowEnrichmentModal] = useState(false);
   const [rekonUrl, setRekonUrl] = useState('');
   const [taxUrl, setTaxUrl] = useState('');
   const [usageUrl, setUsageUrl] = useState('');
@@ -720,6 +722,7 @@ export default function App() {
             onOpenRekonsiliasi={openRekonsiliasi}
             onOpenTaxRecap={openTaxRecap}
             onOpenComponentUsage={openComponentUsage}
+            onOpenDataEnrichment={() => setShowEnrichmentModal(true)}
             onOpenShopProfile={() => setShowShopModal(true)}
             onOpenMenuMakan={() => setShowMenuMakanModal(true)}
             onOpenIdentitas={() => setShowIdentitasModal(true)}
@@ -1102,6 +1105,14 @@ export default function App() {
         records={records}
         rapbsRows={rapbsRows}
         sheetUrl={usageUrl}
+      />
+
+      <DataEnrichmentModal
+        isOpen={showEnrichmentModal}
+        onClose={() => setShowEnrichmentModal(false)}
+        spreadsheetUrl={
+          getManagedSchools().find((s) => s.id === gasConfig.schoolId)?.spreadsheetUrl || ''
+        }
       />
 
       <PrintPreviewModal

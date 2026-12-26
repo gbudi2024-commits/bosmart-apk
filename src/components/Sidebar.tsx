@@ -5,6 +5,7 @@ import {
   CookingPot,
   Download,
   FileArchive,
+  FileSearch,
   FileSpreadsheet,
   FileUp,
   GitCompare,
@@ -29,6 +30,7 @@ interface SidebarProps {
   onOpenRekonsiliasi: () => void;
   onOpenTaxRecap: () => void;
   onOpenComponentUsage: () => void;
+  onOpenDataEnrichment: () => void;
   onOpenShopProfile: () => void;
   onOpenMenuMakan: () => void;
   onOpenIdentitas: () => void;
@@ -45,6 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenRekonsiliasi,
   onOpenTaxRecap,
   onOpenComponentUsage,
+  onOpenDataEnrichment,
   onOpenShopProfile,
   onOpenMenuMakan,
   onOpenIdentitas,
@@ -240,6 +243,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   >
                     <PieChart className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
                     <span>Penggunaan</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onOpenDataEnrichment}
+                    className="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-600 hover:text-slate-900 rounded-lg text-xs font-medium flex items-center gap-2.5 transition text-left cursor-pointer"
+                  >
+                    <FileSearch className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span>Data Enrichment</span>
                   </button>
                 </div>
               )}

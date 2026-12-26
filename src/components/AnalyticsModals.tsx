@@ -1,7 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Loader2, Printer, RefreshCw, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  Printer,
+  RefreshCw,
+  X,
+} from 'lucide-react';
 import {
   BkuRecord,
+  DataEnrichmentRow,
   IdentitasSekolah,
   RapbsRow,
   RekonSheetData,
@@ -14,7 +23,11 @@ import {
   isTaxSheetRowPaid,
   summarizeTaxSheetRows,
 } from '../utils/calculations';
-import { fetchRekapPajakFromSheets, fetchRekonsiliasiFromSheets } from '../services/gasApi';
+import {
+  fetchDataEnrichmentFromSheets,
+  fetchRekapPajakFromSheets,
+  fetchRekonsiliasiFromSheets,
+} from '../services/gasApi';
 import { fmt, formatTanggalIndo } from '../utils/formatters';
 import { buildTaxRecapPrintHtml, printHtmlViaIframe } from '../utils/printTemplates';
 
@@ -812,6 +825,280 @@ export const ComponentUsageModal: React.FC<ComponentUsageModalProps> = ({
               Buka Database
             </a>
           )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl cursor-pointer"
+          >
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface DataEnrichmentModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  spreadsheetUrl?: string;
+}
+
+export const DataEnrichmentModal: React.FC<DataEnrichmentModalProps> = ({
+  isOpen,
+  onClose,
+  spreadsheetUrl,
+}) => {
+  const [rows, setRows] = useState<DataEnrichmentRow[]>([]);
+  const [totalRows, setTotalRows] = useState(0);
+  const [connected, setConnected] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadEnrichment = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetchDataEnrichmentFromSheets(spreadsheetUrl);
+      if (res.success) {
+        setRows(res.decimalRows);
+        setTotalRows(res.totalRows);
+        setConnected(true);
+        setError(null);
+      } else {
+        setRows([]);
+        setTotalRows(0);
+        setConnected(false);
+        setError(res.error || 'Gagal memuat data pemeriksaan dari Database.');
+      }
+    } catch (err) {
+      setRows([]);
+      setTotalRows(0);
+      setConnected(false);
+      setError(
+        err instanceof Error ? err.message : 'Gagal memuat data pemeriksaan dari Database.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [spreadsheetUrl]);
+
+  useEffect(() => {
+    if (isOpen) {
+      void loadEnrichment();
+    }
+  }, [isOpen, loadEnrichment]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-white border border-slate-200 w-full max-w-6xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-bold text-slate-900 text-sm">Data Enrichment</h3>
+              {loading ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Menghubungkan ke Database...
+                </span>
+              ) : connected ? (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Terkoneksi
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                  Belum Terhubung
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {connected
+                ? 'Data langsung diambil dari Database.'
+                : 'Menampilkan data dengan angka desimal yang memerlukan perbaikan pada BKU dan RAPBS.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void loadEnrichment()}
+              disabled={loading}
+              title="Muat ulang data pemeriksaan dari Database"
+              className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Muat Ulang</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 rounded-lg cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="p-5 overflow-y-auto space-y-5 flex-1">
+          {!loading && error && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
+              <p className="font-semibold">Data belum dapat dimuat</p>
+              <p className="mt-0.5 text-amber-800">{error}</p>
+            </div>
+          )}
+
+          <div className="p-4 bg-amber-50/80 border border-amber-200 rounded-xl flex items-start gap-3 text-xs text-amber-950">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-bold text-amber-900">Keterangan & Cara Perbaikan</p>
+              <p>
+                <strong>Alasan:</strong> Terdapat perbedaan harga di barang yang sama.
+              </p>
+              <p>
+                <strong>Cara Memperbaiki:</strong> Bedakan nama barangnya (misalkan: yang satu{' '}
+                <em>Kertas Linen</em>, yang satu <em>Kertas Linen A4</em>). Perbaiki di{' '}
+                <strong>RAPBS</strong> dan <strong>BKU</strong>-nya.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+              <p className="text-[11px] font-semibold text-slate-500">Total Baris Diperiksa</p>
+              <p className="text-base font-bold font-mono tabular-nums text-slate-900 mt-1">
+                {totalRows}
+              </p>
+            </div>
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+              <p className="text-[11px] font-semibold text-slate-500">Perlu Perbaikan (Desimal)</p>
+              <p
+                className={`text-base font-bold font-mono tabular-nums mt-1 ${
+                  rows.length > 0 ? 'text-amber-700' : 'text-emerald-700'
+                }`}
+              >
+                {rows.length}
+              </p>
+            </div>
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+              <p className="text-[11px] font-semibold text-slate-500">Status Data</p>
+              <p
+                className={`text-sm font-bold mt-1.5 ${
+                  !connected
+                    ? 'text-slate-500'
+                    : rows.length > 0
+                      ? 'text-amber-700'
+                      : 'text-emerald-700'
+                }`}
+              >
+                {!connected
+                  ? 'Menunggu Koneksi'
+                  : rows.length > 0
+                    ? 'Perlu Perbaikan BKU & RAPBS'
+                    : 'Bersih (Tidak Ada Desimal)'}
+              </p>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="py-12 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+              <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+              <span>Memeriksa angka desimal dari Database...</span>
+            </div>
+          ) : connected && rows.length === 0 ? (
+            <div className="p-6 bg-emerald-50 border border-emerald-200 rounded-xl text-center text-xs text-emerald-900 flex flex-col items-center gap-2">
+              <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+              <p className="font-semibold">Tidak ditemukan angka desimal</p>
+              <p className="text-emerald-800">
+                Seluruh data barang pada Database sudah berupa bilangan bulat dan tidak memerlukan perbaikan nama barang.
+              </p>
+            </div>
+          ) : rows.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-slate-700">
+                Daftar Data Bilangan Desimal ({rows.length} baris)
+              </p>
+              <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-96">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold text-slate-500 uppercase sticky top-0">
+                    <tr>
+                      <th className="px-2.5 py-2 text-center">No</th>
+                      <th className="px-2.5 py-2 whitespace-nowrap">Tanggal</th>
+                      <th className="px-2.5 py-2 whitespace-nowrap">Kode Kegiatan</th>
+                      <th className="px-2.5 py-2 min-w-[220px]">Uraian</th>
+                      <th className="px-2.5 py-2 whitespace-nowrap">No. Bukti</th>
+                      <th className="px-2.5 py-2 text-right whitespace-nowrap">Qty</th>
+                      <th className="px-2.5 py-2 whitespace-nowrap">Satuan</th>
+                      <th className="px-2.5 py-2 text-right whitespace-nowrap">Harga</th>
+                      <th className="px-2.5 py-2 text-right whitespace-nowrap">Jumlah</th>
+                      <th className="px-2.5 py-2 min-w-[210px]">Keterangan Perbaikan</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {rows.map((row, idx) => (
+                      <tr key={`${row.noBukti}-${row.uraian}-${idx}`} className="hover:bg-slate-50 align-top">
+                        <td className="px-2.5 py-2 text-center font-mono text-slate-500">{idx + 1}</td>
+                        <td className="px-2.5 py-2 whitespace-nowrap text-slate-700">
+                          {row.tanggal || '-'}
+                        </td>
+                        <td className="px-2.5 py-2 whitespace-nowrap font-mono text-slate-600">
+                          {row.kodeKegiatan || '-'}
+                        </td>
+                        <td className="px-2.5 py-2 text-slate-900 font-medium">
+                          {row.uraian || '-'}
+                        </td>
+                        <td className="px-2.5 py-2 whitespace-nowrap font-mono text-slate-700">
+                          {row.noBukti || '-'}
+                        </td>
+                        <td className="px-2.5 py-2 text-right font-mono tabular-nums whitespace-nowrap">
+                          {row.decimalFields.includes('qty') ? (
+                            <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold border border-amber-300">
+                              {row.qtyRaw}
+                            </span>
+                          ) : (
+                            <span className="text-slate-700">{row.qtyRaw || '-'}</span>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-2 whitespace-nowrap text-slate-600">
+                          {row.satuan || '-'}
+                        </td>
+                        <td className="px-2.5 py-2 text-right font-mono tabular-nums whitespace-nowrap">
+                          {row.decimalFields.includes('harga') ? (
+                            <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold border border-amber-300">
+                              {row.hargaRaw}
+                            </span>
+                          ) : (
+                            <span className="text-slate-700">{row.hargaRaw || '-'}</span>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-2 text-right font-mono tabular-nums whitespace-nowrap">
+                          {row.decimalFields.includes('jumlah') ? (
+                            <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold border border-amber-300">
+                              {row.jumlahRaw}
+                            </span>
+                          ) : (
+                            <span className="text-slate-900 font-semibold">{row.jumlahRaw || '-'}</span>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-2 text-[11px] text-amber-900 leading-relaxed">
+                          Terdapat perbedaan harga di barang yang sama. Bedakan nama barangnya
+                          (misal: <em>Kertas Linen</em> &amp; <em>Kertas Linen A4</em>), lalu
+                          perbaiki di RAPBS &amp; BKU.
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-2">
+          <span className="text-xs text-slate-500">
+            Fokus perbaikan: bedakan nama barang yang sama di <strong>RAPBS</strong> dan{' '}
+            <strong>BKU</strong>.
+          </span>
           <button
             type="button"
             onClick={onClose}
