@@ -195,14 +195,14 @@ export function buildDaftarHonorBodyHtml(
         <td style="width:50%; text-align:center; vertical-align:top; padding:0 16px;">
           Mengetahui / Menyetujui,<br/>
           Kepala ${escHtml(identitas.namaSekolah || 'Sekolah')}
-          ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46 })}
+          ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}
           <strong style="text-decoration:underline;">${escHtml(identitas.namaKepsek || '..............................')}</strong><br/>
           <span>${identitas.nipKepsek ? `NIP. ${escHtml(identitas.nipKepsek)}` : 'NIP. -'}</span>
         </td>
         <td style="width:50%; text-align:center; vertical-align:top; padding:0 16px;">
           ${escHtml(tempat)}, ${escHtml(tglFormatted)}<br/>
           Lunas Dibayar, Bendahara BOSP
-          ${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46 })}
+          ${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}
           <strong style="text-decoration:underline;">${escHtml(identitas.namaBendahara || '..............................')}</strong><br/>
           <span>${identitas.nipBendahara ? `NIP. ${escHtml(identitas.nipBendahara)}` : 'NIP. -'}</span>
         </td>
@@ -348,14 +348,14 @@ function buildSingleSlipCardHtml(
           </td>
           <td style="width:33%; text-align:center; vertical-align:top;">
             <br/>Mengetahui, Kepala Sekolah
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 38, spacerHeightPx: 38 })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 38, spacerHeightPx: 38, scale: signatures?.scales?.kepsek })}
             <strong style="text-decoration:underline;">${escHtml(identitas.namaKepsek || '..................')}</strong><br/>
             <span>${identitas.nipKepsek ? `NIP. ${escHtml(identitas.nipKepsek)}` : 'NIP. -'}</span>
           </td>
           <td style="width:33%; text-align:center; vertical-align:top;">
             ${escHtml(tempat)}, ${escHtml(tglFormatted)}<br/>
             Bendahara BOSP
-            ${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 38, spacerHeightPx: 38 })}
+            ${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 38, spacerHeightPx: 38, scale: signatures?.scales?.bendahara })}
             <strong style="text-decoration:underline;">${escHtml(identitas.namaBendahara || '..................')}</strong><br/>
             <span>${identitas.nipBendahara ? `NIP. ${escHtml(identitas.nipBendahara)}` : 'NIP. -'}</span>
           </td>

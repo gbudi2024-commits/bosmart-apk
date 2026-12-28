@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { PenTool, Trash2, Upload, X } from 'lucide-react';
-import { IdentitasSekolah, SignaturesConfig } from '../types/bosmart';
-import { EMPTY_SIGNATURES, processSignatureImage } from '../utils/signatures';
+import { Minus, PenTool, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { IdentitasSekolah, SignaturesConfig, SignatureScales } from '../types/bosmart';
+import {
+  clampSignatureScale,
+  DEFAULT_SIGNATURE_SCALE,
+  DEFAULT_SIGNATURE_SCALES,
+  EMPTY_SIGNATURES,
+  MAX_SIGNATURE_SCALE,
+  MIN_SIGNATURE_SCALE,
+  processSignatureImage,
+} from '../utils/signatures';
 
 interface SignaturesModalProps {
   isOpen: boolean;
@@ -12,11 +20,12 @@ interface SignaturesModalProps {
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-type RoleKey = keyof SignaturesConfig;
+type RoleKey = keyof SignatureScales;
 
 interface RoleMeta {
   key: RoleKey;
   label: string;
+  previewTitle: string;
   desc: string;
   getName: (id: IdentitasSekolah) => string;
   getNip: (id: IdentitasSekolah) => string;
@@ -26,6 +35,7 @@ const ROLE_LIST: RoleMeta[] = [
   {
     key: 'kepsek',
     label: 'Kepala Sekolah',
+    previewTitle: 'Kepala Sekolah',
     desc: 'Digunakan pada LPJ, Kwitansi, SPPD, Dokumen Rapat, Register/Pemeriksaan Kas, Rekap Pajak, dan Honor.',
     getName: (id) => id.namaKepsek || 'Kepala Sekolah',
     getNip: (id) => id.nipKepsek || '',
@@ -33,6 +43,7 @@ const ROLE_LIST: RoleMeta[] = [
   {
     key: 'bendahara',
     label: 'Bendahara BOSP',
+    previewTitle: 'Bendahara BOSP',
     desc: 'Digunakan pada Bukti Pembayaran, Kwitansi, Register/Pemeriksaan Kas, Rekap Pajak, dan Honor.',
     getName: (id) => id.namaBendahara || 'Bendahara BOSP',
     getNip: (id) => id.nipBendahara || '',
@@ -40,6 +51,7 @@ const ROLE_LIST: RoleMeta[] = [
   {
     key: 'pbj',
     label: 'Pelaksana PBJ',
+    previewTitle: 'Pelaksana PBJ',
     desc: 'Digunakan pada Nota/Faktur, Negosiasi 3 Tahap, Surat Pesanan (SP), BAST, dan SHP.',
     getName: (id) => id.namaPbj || 'Pelaksana PBJ',
     getNip: (id) => id.nipPbj || '',
@@ -60,11 +72,36 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setDraft({ ...signatures });
+      setDraft({
+        kepsek: signatures.kepsek || '',
+        bendahara: signatures.bendahara || '',
+        pbj: signatures.pbj || '',
+        scales: {
+          kepsek: clampSignatureScale(signatures.scales?.kepsek),
+          bendahara: clampSignatureScale(signatures.scales?.bendahara),
+          pbj: clampSignatureScale(signatures.scales?.pbj),
+        },
+      });
     }
   }, [isOpen, signatures]);
 
   if (!isOpen) return null;
+
+  const getScale = (role: RoleKey) =>
+    clampSignatureScale(draft.scales?.[role] ?? DEFAULT_SIGNATURE_SCALES[role]);
+
+  const setScale = (role: RoleKey, value: number) => {
+    const nextVal = clampSignatureScale(value);
+    setDraft((prev) => ({
+      ...prev,
+      scales: {
+        kepsek: prev.scales?.kepsek ?? DEFAULT_SIGNATURE_SCALE,
+        bendahara: prev.scales?.bendahara ?? DEFAULT_SIGNATURE_SCALE,
+        pbj: prev.scales?.pbj ?? DEFAULT_SIGNATURE_SCALE,
+        [role]: nextVal,
+      },
+    }));
+  };
 
   const handleUpload = async (role: RoleKey, file: File) => {
     setProcessingKey(role);
@@ -100,7 +137,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white border border-slate-200 w-full max-w-3xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0">
@@ -111,7 +148,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
                 Unggah Tanda Tangan Dokumen
               </h3>
               <p className="text-[11px] text-slate-500 truncate">
-                {uploadedCount} dari 3 tanda tangan terpasang &middot; Tersimpan per sekolah di perangkat ini
+                {uploadedCount} dari 3 terpasang &middot; Posisi mengambang di depan teks (in front of text)
               </p>
             </div>
           </div>
@@ -135,7 +172,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
             <div>
               <p className="font-semibold text-slate-800">Bersihkan latar putih otomatis</p>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Membuat foto atau hasil pindai tanda tangan di kertas putih menjadi transparan saat ditempel ke dokumen cetak (PNG, JPG, atau WEBP, maks. 5 MB).
+                Tanda tangan otomatis tampil di depan teks tanpa menggeser tata letak dokumen. Atur ukuran tiap tanda tangan dengan penggeser (50%–250%).
               </p>
             </div>
           </label>
@@ -145,6 +182,9 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
               const currentImg = draft[role.key];
               const isBusy = processingKey === role.key;
               const nip = role.getNip(identitas);
+              const scale = getScale(role.key);
+              const previewImgHeight = Math.max(18, Math.round((42 * scale) / 100));
+
               return (
                 <div
                   key={role.key}
@@ -168,6 +208,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
                       {nip ? ` · NIP. ${nip}` : ''}
                     </p>
                     <p className="text-[11px] text-slate-500 leading-relaxed">{role.desc}</p>
+
                     <div className="pt-2 flex flex-wrap items-center gap-2">
                       <label className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
                         <Upload className="w-3.5 h-3.5" />
@@ -201,19 +242,91 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
                         </button>
                       )}
                     </div>
+
+                    {currentImg && (
+                      <div className="pt-2.5">
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-[11px] font-semibold text-slate-700">
+                            Ukuran Tanda Tangan
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] font-bold text-indigo-700 tabular-nums">
+                              {scale}%
+                            </span>
+                            {scale !== DEFAULT_SIGNATURE_SCALE && (
+                              <button
+                                type="button"
+                                onClick={() => setScale(role.key, DEFAULT_SIGNATURE_SCALE)}
+                                className="p-0.5 text-slate-400 hover:text-indigo-600 cursor-pointer"
+                                title="Kembalikan ke 100%"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setScale(role.key, scale - 10)}
+                            disabled={scale <= MIN_SIGNATURE_SCALE}
+                            className="w-6 h-6 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center cursor-pointer shrink-0"
+                            title="Perkecil tanda tangan"
+                          >
+                            <Minus className="w-3 h-3 text-slate-700" />
+                          </button>
+                          <input
+                            type="range"
+                            min={MIN_SIGNATURE_SCALE}
+                            max={MAX_SIGNATURE_SCALE}
+                            step={5}
+                            value={scale}
+                            onChange={(e) => setScale(role.key, Number(e.target.value))}
+                            className="flex-1 accent-indigo-600 cursor-pointer"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setScale(role.key, scale + 10)}
+                            disabled={scale >= MAX_SIGNATURE_SCALE}
+                            className="w-6 h-6 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center cursor-pointer shrink-0"
+                            title="Perbesar tanda tangan"
+                          >
+                            <Plus className="w-3 h-3 text-slate-700" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="w-full sm:w-44 h-24 shrink-0 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center p-2 overflow-hidden">
-                    {currentImg ? (
-                      <img
-                        src={currentImg}
-                        alt={`Tanda tangan ${role.label}`}
-                        className="max-h-full max-w-full object-contain mix-blend-multiply"
-                      />
-                    ) : (
-                      <span className="text-[11px] text-slate-400 text-center">
-                        Belum ada tanda tangan
-                      </span>
+                  {/* Simulasi tampilan cetak in front of text */}
+                  <div className="w-full sm:w-52 h-32 shrink-0 rounded-xl border border-dashed border-slate-300 bg-white flex flex-col items-center justify-center px-3 py-2 overflow-hidden text-center relative">
+                    <p className="text-[10px] text-slate-500 leading-tight relative z-0">
+                      Mengetahui,
+                      <br />
+                      {role.previewTitle}
+                    </p>
+                    <div className="relative w-full h-11 overflow-visible z-10 flex items-center justify-center">
+                      {currentImg ? (
+                        <img
+                          src={currentImg}
+                          alt={`Tanda tangan ${role.label}`}
+                          style={{
+                            height: `${previewImgHeight}px`,
+                            maxWidth: `${Math.round((130 * scale) / 100)}px`,
+                          }}
+                          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-auto max-h-none object-contain pointer-events-none mix-blend-multiply z-20"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-slate-400">Belum ada tanda tangan</span>
+                      )}
+                    </div>
+                    <p className="text-[10px] font-bold text-slate-800 underline leading-tight truncate max-w-full relative z-0">
+                      {role.getName(identitas)}
+                    </p>
+                    {nip && (
+                      <p className="text-[9px] text-slate-500 leading-tight truncate max-w-full relative z-0">
+                        NIP. {nip}
+                      </p>
                     )}
                   </div>
                 </div>

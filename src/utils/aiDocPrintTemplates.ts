@@ -169,7 +169,7 @@ export function buildAiDokumenBodyHtml(
           <td style="width:50%; text-align:center; vertical-align:top; padding:0 12px;">
             Mengetahui,<br/>
             Kepala ${escHtml(identitas.namaSekolah || 'Sekolah')}
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48 })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, scale: signatures?.scales?.kepsek })}
             <strong style="text-decoration:underline;">${escHtml(
               identitas.namaKepsek || '..............................'
             )}</strong><br/>
@@ -196,7 +196,7 @@ export function buildAiDokumenBodyHtml(
               isSk ? `<br/>Pada tanggal: ${escHtml(tglFormatted)}` : escHtml(tglFormatted)
             }<br/>
             Kepala ${escHtml(identitas.namaSekolah || 'Sekolah')}
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, align: 'left' })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, align: 'left', scale: signatures?.scales?.kepsek })}
             <strong style="text-decoration:underline;">${escHtml(
               identitas.namaKepsek || '..............................'
             )}</strong><br/>

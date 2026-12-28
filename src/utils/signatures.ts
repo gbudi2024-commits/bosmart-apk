@@ -1,13 +1,37 @@
-import { SignaturesConfig } from '../types/bosmart';
+import { SignaturesConfig, SignatureScales } from '../types/bosmart';
+
+export const DEFAULT_SIGNATURE_SCALE = 100;
+export const MIN_SIGNATURE_SCALE = 50;
+export const MAX_SIGNATURE_SCALE = 250;
+
+export const DEFAULT_SIGNATURE_SCALES: SignatureScales = {
+  kepsek: DEFAULT_SIGNATURE_SCALE,
+  bendahara: DEFAULT_SIGNATURE_SCALE,
+  pbj: DEFAULT_SIGNATURE_SCALE,
+};
 
 export const EMPTY_SIGNATURES: SignaturesConfig = {
   kepsek: '',
   bendahara: '',
   pbj: '',
+  scales: { ...DEFAULT_SIGNATURE_SCALES },
 };
 
 const STORAGE_PREFIX = 'bosmart_ttd_';
 const SAFE_IMG_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+export function clampSignatureScale(value?: number): number {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return DEFAULT_SIGNATURE_SCALE;
+  return Math.max(MIN_SIGNATURE_SCALE, Math.min(MAX_SIGNATURE_SCALE, Math.round(num)));
+}
+
+export function getSignatureScale(
+  signatures: Partial<SignaturesConfig> | undefined,
+  role: keyof SignatureScales
+): number {
+  return clampSignatureScale(signatures?.scales?.[role]);
+}
 
 export function getSignatureStorageKey(schoolId?: string): string {
   const key = String(schoolId || 'DEFAULT').trim().toUpperCase() || 'DEFAULT';
@@ -22,15 +46,32 @@ export function isValidSignatureDataUrl(value?: string): value is string {
 export function loadSignatures(schoolId?: string): SignaturesConfig {
   try {
     const raw = localStorage.getItem(getSignatureStorageKey(schoolId));
-    if (!raw) return { ...EMPTY_SIGNATURES };
+    if (!raw) {
+      return {
+        kepsek: '',
+        bendahara: '',
+        pbj: '',
+        scales: { ...DEFAULT_SIGNATURE_SCALES },
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<SignaturesConfig>;
     return {
       kepsek: isValidSignatureDataUrl(parsed.kepsek) ? parsed.kepsek : '',
       bendahara: isValidSignatureDataUrl(parsed.bendahara) ? parsed.bendahara : '',
       pbj: isValidSignatureDataUrl(parsed.pbj) ? parsed.pbj : '',
+      scales: {
+        kepsek: clampSignatureScale(parsed.scales?.kepsek),
+        bendahara: clampSignatureScale(parsed.scales?.bendahara),
+        pbj: clampSignatureScale(parsed.scales?.pbj),
+      },
     };
   } catch {
-    return { ...EMPTY_SIGNATURES };
+    return {
+      kepsek: '',
+      bendahara: '',
+      pbj: '',
+      scales: { ...DEFAULT_SIGNATURE_SCALES },
+    };
   }
 }
 
@@ -39,6 +80,11 @@ export function saveSignatures(signatures: SignaturesConfig, schoolId?: string):
     kepsek: isValidSignatureDataUrl(signatures.kepsek) ? signatures.kepsek : '',
     bendahara: isValidSignatureDataUrl(signatures.bendahara) ? signatures.bendahara : '',
     pbj: isValidSignatureDataUrl(signatures.pbj) ? signatures.pbj : '',
+    scales: {
+      kepsek: clampSignatureScale(signatures.scales?.kepsek),
+      bendahara: clampSignatureScale(signatures.scales?.bendahara),
+      pbj: clampSignatureScale(signatures.scales?.pbj),
+    },
   };
   localStorage.setItem(getSignatureStorageKey(schoolId), JSON.stringify(clean));
 }
@@ -51,9 +97,10 @@ export function countUploadedSignatures(signatures?: Partial<SignaturesConfig>):
 }
 
 /**
- * Render slot tanda tangan di dokumen cetak.
- * Jika dataUrl tersedia, menampilkan gambar tanda tangan dengan proporsi rapi;
- * jika kosong, menampilkan ruang kosong agar layout sama persis seperti sebelumnya.
+ * Render slot tanda tangan di dokumen cetak dengan mode "in front of text":
+ * - Ruang vertikal (spacer) tetap konsisten agar baris teks tidak bergeser.
+ * - Gambar tanda tangan diposisikan mengambang (position: absolute; z-index: 20)
+ *   di depan teks sehingga dapat diperbesar/diperkecil dengan bebas.
  */
 export function renderSignatureSlotHtml(
   dataUrl: string | undefined,
@@ -64,6 +111,7 @@ export function renderSignatureSlotHtml(
     align?: 'center' | 'left';
     marginTopPx?: number;
     marginBottomPx?: number;
+    scale?: number;
   }
 ): string {
   const heightPx = options?.heightPx ?? 48;
@@ -72,19 +120,21 @@ export function renderSignatureSlotHtml(
   const align = options?.align ?? 'center';
   const marginTopPx = options?.marginTopPx ?? 2;
   const marginBottomPx = options?.marginBottomPx ?? 2;
+  const scale = clampSignatureScale(options?.scale);
 
   if (!isValidSignatureDataUrl(dataUrl)) {
-    return `<div style="height:${spacerHeightPx}px; margin:${marginTopPx}px 0 ${marginBottomPx}px 0;"></div>`;
+    return `<div style="position:relative; height:${spacerHeightPx}px; margin:${marginTopPx}px 0 ${marginBottomPx}px 0;"></div>`;
   }
 
-  const marginStyle =
-    align === 'left'
-      ? `${marginTopPx}px 0 ${marginBottomPx}px 0`
-      : `${marginTopPx}px auto ${marginBottomPx}px auto`;
+  const renderedHeight = Math.max(20, Math.round((heightPx * scale) / 100));
+  const renderedMaxWidth = Math.max(60, Math.round((maxWidthPx * scale) / 100));
 
-  return `<div style="height:${heightPx}px; display:flex; align-items:center; justify-content:${
-    align === 'left' ? 'flex-start' : 'center'
-  }; margin:${marginTopPx}px 0 ${marginBottomPx}px 0;"><img src="${dataUrl}" alt="Tanda Tangan" style="max-height:${heightPx}px; max-width:${maxWidthPx}px; width:auto; height:auto; object-fit:contain; display:block; margin:${marginStyle}; mix-blend-mode:multiply;" /></div>`;
+  const posStyle =
+    align === 'left'
+      ? 'left:0; top:50%; transform:translateY(-50%);'
+      : 'left:50%; top:50%; transform:translate(-50%, -50%);';
+
+  return `<div style="position:relative; height:${spacerHeightPx}px; margin:${marginTopPx}px 0 ${marginBottomPx}px 0; overflow:visible; z-index:10;"><img src="${dataUrl}" alt="Tanda Tangan" style="position:absolute; ${posStyle} z-index:20; height:${renderedHeight}px; width:auto; max-width:${renderedMaxWidth}px; max-height:none; object-fit:contain; display:block; pointer-events:none; mix-blend-mode:multiply;" /></div>`;
 }
 
 /**
@@ -155,11 +205,9 @@ export function processSignatureImage(
               const sat = maxC - minC;
               const luma = 0.299 * r + 0.587 * g + 0.114 * b;
 
-              // Piksel putih / abu terang rendah saturasi (kertas foto/scan) jadi transparan
               if (luma >= 232 && sat <= 32) {
                 data[i + 3] = 0;
               } else if (luma >= 200 && sat <= 32) {
-                // Transisi halus di tepi goresan tinta agar tidak bergerigi
                 const factor = Math.max(0, Math.min(1, (232 - luma) / 32));
                 data[i + 3] = Math.round(a * factor);
               }

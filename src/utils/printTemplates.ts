@@ -240,11 +240,11 @@ export function buildLpjPrintHtml(params: {
   } = params;
 
   const ttdKepsek = (h = 46, align: 'center' | 'left' = 'center') =>
-    renderSignatureSlotHtml(signatures?.kepsek, { heightPx: h, spacerHeightPx: h, align });
+    renderSignatureSlotHtml(signatures?.kepsek, { heightPx: h, spacerHeightPx: h, align, scale: signatures?.scales?.kepsek });
   const ttdBendahara = (h = 46, align: 'center' | 'left' = 'center') =>
-    renderSignatureSlotHtml(signatures?.bendahara, { heightPx: h, spacerHeightPx: h, align });
+    renderSignatureSlotHtml(signatures?.bendahara, { heightPx: h, spacerHeightPx: h, align, scale: signatures?.scales?.bendahara });
   const ttdPbj = (h = 46, align: 'center' | 'left' = 'center') =>
-    renderSignatureSlotHtml(signatures?.pbj, { heightPx: h, spacerHeightPx: h, align });
+    renderSignatureSlotHtml(signatures?.pbj, { heightPx: h, spacerHeightPx: h, align, scale: signatures?.scales?.pbj });
   const ttdEmpty = (h = 46) =>
     renderSignatureSlotHtml(undefined, { heightPx: h, spacerHeightPx: h });
 
@@ -1197,13 +1197,13 @@ export function buildKwitansiPrintHtml(params: {
       <div class="ttd-container">
         <div class="ttd-col">
           Mengetahui,<br>Kepala Sekolah
-          ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46 })}
+          ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}
           <strong>${identitas.namaKepsek}</strong><br>
           ${identitas.nipKepsek ? `<span style="font-size: 10px;">NIP. ${identitas.nipKepsek}</span>` : ''}
         </div>
         <div class="ttd-col">
           Setuju Dibayar,<br>Bendahara BOSP
-          ${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46 })}
+          ${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}
           <strong>${identitas.namaBendahara}</strong><br>
           ${identitas.nipBendahara ? `<span style="font-size: 10px;">NIP. ${identitas.nipBendahara}</span>` : ''}
         </div>
@@ -1313,7 +1313,7 @@ export function buildSppdPrintHtml(params: {
                 Pada Tanggal &nbsp;&nbsp;: ${formatTgl(tglBerangkat)}<br>
                 Kepala ${identitas.namaSekolah}
               </div>
-              ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, align: 'left' })}
+              ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, align: 'left', scale: signatures?.scales?.kepsek })}
               <div class="bold underline">${identitas.namaKepsek}</div>
               <div>NIP. ${identitas.nipKepsek || '-'}</div>
             </td>
@@ -1355,7 +1355,7 @@ export function buildSppdPrintHtml(params: {
               Pada Tanggal &nbsp;&nbsp;: ${formatTgl(tglBerangkat)}<br>
               Kepala ${identitas.namaSekolah}
             </div>
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, align: 'left' })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, align: 'left', scale: signatures?.scales?.kepsek })}
             <div class="bold underline">${identitas.namaKepsek}</div>
             <div>NIP. ${identitas.nipKepsek || '-'}</div>
           </td>
@@ -1375,7 +1375,7 @@ export function buildSppdPrintHtml(params: {
               <tr><td>Ke</td><td>:</td><td>${tempat}</td></tr>
             </table>
             <div class="tengah" style="margin-top:16px;">Kepala ${identitas.namaSekolah}</div>
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46 })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}
             <div class="tengah bold underline">${identitas.namaKepsek}</div>
             <div class="tengah">NIP. ${identitas.nipKepsek || '-'}</div>
           </td>
@@ -1400,7 +1400,7 @@ export function buildSppdPrintHtml(params: {
           <td style="border:1px solid #000; padding:6px; vertical-align:top;">
             <p style="margin:0 0 12px 0; text-align:justify;">Telah diperiksa, dengan keterangan bahwa perjalanan tersebut benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan.</p>
             <div class="tengah">Kepala ${identitas.namaSekolah}</div>
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46 })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}
             <div class="tengah bold underline">${identitas.namaKepsek}</div>
             <div class="tengah">NIP. ${identitas.nipKepsek || '-'}</div>
           </td>
@@ -1557,7 +1557,7 @@ export function buildRapatBodyHtml(params: {
           <td style="width: 42%; text-align: center;">
             <p style="margin: 0; text-align: center;">Mengetahui,</p>
             <p style="margin: 0; text-align: center;">Kepala ${identitas.namaSekolah}</p>
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46 })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}
             <p style="font-weight: bold; margin:0; text-decoration: underline; text-align: center;">${identitas.namaKepsek}</p>
             ${identitas.nipKepsek ? `<p style="font-size: 10.5pt; margin:0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
           </td>
@@ -1590,7 +1590,7 @@ export function buildRapatBodyHtml(params: {
           <td style="width: 44%; text-align: center;">
             <p style="margin: 0; text-align: center;">Mengetahui,</p>
             <p style="margin: 0; text-align: center;">Kepala ${identitas.namaSekolah}</p>
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46 })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}
             <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${identitas.namaKepsek}</p>
             ${identitas.nipKepsek ? `<p style="font-size: 10.5pt; margin: 0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
           </td>
@@ -1626,7 +1626,7 @@ export function buildRapatBodyHtml(params: {
           <td style="width: 42%; text-align: center;">
             <p style="margin: 0; text-align: center;">Mengetahui,</p>
             <p style="margin: 0; text-align: center;">Kepala ${identitas.namaSekolah}</p>
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 44, spacerHeightPx: 44 })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 44, spacerHeightPx: 44, scale: signatures?.scales?.kepsek })}
             <p style="font-weight: bold; margin:0; text-decoration: underline; text-align: center;">${identitas.namaKepsek}</p>
             ${identitas.nipKepsek ? `<p style="font-size: 10.5pt; margin:0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
           </td>
@@ -1647,7 +1647,7 @@ export function buildRapatBodyHtml(params: {
           <td style="width: 42%; text-align: center;">
             <p style="margin: 0; text-align: center;">Mengetahui,</p>
             <p style="margin: 0; text-align: center;">Kepala ${identitas.namaSekolah}</p>
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 44, spacerHeightPx: 44 })}
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 44, spacerHeightPx: 44, scale: signatures?.scales?.kepsek })}
             <p style="font-weight: bold; margin:0; text-decoration: underline; text-align: center;">${identitas.namaKepsek}</p>
             ${identitas.nipKepsek ? `<p style="font-size: 10.5pt; margin:0; text-align: center;">NIP. ${identitas.nipKepsek}</p>` : ''}
           </td>
@@ -1755,8 +1755,8 @@ export function buildRegisterKasPrintHtml(
     </table>
     <table class="ttd-table" style="margin-top: 24px;">
       <tr>
-        <td style="text-align: center; width: 50%; vertical-align: top;"><br>Yang diperiksa<br>Bendahara / Pemegang Kas${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46 })}<strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
-        <td style="text-align: center; width: 50%; vertical-align: top;">Bandung Barat, ${lastDay} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46 })}<strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
+        <td style="text-align: center; width: 50%; vertical-align: top;"><br>Yang diperiksa<br>Bendahara / Pemegang Kas${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}<strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
+        <td style="text-align: center; width: 50%; vertical-align: top;">Bandung Barat, ${lastDay} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}<strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
       </tr>
     </table>
   </body></html>`;
@@ -1811,8 +1811,8 @@ export function buildPemeriksaanKasPrintHtml(
     </table>
     <table class="ttd-table" style="margin-top: 32px;">
       <tr>
-        <td style="text-align: left; width: 50%; vertical-align: top; padding-left: 30px;">Yang diperiksa<br>Bendahara/Pemegang Kas${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 48, spacerHeightPx: 48, align: 'left' })}<strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
-        <td style="text-align: left; width: 50%; vertical-align: top; padding-left: 30px;">Bandung Barat, ${tglAkhir} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, align: 'left' })}<strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
+        <td style="text-align: left; width: 50%; vertical-align: top; padding-left: 30px;">Yang diperiksa<br>Bendahara/Pemegang Kas${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 48, spacerHeightPx: 48, align: 'left', scale: signatures?.scales?.bendahara })}<strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
+        <td style="text-align: left; width: 50%; vertical-align: top; padding-left: 30px;">Bandung Barat, ${tglAkhir} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, align: 'left', scale: signatures?.scales?.kepsek })}<strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
       </tr>
     </table>
   </body></html>`;
@@ -1930,8 +1930,8 @@ export function buildTaxRecapPrintHtml(
     ${detailTableHtml}
     <table class="ttd-table" style="width:100%; margin-top:28px;">
       <tr>
-        <td style="width:50%; text-align:center; vertical-align:top;">Mengetahui,<br>Kepala Sekolah${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46 })}<strong>${escapeTaxPrintHtml(identitas.namaKepsek)}</strong><br>${identitas.nipKepsek ? `NIP. ${escapeTaxPrintHtml(identitas.nipKepsek)}` : ''}</td>
-        <td style="width:50%; text-align:center; vertical-align:top;"><br>Bendahara BOSP${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46 })}<strong>${escapeTaxPrintHtml(identitas.namaBendahara)}</strong><br>${identitas.nipBendahara ? `NIP. ${escapeTaxPrintHtml(identitas.nipBendahara)}` : ''}</td>
+        <td style="width:50%; text-align:center; vertical-align:top;">Mengetahui,<br>Kepala Sekolah${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}<strong>${escapeTaxPrintHtml(identitas.namaKepsek)}</strong><br>${identitas.nipKepsek ? `NIP. ${escapeTaxPrintHtml(identitas.nipKepsek)}` : ''}</td>
+        <td style="width:50%; text-align:center; vertical-align:top;"><br>Bendahara BOSP${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}<strong>${escapeTaxPrintHtml(identitas.namaBendahara)}</strong><br>${identitas.nipBendahara ? `NIP. ${escapeTaxPrintHtml(identitas.nipBendahara)}` : ''}</td>
       </tr>
     </table>
   </body></html>`;

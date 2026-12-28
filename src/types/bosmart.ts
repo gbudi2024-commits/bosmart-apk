@@ -31,10 +31,17 @@ export interface IdentitasSekolah {
   terkunci?: boolean;
 }
 
+export interface SignatureScales {
+  kepsek: number;
+  bendahara: number;
+  pbj: number;
+}
+
 export interface SignaturesConfig {
   kepsek: string;
   bendahara: string;
   pbj: string;
+  scales?: Partial<SignatureScales>;
 }
 
 export interface ShopProfile {
