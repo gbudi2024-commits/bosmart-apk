@@ -842,27 +842,39 @@ export function buildLpjPrintHtml(params: {
         </tfoot>
       </table>
 
-      <div class="signature-box">
-        <div style="width: 30%;">
-          <p style="margin: 0;">Mengetahui,</p>
-          <p style="margin: 0;">Kepala ${identitas.namaSekolah}</p>
-          ${ttdKepsek(52)}
-          <p style="font-weight: bold; margin:0;">${identitas.namaKepsek}</p>
-          ${identitas.nipKepsek ? `<p style="font-size: 10px; margin:0;">NIP. ${identitas.nipKepsek}</p>` : ''}
-        </div>
-        <div style="width: 30%;">
-          <p style="margin: 0;">Bendahara</p>
-          ${ttdBendahara(52)}
-          <p style="font-weight: bold; margin:0;">${identitas.namaBendahara}</p>
-          ${identitas.nipBendahara ? `<p style="font-size: 10px; margin:0;">NIP. ${identitas.nipBendahara}</p>` : ''}
-        </div>
-        <div style="width: 30%;">
-          <p style="margin: 0;">Penerima / Pemilik</p>
-          ${ttdEmpty(52)}
-          <p style="font-weight: bold; margin:0;">${currentOwner}</p>
-          <p style="font-size: 10px; margin:0;">${currentPhone}</p>
-        </div>
-      </div>
+      <table class="ttd-table" style="font-size: 12px; margin-top: 28px; text-align: center;">
+        <tr>
+          <td style="width: 33.33%; vertical-align: bottom; padding: 0 4px;">
+            <p style="margin: 0;">Mengetahui,</p>
+            <p style="margin: 0;">Kepala ${identitas.namaSekolah}</p>
+          </td>
+          <td style="width: 33.33%; vertical-align: bottom; padding: 0 4px;">
+            <p style="margin: 0;">Bendahara</p>
+          </td>
+          <td style="width: 33.33%; vertical-align: bottom; padding: 0 4px;">
+            <p style="margin: 0;">Penerima / Pemilik</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="vertical-align: middle; padding: 0 4px;">${ttdKepsek(52)}</td>
+          <td style="vertical-align: middle; padding: 0 4px;">${ttdBendahara(52)}</td>
+          <td style="vertical-align: middle; padding: 0 4px;">${ttdEmpty(52)}</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top; padding: 0 4px;">
+            <p style="font-weight: bold; margin: 0;">${identitas.namaKepsek}</p>
+            ${identitas.nipKepsek ? `<p style="font-size: 10px; margin: 0;">NIP. ${identitas.nipKepsek}</p>` : ''}
+          </td>
+          <td style="vertical-align: top; padding: 0 4px;">
+            <p style="font-weight: bold; margin: 0;">${identitas.namaBendahara}</p>
+            ${identitas.nipBendahara ? `<p style="font-size: 10px; margin: 0;">NIP. ${identitas.nipBendahara}</p>` : ''}
+          </td>
+          <td style="vertical-align: top; padding: 0 4px;">
+            <p style="font-weight: bold; margin: 0;">${currentOwner}</p>
+            <p style="font-size: 10px; margin: 0;">${currentPhone}</p>
+          </td>
+        </tr>
+      </table>
     </div>
 
     <div class="page-break">
@@ -970,18 +982,28 @@ export function buildLpjPrintHtml(params: {
         <div class="ttd-keep" style="margin-top: 22px;">
           <table class="ttd-table" style="font-size: 11px; text-align: center;">
             <tr>
-              <td style="width: 40%; padding: 0;">
-                <p style="margin: 15px 0 0 0; text-align: center;">Penyedia</p>
-                ${ttdEmpty(50)}
-                <p style="font-weight: bold; margin: 0; text-align: center;">${currentOwner}</p>
+              <td style="width: 40%; padding: 0; vertical-align: bottom;">
+                <p style="margin: 0; text-align: center;">Penyedia</p>
               </td>
               <td style="width: 20%;"></td>
-              <td style="width: 40%; padding: 0;">
+              <td style="width: 40%; padding: 0; vertical-align: bottom;">
                 <p style="margin: 0 0 2px 0; text-align: center;">Bandung Barat, ${tglDokumen}</p>
                 <p style="margin: 0; text-align: center;">Pelaksana PBJ</p>
-                ${ttdPbj(50)}
-                <p style="font-weight: bold; margin:0; text-align: center;">${identitas.namaPbj}</p>
-                ${identitas.nipPbj ? `<p style="font-size: 10px; margin:0; text-align: center;">NIP. ${identitas.nipPbj}</p>` : ''}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 0; vertical-align: middle;">${ttdEmpty(50)}</td>
+              <td></td>
+              <td style="padding: 0; vertical-align: middle;">${ttdPbj(50)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 0; vertical-align: top;">
+                <p style="font-weight: bold; margin: 0; text-align: center;">${currentOwner}</p>
+              </td>
+              <td></td>
+              <td style="padding: 0; vertical-align: top;">
+                <p style="font-weight: bold; margin: 0; text-align: center;">${identitas.namaPbj}</p>
+                ${identitas.nipPbj ? `<p style="font-size: 10px; margin: 0; text-align: center;">NIP. ${identitas.nipPbj}</p>` : ''}
               </td>
             </tr>
           </table>
@@ -1194,27 +1216,32 @@ export function buildKwitansiPrintHtml(params: {
 
       <div class="nominal-box">Terbilang: ${teksTerbilang}</div>
 
-      <div class="ttd-container">
-        <div class="ttd-col">
-          Mengetahui,<br>Kepala Sekolah
-          ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}
-          <strong>${identitas.namaKepsek}</strong><br>
-          ${identitas.nipKepsek ? `<span style="font-size: 10px;">NIP. ${identitas.nipKepsek}</span>` : ''}
-        </div>
-        <div class="ttd-col">
-          Setuju Dibayar,<br>Bendahara BOSP
-          ${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}
-          <strong>${identitas.namaBendahara}</strong><br>
-          ${identitas.nipBendahara ? `<span style="font-size: 10px;">NIP. ${identitas.nipBendahara}</span>` : ''}
-        </div>
-        <div class="ttd-col">
-          Bandung Barat, ${tglTitimangsaTeks}<br>
-          Penerima / Toko: <strong>${toko.nama_toko}</strong>
-          ${renderSignatureSlotHtml(undefined, { heightPx: 46, spacerHeightPx: 46 })}
-          <strong>${toko.pemilik_toko || '_____________________'}</strong><br>
-          <span style="font-size: 10px;">Tanda Tangan & Cap Toko</span>
-        </div>
-      </div>
+      <table style="width: 100%; border-collapse: collapse; margin-top: 20px; text-align: center; font-size: 11px; page-break-inside: avoid !important; break-inside: avoid !important;">
+        <tr>
+          <td style="width: 33.33%; vertical-align: bottom; padding: 0 4px;">Mengetahui,<br>Kepala Sekolah</td>
+          <td style="width: 33.33%; vertical-align: bottom; padding: 0 4px;">Setuju Dibayar,<br>Bendahara BOSP</td>
+          <td style="width: 33.33%; vertical-align: bottom; padding: 0 4px;">Bandung Barat, ${tglTitimangsaTeks}<br>Penerima / Toko: <strong>${toko.nama_toko}</strong></td>
+        </tr>
+        <tr>
+          <td style="vertical-align: middle; padding: 0 4px;">${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}</td>
+          <td style="vertical-align: middle; padding: 0 4px;">${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}</td>
+          <td style="vertical-align: middle; padding: 0 4px;">${renderSignatureSlotHtml(undefined, { heightPx: 46, spacerHeightPx: 46 })}</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top; padding: 0 4px;">
+            <strong>${identitas.namaKepsek}</strong><br>
+            ${identitas.nipKepsek ? `<span style="font-size: 10px;">NIP. ${identitas.nipKepsek}</span>` : ''}
+          </td>
+          <td style="vertical-align: top; padding: 0 4px;">
+            <strong>${identitas.namaBendahara}</strong><br>
+            ${identitas.nipBendahara ? `<span style="font-size: 10px;">NIP. ${identitas.nipBendahara}</span>` : ''}
+          </td>
+          <td style="vertical-align: top; padding: 0 4px;">
+            <strong>${toko.pemilik_toko || '_____________________'}</strong><br>
+            <span style="font-size: 10px;">Tanda Tangan & Cap Toko</span>
+          </td>
+        </tr>
+      </table>
     </div>
   </body>
   </html>`;
@@ -1342,20 +1369,28 @@ export function buildSppdPrintHtml(params: {
       </table>
       <table class="ttd-table" style="margin-top: 14px; font-size: 10.5pt;">
         <tr>
-          <td style="width: 48%; text-align: left;">
-            <div><br><br>Pegawai yang diberi perintah</div>
-            ${renderSignatureSlotHtml(undefined, { heightPx: 46, spacerHeightPx: 46, align: 'left' })}
+          <td style="width: 48%; text-align: left; vertical-align: bottom;">
+            Pegawai yang diberi perintah
+          </td>
+          <td style="width: 4%;"></td>
+          <td style="width: 48%; text-align: left; vertical-align: bottom;">
+            Dikeluarkan di : Bandung Barat<br>
+            Pada Tanggal &nbsp;&nbsp;: ${formatTgl(tglBerangkat)}<br>
+            Kepala ${identitas.namaSekolah}
+          </td>
+        </tr>
+        <tr>
+          <td style="text-align: left; vertical-align: middle;">${renderSignatureSlotHtml(undefined, { heightPx: 46, spacerHeightPx: 46, align: 'left' })}</td>
+          <td></td>
+          <td style="text-align: left; vertical-align: middle;">${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, align: 'left', scale: signatures?.scales?.kepsek })}</td>
+        </tr>
+        <tr>
+          <td style="text-align: left; vertical-align: top;">
             <div class="bold underline">${pegawai}</div>
             <div>NIP. ${nipPegawai}</div>
           </td>
-          <td style="width: 4%;"></td>
-          <td style="width: 48%; text-align: left;">
-            <div>
-              Dikeluarkan di : Bandung Barat<br>
-              Pada Tanggal &nbsp;&nbsp;: ${formatTgl(tglBerangkat)}<br>
-              Kepala ${identitas.namaSekolah}
-            </div>
-            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, align: 'left', scale: signatures?.scales?.kepsek })}
+          <td></td>
+          <td style="text-align: left; vertical-align: top;">
             <div class="bold underline">${identitas.namaKepsek}</div>
             <div>NIP. ${identitas.nipKepsek || '-'}</div>
           </td>
@@ -1755,8 +1790,16 @@ export function buildRegisterKasPrintHtml(
     </table>
     <table class="ttd-table" style="margin-top: 24px;">
       <tr>
-        <td style="text-align: center; width: 50%; vertical-align: top;"><br>Yang diperiksa<br>Bendahara / Pemegang Kas${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}<strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
-        <td style="text-align: center; width: 50%; vertical-align: top;">Bandung Barat, ${lastDay} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}<strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
+        <td style="text-align: center; width: 50%; vertical-align: bottom;">Yang diperiksa<br>Bendahara / Pemegang Kas</td>
+        <td style="text-align: center; width: 50%; vertical-align: bottom;">Bandung Barat, ${lastDay} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah</td>
+      </tr>
+      <tr>
+        <td style="text-align: center; vertical-align: middle;">${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}</td>
+        <td style="text-align: center; vertical-align: middle;">${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}</td>
+      </tr>
+      <tr>
+        <td style="text-align: center; vertical-align: top;"><strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
+        <td style="text-align: center; vertical-align: top;"><strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
       </tr>
     </table>
   </body></html>`;
@@ -1811,8 +1854,16 @@ export function buildPemeriksaanKasPrintHtml(
     </table>
     <table class="ttd-table" style="margin-top: 32px;">
       <tr>
-        <td style="text-align: left; width: 50%; vertical-align: top; padding-left: 30px;">Yang diperiksa<br>Bendahara/Pemegang Kas${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 48, spacerHeightPx: 48, align: 'left', scale: signatures?.scales?.bendahara })}<strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
-        <td style="text-align: left; width: 50%; vertical-align: top; padding-left: 30px;">Bandung Barat, ${tglAkhir} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, align: 'left', scale: signatures?.scales?.kepsek })}<strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
+        <td style="text-align: left; width: 50%; vertical-align: bottom; padding-left: 30px;">Yang diperiksa<br>Bendahara/Pemegang Kas</td>
+        <td style="text-align: left; width: 50%; vertical-align: bottom; padding-left: 30px;">Bandung Barat, ${tglAkhir} ${namaBulanTeks} ${tahun}<br>Yang memeriksa<br>Kepala Sekolah</td>
+      </tr>
+      <tr>
+        <td style="text-align: left; vertical-align: middle; padding-left: 30px;">${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 48, spacerHeightPx: 48, align: 'left', scale: signatures?.scales?.bendahara })}</td>
+        <td style="text-align: left; vertical-align: middle; padding-left: 30px;">${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, align: 'left', scale: signatures?.scales?.kepsek })}</td>
+      </tr>
+      <tr>
+        <td style="text-align: left; vertical-align: top; padding-left: 30px;"><strong>${res.identitas.namaBendahara || ''}</strong><br>NIP. ${res.identitas.nipBendahara || '-'}</td>
+        <td style="text-align: left; vertical-align: top; padding-left: 30px;"><strong>${res.identitas.namaKepsek || ''}</strong><br>NIP. ${res.identitas.nipKepsek || '-'}</td>
       </tr>
     </table>
   </body></html>`;
@@ -1930,8 +1981,16 @@ export function buildTaxRecapPrintHtml(
     ${detailTableHtml}
     <table class="ttd-table" style="width:100%; margin-top:28px;">
       <tr>
-        <td style="width:50%; text-align:center; vertical-align:top;">Mengetahui,<br>Kepala Sekolah${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}<strong>${escapeTaxPrintHtml(identitas.namaKepsek)}</strong><br>${identitas.nipKepsek ? `NIP. ${escapeTaxPrintHtml(identitas.nipKepsek)}` : ''}</td>
-        <td style="width:50%; text-align:center; vertical-align:top;"><br>Bendahara BOSP${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}<strong>${escapeTaxPrintHtml(identitas.namaBendahara)}</strong><br>${identitas.nipBendahara ? `NIP. ${escapeTaxPrintHtml(identitas.nipBendahara)}` : ''}</td>
+        <td style="width:50%; text-align:center; vertical-align:bottom;">Mengetahui,<br>Kepala Sekolah</td>
+        <td style="width:50%; text-align:center; vertical-align:bottom;">Bendahara BOSP</td>
+      </tr>
+      <tr>
+        <td style="text-align:center; vertical-align:middle;">${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}</td>
+        <td style="text-align:center; vertical-align:middle;">${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}</td>
+      </tr>
+      <tr>
+        <td style="text-align:center; vertical-align:top;"><strong>${escapeTaxPrintHtml(identitas.namaKepsek)}</strong><br>${identitas.nipKepsek ? `NIP. ${escapeTaxPrintHtml(identitas.nipKepsek)}` : ''}</td>
+        <td style="text-align:center; vertical-align:top;"><strong>${escapeTaxPrintHtml(identitas.namaBendahara)}</strong><br>${identitas.nipBendahara ? `NIP. ${escapeTaxPrintHtml(identitas.nipBendahara)}` : ''}</td>
       </tr>
     </table>
   </body></html>`;
