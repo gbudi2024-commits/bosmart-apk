@@ -14,6 +14,7 @@ import {
   IdentitasSekolah,
   RapbsRow,
   RekonSheetData,
+  SignaturesConfig,
   TaxSheetRow,
 } from '../types/bosmart';
 import {
@@ -385,6 +386,7 @@ export const ReconciliationModal: React.FC<ReconciliationModalProps> = ({
 interface TaxRecapModalProps extends AnalyticsModalBaseProps {
   identitas: IdentitasSekolah;
   spreadsheetUrl?: string;
+  signatures?: Partial<SignaturesConfig>;
 }
 
 export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
@@ -394,6 +396,7 @@ export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
   sheetUrl,
   spreadsheetUrl,
   identitas,
+  signatures,
 }) => {
   const [sheetRows, setSheetRows] = useState<TaxSheetRow[] | null>(null);
   const [resolvedSheetUrl, setResolvedSheetUrl] = useState<string>(sheetUrl);
@@ -457,7 +460,8 @@ export const TaxRecapModal: React.FC<TaxRecapModalProps> = ({
       activeTax.totalDisetor,
       activeTax.totalBelumSetor,
       isUsingSheets ? sheetRows : undefined,
-      isUsingSheets ? 'Data dari Database' : 'Deteksi otomatis dari BKU'
+      isUsingSheets ? 'Data dari Database' : 'Deteksi otomatis dari BKU',
+      signatures
     );
     printHtmlViaIframe(html, 'print-tax-recap');
   };

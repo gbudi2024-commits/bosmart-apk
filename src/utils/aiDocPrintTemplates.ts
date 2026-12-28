@@ -1,6 +1,7 @@
-import { IdentitasSekolah } from '../types/bosmart';
+import { IdentitasSekolah, SignaturesConfig } from '../types/bosmart';
 import { formatTanggalIndo } from './formatters';
 import { escHtml, getKopSekolahHtml } from './honorPrintTemplates';
+import { renderSignatureSlotHtml } from './signatures';
 
 export type AiDocType =
   | 'program_ekskul'
@@ -77,7 +78,8 @@ export const AI_DOC_TYPE_OPTIONS: Array<{
 export function buildAiDokumenBodyHtml(
   doc: AiGeneratedDocument,
   identitas: IdentitasSekolah,
-  customKopHtml: string
+  customKopHtml: string,
+  signatures?: Partial<SignaturesConfig>
 ): string {
   const kop = getKopSekolahHtml(customKopHtml, identitas, false);
   const tglFormatted = doc.tanggalTtd ? formatTanggalIndo(doc.tanggalTtd) : '-';
@@ -167,7 +169,7 @@ export function buildAiDokumenBodyHtml(
           <td style="width:50%; text-align:center; vertical-align:top; padding:0 12px;">
             Mengetahui,<br/>
             Kepala ${escHtml(identitas.namaSekolah || 'Sekolah')}
-            <br/><br/><br/><br/>
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48 })}
             <strong style="text-decoration:underline;">${escHtml(
               identitas.namaKepsek || '..............................'
             )}</strong><br/>
@@ -176,7 +178,7 @@ export function buildAiDokumenBodyHtml(
           <td style="width:50%; text-align:center; vertical-align:top; padding:0 12px;">
             ${escHtml(tempat)}, ${escHtml(tglFormatted)}<br/>
             ${escHtml(doc.penanggungJawabJabatan || 'Penanggung Jawab')}
-            <br/><br/><br/><br/>
+            ${renderSignatureSlotHtml(undefined, { heightPx: 48, spacerHeightPx: 48 })}
             <strong style="text-decoration:underline;">${escHtml(doc.penanggungJawabNama)}</strong><br/>
             <span>${
               doc.penanggungJawabNip && doc.penanggungJawabNip !== '-'
@@ -194,7 +196,7 @@ export function buildAiDokumenBodyHtml(
               isSk ? `<br/>Pada tanggal: ${escHtml(tglFormatted)}` : escHtml(tglFormatted)
             }<br/>
             Kepala ${escHtml(identitas.namaSekolah || 'Sekolah')}
-            <br/><br/><br/><br/>
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 48, spacerHeightPx: 48, align: 'left' })}
             <strong style="text-decoration:underline;">${escHtml(
               identitas.namaKepsek || '..............................'
             )}</strong><br/>
@@ -244,9 +246,10 @@ export function buildAiDokumenBodyHtml(
 export function buildAiDokumenPrintHtml(
   doc: AiGeneratedDocument,
   identitas: IdentitasSekolah,
-  customKopHtml: string
+  customKopHtml: string,
+  signatures?: Partial<SignaturesConfig>
 ): string {
-  const body = buildAiDokumenBodyHtml(doc, identitas, customKopHtml);
+  const body = buildAiDokumenBodyHtml(doc, identitas, customKopHtml, signatures);
   return `<!DOCTYPE html>
 <html lang="id">
 <head>

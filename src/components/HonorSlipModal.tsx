@@ -9,7 +9,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { BkuRecord, IdentitasSekolah, PtkRecord } from '../types/bosmart';
+import { BkuRecord, IdentitasSekolah, PtkRecord, SignaturesConfig } from '../types/bosmart';
 import { BULAN_INDO, fmt, parseDateFlexible, toIsoDateInput } from '../utils/formatters';
 import {
   buildDaftarHonorBodyHtml,
@@ -28,6 +28,7 @@ interface HonorSlipModalProps {
   records: BkuRecord[];
   identitas: IdentitasSekolah;
   customKopHtml: string;
+  signatures?: Partial<SignaturesConfig>;
   onClose: () => void;
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
@@ -93,6 +94,7 @@ export const HonorSlipModal: React.FC<HonorSlipModalProps> = ({
   records,
   identitas,
   customKopHtml,
+  signatures,
   onClose,
   onNotify,
 }) => {
@@ -243,6 +245,7 @@ export const HonorSlipModal: React.FC<HonorSlipModalProps> = ({
       meta,
       identitas,
       customKopHtml,
+      signatures,
     });
     printHtmlViaIframe(html, 'print-daftar-honor-iframe');
     onNotify('Menyiapkan Daftar Penerima Honor untuk dicetak...', 'success');
@@ -252,7 +255,13 @@ export const HonorSlipModal: React.FC<HonorSlipModalProps> = ({
     if (!validateBeforeOutput()) return;
     setBusyWord('daftar');
     try {
-      const body = buildDaftarHonorBodyHtml(selectedItems, meta, identitas, customKopHtml);
+      const body = buildDaftarHonorBodyHtml(
+        selectedItems,
+        meta,
+        identitas,
+        customKopHtml,
+        signatures
+      );
       await downloadDokumenWord(
         body,
         `Daftar_Penerima_Honor_${meta.bulan}_${meta.tahun}`,
@@ -273,6 +282,7 @@ export const HonorSlipModal: React.FC<HonorSlipModalProps> = ({
       meta,
       identitas,
       customKopHtml,
+      signatures,
     });
     printHtmlViaIframe(html, 'print-slip-gaji-iframe');
     onNotify('Menyiapkan Slip Gaji Honorarium untuk dicetak (2 slip per halaman)...', 'success');
@@ -282,7 +292,13 @@ export const HonorSlipModal: React.FC<HonorSlipModalProps> = ({
     if (!validateBeforeOutput()) return;
     setBusyWord('slip');
     try {
-      const body = buildSlipGajiBodyHtml(selectedItems, meta, identitas, customKopHtml);
+      const body = buildSlipGajiBodyHtml(
+        selectedItems,
+        meta,
+        identitas,
+        customKopHtml,
+        signatures
+      );
       await downloadDokumenWord(
         body,
         `Slip_Gaji_Honor_${meta.bulan}_${meta.tahun}`,

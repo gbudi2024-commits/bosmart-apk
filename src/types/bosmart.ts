@@ -31,6 +31,12 @@ export interface IdentitasSekolah {
   terkunci?: boolean;
 }
 
+export interface SignaturesConfig {
+  kepsek: string;
+  bendahara: string;
+  pbj: string;
+}
+
 export interface ShopProfile {
   nama_toko: string;
   logo_toko: string;

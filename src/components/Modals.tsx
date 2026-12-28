@@ -23,6 +23,7 @@ import {
   PtkRecord,
   RegisterBulananData,
   ShopProfile,
+  SignaturesConfig,
 } from '../types/bosmart';
 import {
   BULAN_INDO,
@@ -348,6 +349,7 @@ interface PrintLpjSelectionModalProps {
   tokoList: ShopProfile[];
   identitas: IdentitasSekolah;
   customKopHtml: string;
+  signatures?: Partial<SignaturesConfig>;
   onClose: () => void;
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
@@ -358,6 +360,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
   tokoList,
   identitas,
   customKopHtml,
+  signatures,
   onClose,
   onNotify,
 }) => {
@@ -483,6 +486,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       markupPenawaranPersen,
       diskonTawarPersen,
       negosiasiOverrides: negoOverrides,
+      signatures,
     });
     printHtmlViaIframe(html, 'print-lpj-iframe');
     onNotify('Menyiapkan dokumen LPJ untuk dicetak...', 'success');
@@ -501,6 +505,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       toko: activeToko,
       identitas,
       titimangsaInput: titimangsaKwitansi,
+      signatures,
     });
     printHtmlViaIframe(html, 'print-kwitansi-iframe');
     onNotify('Menyiapkan Kwitansi resmi BOSP...', 'success');
@@ -1408,6 +1413,7 @@ interface SppdModalProps {
   ptkList: PtkRecord[];
   identitas: IdentitasSekolah;
   customKopHtml: string;
+  signatures?: Partial<SignaturesConfig>;
   onClose: () => void;
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
@@ -1417,6 +1423,7 @@ export const SppdModal: React.FC<SppdModalProps> = ({
   ptkList,
   identitas,
   customKopHtml,
+  signatures,
   onClose,
   onNotify,
 }) => {
@@ -1451,6 +1458,7 @@ export const SppdModal: React.FC<SppdModalProps> = ({
       noSurat: noSurat || '.../.../...',
       identitas,
       customKopHtml,
+      signatures,
     });
     printHtmlViaIframe(html, 'print-sppd-iframe');
     onNotify('Menyiapkan dokumen SPPD 3 halaman...', 'success');
@@ -1570,6 +1578,7 @@ interface RapatModalProps {
   ptkList: PtkRecord[];
   identitas: IdentitasSekolah;
   customKopHtml: string;
+  signatures?: Partial<SignaturesConfig>;
   schoolId?: string;
   aiAutofillAllowed?: boolean;
   onRefreshPtk?: () => Promise<PtkRecord[]>;
@@ -1588,6 +1597,7 @@ export const RapatModal: React.FC<RapatModalProps> = ({
   ptkList,
   identitas,
   customKopHtml,
+  signatures,
   schoolId,
   aiAutofillAllowed = false,
   onRefreshPtk,
@@ -1777,6 +1787,7 @@ export const RapatModal: React.FC<RapatModalProps> = ({
         ptkList: selectedPtkList,
         customKopHtml,
         fotoBase64Array: fotos,
+        signatures,
       });
 
       const bodyUntukWord = body.replace(
@@ -2229,6 +2240,7 @@ export const RapatModal: React.FC<RapatModalProps> = ({
    ========================================================================== */
 interface RegisterMonthModalProps {
   mode: 'register' | 'pemeriksaan' | null;
+  signatures?: Partial<SignaturesConfig>;
   onClose: () => void;
   onFetchRegister: (bulan: string, customBank?: number) => Promise<RegisterBulananData>;
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -2236,6 +2248,7 @@ interface RegisterMonthModalProps {
 
 export const RegisterMonthModal: React.FC<RegisterMonthModalProps> = ({
   mode,
+  signatures,
   onClose,
   onFetchRegister,
   onNotify,
@@ -2275,8 +2288,8 @@ export const RegisterMonthModal: React.FC<RegisterMonthModalProps> = ({
       const res = await onFetchRegister(bulan, bankNum);
       const html =
         mode === 'register'
-          ? buildRegisterKasPrintHtml(res, namaBulan, bulan)
-          : buildPemeriksaanKasPrintHtml(res, namaBulan, bulan);
+          ? buildRegisterKasPrintHtml(res, namaBulan, bulan, signatures)
+          : buildPemeriksaanKasPrintHtml(res, namaBulan, bulan, signatures);
       printHtmlViaIframe(html, `print-${mode}-iframe`);
       onNotify(
         `Menyiapkan dokumen ${mode === 'register' ? 'Register Penutupan Kas' : 'Pemeriksaan Kas'}...`,

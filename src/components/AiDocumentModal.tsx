@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { IdentitasSekolah, PtkRecord } from '../types/bosmart';
+import { IdentitasSekolah, PtkRecord, SignaturesConfig } from '../types/bosmart';
 import {
   AI_DOC_TYPE_OPTIONS,
   AiDocSection,
@@ -27,6 +27,7 @@ interface AiDocumentModalProps {
   ptkList: PtkRecord[];
   identitas: IdentitasSekolah;
   customKopHtml: string;
+  signatures?: Partial<SignaturesConfig>;
   aiAutofillAllowed: boolean;
   onClose: () => void;
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -92,6 +93,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
   ptkList,
   identitas,
   customKopHtml,
+  signatures,
   aiAutofillAllowed,
   onClose,
   onNotify,
@@ -377,7 +379,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
 
   const handlePrintPdf = () => {
     if (!currentDoc) return;
-    const html = buildAiDokumenPrintHtml(currentDoc, identitas, customKopHtml);
+    const html = buildAiDokumenPrintHtml(currentDoc, identitas, customKopHtml, signatures);
     printHtmlViaIframe(html, 'print-ai-doc-iframe');
     onNotify('Menyiapkan dokumen untuk dicetak / simpan PDF...', 'success');
   };
@@ -386,7 +388,7 @@ export const AiDocumentModal: React.FC<AiDocumentModalProps> = ({
     if (!currentDoc) return;
     setBusyWord(true);
     try {
-      const body = buildAiDokumenBodyHtml(currentDoc, identitas, customKopHtml);
+      const body = buildAiDokumenBodyHtml(currentDoc, identitas, customKopHtml, signatures);
       await downloadDokumenWord(body, currentDoc.judul || 'Dokumen_Pendukung');
       onNotify('Dokumen Word (.doc) berhasil diunduh.', 'success');
     } catch {

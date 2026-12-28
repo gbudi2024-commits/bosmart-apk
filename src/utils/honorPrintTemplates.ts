@@ -1,5 +1,6 @@
-import { IdentitasSekolah } from '../types/bosmart';
+import { IdentitasSekolah, SignaturesConfig } from '../types/bosmart';
 import { fmt, formatTanggalIndo, formatTerbilang } from './formatters';
+import { renderSignatureSlotHtml } from './signatures';
 
 export interface HonorRecipientItem {
   id: string;
@@ -84,7 +85,8 @@ export function buildDaftarHonorBodyHtml(
   items: HonorRecipientItem[],
   meta: HonorDocumentMeta,
   identitas: IdentitasSekolah,
-  customKopHtml: string
+  customKopHtml: string,
+  signatures?: Partial<SignaturesConfig>
 ): string {
   const kop = getKopSekolahHtml(customKopHtml, identitas, false);
   const totalBruto = items.reduce((s, r) => s + (Number(r.bruto) || 0), 0);
@@ -193,14 +195,14 @@ export function buildDaftarHonorBodyHtml(
         <td style="width:50%; text-align:center; vertical-align:top; padding:0 16px;">
           Mengetahui / Menyetujui,<br/>
           Kepala ${escHtml(identitas.namaSekolah || 'Sekolah')}
-          <br/><br/><br/><br/>
+          ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46 })}
           <strong style="text-decoration:underline;">${escHtml(identitas.namaKepsek || '..............................')}</strong><br/>
           <span>${identitas.nipKepsek ? `NIP. ${escHtml(identitas.nipKepsek)}` : 'NIP. -'}</span>
         </td>
         <td style="width:50%; text-align:center; vertical-align:top; padding:0 16px;">
           ${escHtml(tempat)}, ${escHtml(tglFormatted)}<br/>
           Lunas Dibayar, Bendahara BOSP
-          <br/><br/><br/><br/>
+          ${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46 })}
           <strong style="text-decoration:underline;">${escHtml(identitas.namaBendahara || '..............................')}</strong><br/>
           <span>${identitas.nipBendahara ? `NIP. ${escHtml(identitas.nipBendahara)}` : 'NIP. -'}</span>
         </td>
@@ -213,9 +215,10 @@ export function buildDaftarHonorPrintHtml(params: {
   meta: HonorDocumentMeta;
   identitas: IdentitasSekolah;
   customKopHtml: string;
+  signatures?: Partial<SignaturesConfig>;
 }): string {
-  const { items, meta, identitas, customKopHtml } = params;
-  const body = buildDaftarHonorBodyHtml(items, meta, identitas, customKopHtml);
+  const { items, meta, identitas, customKopHtml, signatures } = params;
+  const body = buildDaftarHonorBodyHtml(items, meta, identitas, customKopHtml, signatures);
   const title = `Daftar Penerima Honor - ${meta.bulan} ${meta.tahun}`;
 
   return `<!DOCTYPE html>
@@ -257,7 +260,8 @@ function buildSingleSlipCardHtml(
   meta: HonorDocumentMeta,
   identitas: IdentitasSekolah,
   customKopHtml: string,
-  indexNumber: number
+  indexNumber: number,
+  signatures?: Partial<SignaturesConfig>
 ): string {
   const kop = getKopSekolahHtml(customKopHtml, identitas, true);
   const bruto = Number(item.bruto) || 0;
@@ -337,21 +341,21 @@ function buildSingleSlipCardHtml(
       <table class="ttd-table" style="width:100%; border-collapse:collapse; font-size:8.6pt;">
         <tr>
           <td style="width:34%; text-align:center; vertical-align:top;">
-            Yang Menerima,
-            <br/><br/><br/>
+            <br/>Yang Menerima,
+            ${renderSignatureSlotHtml(undefined, { heightPx: 38, spacerHeightPx: 38 })}
             <strong style="text-decoration:underline;">${escHtml(item.nama || '..................')}</strong><br/>
             <span>${item.nip && item.nip !== '-' ? `NIP. ${escHtml(item.nip)}` : '&nbsp;'}</span>
           </td>
           <td style="width:33%; text-align:center; vertical-align:top;">
-            Mengetahui, Kepala Sekolah
-            <br/><br/><br/>
+            <br/>Mengetahui, Kepala Sekolah
+            ${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 38, spacerHeightPx: 38 })}
             <strong style="text-decoration:underline;">${escHtml(identitas.namaKepsek || '..................')}</strong><br/>
             <span>${identitas.nipKepsek ? `NIP. ${escHtml(identitas.nipKepsek)}` : 'NIP. -'}</span>
           </td>
           <td style="width:33%; text-align:center; vertical-align:top;">
             ${escHtml(tempat)}, ${escHtml(tglFormatted)}<br/>
             Bendahara BOSP
-            <br/><br/>
+            ${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 38, spacerHeightPx: 38 })}
             <strong style="text-decoration:underline;">${escHtml(identitas.namaBendahara || '..................')}</strong><br/>
             <span>${identitas.nipBendahara ? `NIP. ${escHtml(identitas.nipBendahara)}` : 'NIP. -'}</span>
           </td>
@@ -364,14 +368,15 @@ export function buildSlipGajiBodyHtml(
   items: HonorRecipientItem[],
   meta: HonorDocumentMeta,
   identitas: IdentitasSekolah,
-  customKopHtml: string
+  customKopHtml: string,
+  signatures?: Partial<SignaturesConfig>
 ): string {
   const pages: string[] = [];
   for (let i = 0; i < items.length; i += 2) {
-    const first = buildSingleSlipCardHtml(items[i], meta, identitas, customKopHtml, i + 1);
+    const first = buildSingleSlipCardHtml(items[i], meta, identitas, customKopHtml, i + 1, signatures);
     const second = items[i + 1]
       ? `<div style="border-top:1px dashed #64748b; margin:14px 0 12px 0; text-align:center; font-size:7.5pt; color:#64748b; line-height:0;"><span style="background:#fff; padding:0 8px;">&#9986; potong di sini</span></div>` +
-        buildSingleSlipCardHtml(items[i + 1], meta, identitas, customKopHtml, i + 2)
+        buildSingleSlipCardHtml(items[i + 1], meta, identitas, customKopHtml, i + 2, signatures)
       : '';
     const pageBreak =
       i + 2 < items.length
@@ -387,9 +392,10 @@ export function buildSlipGajiPrintHtml(params: {
   meta: HonorDocumentMeta;
   identitas: IdentitasSekolah;
   customKopHtml: string;
+  signatures?: Partial<SignaturesConfig>;
 }): string {
-  const { items, meta, identitas, customKopHtml } = params;
-  const body = buildSlipGajiBodyHtml(items, meta, identitas, customKopHtml);
+  const { items, meta, identitas, customKopHtml, signatures } = params;
+  const body = buildSlipGajiBodyHtml(items, meta, identitas, customKopHtml, signatures);
   const title = `Slip Gaji Honor - ${meta.bulan} ${meta.tahun}`;
 
   return `<!DOCTYPE html>

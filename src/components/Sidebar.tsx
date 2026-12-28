@@ -13,6 +13,7 @@ import {
   ImagePlus,
   KeyRound,
   LogOut,
+  PenTool,
   PieChart,
   Receipt,
   School,
@@ -34,6 +35,7 @@ interface SidebarProps {
   onOpenShopProfile: () => void;
   onOpenMenuMakan: () => void;
   onOpenIdentitas: () => void;
+  onOpenSignatures: () => void;
   onOpenChangePassword: () => void;
   onLogout: () => void;
 }
@@ -51,6 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenShopProfile,
   onOpenMenuMakan,
   onOpenIdentitas,
+  onOpenSignatures,
   onOpenChangePassword,
   onLogout,
 }) => {
@@ -282,6 +285,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <School className="w-4 h-4 text-slate-400 shrink-0" />
               <span>Identitas Sekolah</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenSignatures}
+              className="w-full px-3.5 py-2 hover:bg-slate-50 text-slate-700 hover:text-slate-900 rounded-xl text-xs font-medium flex items-center gap-3 transition text-left cursor-pointer"
+            >
+              <PenTool className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>Tanda Tangan</span>
             </button>
 
             {showBackupButton && (

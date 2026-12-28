@@ -25,6 +25,7 @@ import {
   RapbsRow,
   RegisterBulananData,
   ShopProfile,
+  SignaturesConfig,
   SummaryBku,
   ToastMessage,
 } from './types/bosmart';
@@ -61,6 +62,7 @@ import {
 import { calculateSummaryFromBku } from './utils/calculations';
 import { parseExcelNumber } from './utils/formatters';
 import { registerPrintPreviewHandler } from './utils/printTemplates';
+import { loadSignatures, saveSignatures } from './utils/signatures';
 import { LoginScreen } from './components/LoginScreen';
 import { Sidebar } from './components/Sidebar';
 import { SummaryCards } from './components/SummaryCards';
@@ -70,6 +72,7 @@ import { PrintPreviewModal } from './components/PrintPreviewModal';
 import { DashboardLoader } from './components/DashboardLoader';
 import { AiDocumentModal } from './components/AiDocumentModal';
 import { HonorSlipModal } from './components/HonorSlipModal';
+import { SignaturesModal } from './components/SignaturesModal';
 import { SuperAdminDashboard } from './components/SuperAdminDashboard';
 import {
   ComponentUsageModal,
@@ -178,6 +181,13 @@ export default function App() {
   const [customKopHtml, setCustomKopHtml] = useState(
     () => localStorage.getItem('kwitansi_custom_kop') || ''
   );
+  const [signatures, setSignatures] = useState<SignaturesConfig>(() =>
+    loadSignatures(getGasConfig().schoolId)
+  );
+
+  useEffect(() => {
+    setSignatures(loadSignatures(gasConfig.schoolId));
+  }, [gasConfig.schoolId]);
 
   const [tableLoading, setTableLoading] = useState(false);
   const [showDashboardLoader, setShowDashboardLoader] = useState(() => {
@@ -208,6 +218,7 @@ export default function App() {
   const [showShopModal, setShowShopModal] = useState(false);
   const [showMenuMakanModal, setShowMenuMakanModal] = useState(false);
   const [showIdentitasModal, setShowIdentitasModal] = useState(false);
+  const [showSignaturesModal, setShowSignaturesModal] = useState(false);
   const [showSppdModal, setShowSppdModal] = useState(false);
   const [showRapatModal, setShowRapatModal] = useState(false);
   const [showHonorModal, setShowHonorModal] = useState(false);
@@ -726,6 +737,7 @@ export default function App() {
             onOpenShopProfile={() => setShowShopModal(true)}
             onOpenMenuMakan={() => setShowMenuMakanModal(true)}
             onOpenIdentitas={() => setShowIdentitasModal(true)}
+            onOpenSignatures={() => setShowSignaturesModal(true)}
             onOpenChangePassword={() => setShowChangePassModal(true)}
             onLogout={handleLogout}
           />
@@ -967,6 +979,7 @@ export default function App() {
         tokoList={tokoList}
         identitas={identitas}
         customKopHtml={customKopHtml}
+        signatures={signatures}
         onClose={() => setShowLpjModal(false)}
         onNotify={notify}
       />
@@ -1017,11 +1030,25 @@ export default function App() {
         }}
       />
 
+      <SignaturesModal
+        isOpen={showSignaturesModal}
+        identitas={identitas}
+        signatures={signatures}
+        onClose={() => setShowSignaturesModal(false)}
+        onSave={(nextSig) => {
+          saveSignatures(nextSig, gasConfig.schoolId);
+          setSignatures(nextSig);
+          notify('Tanda tangan berhasil disimpan untuk dokumen cetak!', 'success');
+        }}
+        onNotify={notify}
+      />
+
       <SppdModal
         isOpen={showSppdModal}
         ptkList={ptkList}
         identitas={identitas}
         customKopHtml={customKopHtml}
+        signatures={signatures}
         onClose={() => setShowSppdModal(false)}
         onNotify={notify}
       />
@@ -1031,6 +1058,7 @@ export default function App() {
         ptkList={ptkList}
         identitas={identitas}
         customKopHtml={customKopHtml}
+        signatures={signatures}
         schoolId={gasConfig.schoolId}
         aiAutofillAllowed={activeSchoolAiEnabled}
         onRefreshPtk={async () => {
@@ -1049,6 +1077,7 @@ export default function App() {
         records={records}
         identitas={identitas}
         customKopHtml={customKopHtml}
+        signatures={signatures}
         onClose={() => setShowHonorModal(false)}
         onNotify={notify}
       />
@@ -1059,6 +1088,7 @@ export default function App() {
         ptkList={ptkList}
         identitas={identitas}
         customKopHtml={customKopHtml}
+        signatures={signatures}
         aiAutofillAllowed={activeSchoolAiEnabled}
         onClose={() => setShowAiDocModal(false)}
         onNotify={notify}
@@ -1066,6 +1096,7 @@ export default function App() {
 
       <RegisterMonthModal
         mode={registerMode}
+        signatures={signatures}
         onClose={() => setRegisterMode(null)}
         onFetchRegister={handleFetchRegister}
         onNotify={notify}
@@ -1097,6 +1128,7 @@ export default function App() {
           getManagedSchools().find((s) => s.id === gasConfig.schoolId)?.spreadsheetUrl || ''
         }
         identitas={identitas}
+        signatures={signatures}
       />
 
       <ComponentUsageModal
