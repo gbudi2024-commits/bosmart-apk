@@ -368,6 +368,10 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
   const [showKwitansiForm, setShowKwitansiForm] = useState(false);
   const [kwitansiKet, setKwitansiKet] = useState('Belanja Barang/Jasa BOSP');
   const [kwitansiNominalOverride, setKwitansiNominalOverride] = useState('');
+  const [includeNegosiasi, setIncludeNegosiasi] = useState(false);
+  const [tanggalNegosiasi, setTanggalNegosiasi] = useState('');
+  const [waktuNegosiasi, setWaktuNegosiasi] = useState('09.00 WIB');
+  const [tempatNegosiasi, setTempatNegosiasi] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -375,8 +379,12 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       setSelectedMonth('');
       setShowKwitansiForm(false);
       setKwitansiNominalOverride('');
+      setIncludeNegosiasi(false);
+      setTanggalNegosiasi('');
+      setWaktuNegosiasi('09.00 WIB');
+      setTempatNegosiasi(identitas.namaSekolah || '');
     }
-  }, [isOpen]);
+  }, [isOpen, identitas.namaSekolah]);
 
   if (!isOpen) return null;
 
@@ -453,6 +461,10 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       identitas,
       tanggalPesananInput: tanggalPesanan,
       customKopHtml,
+      includeNegosiasi,
+      tanggalNegosiasiInput: tanggalNegosiasi,
+      waktuNegosiasi,
+      tempatNegosiasi,
     });
     printHtmlViaIframe(html, 'print-lpj-iframe');
     onNotify('Menyiapkan dokumen LPJ untuk dicetak...', 'success');
@@ -620,6 +632,59 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
           </div>
         )}
 
+        <div className="px-4 py-2.5 bg-indigo-50/40 border-b border-slate-200 space-y-2.5 text-xs">
+          <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={includeNegosiasi}
+              onChange={(e) => setIncludeNegosiasi(e.target.checked)}
+              className="w-4 h-4 accent-indigo-600 rounded"
+            />
+            <span>Sertakan Surat Permohonan Negosiasi Barang/Jasa</span>
+            <span className="text-[11px] font-medium text-slate-400">(Opsional)</span>
+          </label>
+
+          {includeNegosiasi && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  Tanggal Surat Negosiasi (Opsional)
+                </label>
+                <input
+                  type="date"
+                  value={tanggalNegosiasi}
+                  onChange={(e) => setTanggalNegosiasi(e.target.value)}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  Waktu (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={waktuNegosiasi}
+                  onChange={(e) => setWaktuNegosiasi(e.target.value)}
+                  placeholder="09.00 WIB"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  Tempat (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={tempatNegosiasi}
+                  onChange={(e) => setTempatNegosiasi(e.target.value)}
+                  placeholder={identitas.namaSekolah || 'Ruang Kepala Sekolah'}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="p-4 overflow-y-auto space-y-1.5 flex-1 bg-white">
           {records.length === 0 ? (
             <p className="text-center text-xs text-slate-400 py-8">Belum ada data transaksi BKU.</p>
@@ -659,6 +724,9 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
           <div className="text-xs text-slate-600">
             Dipilih: <strong>{selectedRecords.length}</strong> item · Total:{' '}
             <strong className="font-mono text-slate-900">Rp {fmt(computedTotal)}</strong>
+            {includeNegosiasi && (
+              <span className="ml-2 text-emerald-700 font-semibold">(+ Negosiasi)</span>
+            )}
             {computedTotal >= 1000000 && (
               <span className="ml-2 text-indigo-700 font-semibold">(+ Otomatis SPK)</span>
             )}

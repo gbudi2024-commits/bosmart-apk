@@ -203,16 +203,40 @@ export function buildLpjPrintHtml(params: {
   identitas: IdentitasSekolah;
   tanggalPesananInput?: string;
   customKopHtml: string;
+  includeNegosiasi?: boolean;
+  tanggalNegosiasiInput?: string;
+  waktuNegosiasi?: string;
+  tempatNegosiasi?: string;
 }): string {
-  const { selectedRecords, toko, identitas, tanggalPesananInput, customKopHtml } = params;
+  const {
+    selectedRecords,
+    toko,
+    identitas,
+    tanggalPesananInput,
+    customKopHtml,
+    includeNegosiasi = false,
+    tanggalNegosiasiInput,
+    waktuNegosiasi,
+    tempatNegosiasi,
+  } = params;
 
-  let tanggalKustomFormatIndo = '';
-  if (tanggalPesananInput) {
-    const [tahun, bulan, tanggal] = tanggalPesananInput.split('-');
+  const escHtml = (value: string) =>
+    String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const formatIsoToIndo = (iso?: string) => {
+    if (!iso) return '';
+    const [tahun, bulan, tanggal] = iso.split('-');
     if (tahun && bulan && tanggal) {
-      tanggalKustomFormatIndo = `${parseInt(tanggal, 10)} ${BULAN_INDO[parseInt(bulan, 10) - 1]} ${tahun}`;
+      return `${parseInt(tanggal, 10)} ${BULAN_INDO[parseInt(bulan, 10) - 1]} ${tahun}`;
     }
-  }
+    return '';
+  };
+
+  const tanggalKustomFormatIndo = formatIsoToIndo(tanggalPesananInput);
 
   const currentShopName = toko.nama_toko || '';
   const currentShopAddress = toko.alamat_toko || '';
@@ -298,6 +322,111 @@ export function buildLpjPrintHtml(params: {
   const noRekeningDisplay =
     metodePembayaran === 'Non Tunai' && currentAccountNumber ? currentAccountNumber : '-';
   const kopBlock = getKopSuratBlock(customKopHtml);
+  const tglNegosiasi = formatIsoToIndo(tanggalNegosiasiInput) || tglDokumen;
+  const waktuNegoText = escHtml((waktuNegosiasi || '').trim() || '09.00 WIB');
+  const tempatNegoText = escHtml((tempatNegosiasi || '').trim() || identitas.namaSekolah);
+  const namaTokoSafe = escHtml(currentShopName || 'Toko Mitra');
+  const alamatTokoSafe = escHtml(currentShopAddress || '-');
+  const namaPemilikSafe = escHtml(currentOwner);
+
+  const negosiasiSection = includeNegosiasi
+    ? `
+    <div class="page-break">
+      <div class="card">
+        ${kopBlock}
+        <div style="width: 100%; height: 1.5px; background-color: #000; margin: 6px 0 12px;"></div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 14px;">
+          <tr>
+            <td style="width: 62%; vertical-align: top;">
+              <table style="border-collapse: collapse; font-size: 11px; line-height: 1.45;">
+                <tr>
+                  <td style="width: 72px;">Nomor</td>
+                  <td style="width: 10px;">:</td>
+                  <td>400.3/ ${nomorNotaFinal}-NEGO/2026</td>
+                </tr>
+                <tr>
+                  <td>Lampiran</td>
+                  <td>:</td>
+                  <td>1 (satu) lembar</td>
+                </tr>
+                <tr>
+                  <td>Perihal</td>
+                  <td>:</td>
+                  <td style="font-weight: bold;">Permohonan Negosiasi Harga Barang/Jasa</td>
+                </tr>
+              </table>
+            </td>
+            <td style="width: 38%; vertical-align: top; text-align: right;">
+              Bandung Barat, ${tglNegosiasi}
+            </td>
+          </tr>
+        </table>
+        <div style="font-size: 11px; line-height: 1.45; margin-bottom: 12px;">
+          <p style="margin: 0;">Kepada Yth.</p>
+          <p style="margin: 0; font-weight: bold;">Pimpinan / Pemilik ${namaTokoSafe}</p>
+          <p style="margin: 0;">(${namaPemilikSafe})</p>
+          <p style="margin: 0;">${alamatTokoSafe}</p>
+          <p style="margin: 4px 0 0 0;">Di Tempat</p>
+        </div>
+        <p style="font-size: 11px; line-height: 1.5; margin: 0 0 8px 0;">Dengan hormat,</p>
+        <p style="font-size: 11px; line-height: 1.5; margin: 0 0 8px 0; text-align: justify;">
+          Dalam rangka pelaksanaan pengadaan barang/jasa yang bersumber dari Dana BOSP Tahun Anggaran 2026 pada <strong>${escHtml(identitas.namaSekolah)}</strong>, bersama ini kami bermaksud menyampaikan permohonan negosiasi harga atas rencana pengadaan barang/jasa sebagaimana rincian berikut:
+        </p>
+        <table class="table-w" style="border: 1px solid black; font-size: 10.5px;">
+          <thead>
+            <tr style="font-weight: bold; text-align: center;">
+              <th style="padding: 5px; border: 1px solid black; width: 5%;">No.</th>
+              <th style="padding: 5px; border: 1px solid black; width: 45%;">Uraian Barang/Jasa</th>
+              <th style="padding: 5px; border: 1px solid black; width: 10%;">QTY</th>
+              <th style="padding: 5px; border: 1px solid black; width: 10%;">Satuan</th>
+              <th style="padding: 5px; border: 1px solid black; width: 15%;">Harga Satuan</th>
+              <th style="padding: 5px; border: 1px solid black; width: 15%;">Total Harga</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listRowsNotaHtml}
+            <tr style="font-weight: bold;">
+              <td colspan="5" style="padding: 5px; border: 1px solid black; text-align: center;">TOTAL PENAWARAN</td>
+              <td style="padding: 5px; border: 1px solid black; text-align: right;">Rp ${fmt(totalAkumulasi)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="font-size: 10px; font-style: italic; padding: 5px; border: 1px solid black; border-top: none; margin-bottom: 12px; font-family: serif;">
+          Terbilang: ${terbilangStr}
+        </div>
+        <p style="font-size: 11px; line-height: 1.5; margin: 0 0 6px 0; text-align: justify;">
+          Sehubungan dengan hal tersebut, kami mengharapkan kesediaan Bapak/Ibu untuk melaksanakan klarifikasi dan negosiasi harga yang direncanakan pada:
+        </p>
+        <table style="width: 100%; font-size: 11px; border-collapse: collapse; margin-left: 18px; margin-bottom: 10px; line-height: 1.45;">
+          <tr><td style="width: 120px;">Hari / Tanggal</td><td style="width: 10px;">:</td><td>${tglNegosiasi}</td></tr>
+          <tr><td>Waktu</td><td>:</td><td>${waktuNegoText}</td></tr>
+          <tr><td>Tempat</td><td>:</td><td>${tempatNegoText}</td></tr>
+        </table>
+        <p style="font-size: 11px; line-height: 1.5; margin: 0 0 18px 0; text-align: justify;">
+          Demikian surat permohonan negosiasi ini kami sampaikan. Atas perhatian dan kerja sama yang baik, kami ucapkan terima kasih.
+        </p>
+        <div class="ttd-keep" style="margin-top: 20px;">
+          <table class="ttd-table" style="font-size: 11px; text-align: center;">
+            <tr>
+              <td style="width: 45%; padding: 0;">
+                <p style="margin: 0; text-align: center;">Mengetahui,</p>
+                <p style="margin: 0 0 50px 0; text-align: center;">Kepala ${escHtml(identitas.namaSekolah)}</p>
+                <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${escHtml(identitas.namaKepsek)}</p>
+                ${identitas.nipKepsek ? `<p style="font-size: 10px; margin: 0; text-align: center;">NIP. ${escHtml(identitas.nipKepsek)}</p>` : ''}
+              </td>
+              <td style="width: 10%;"></td>
+              <td style="width: 45%; padding: 0;">
+                <p style="margin: 0; text-align: center;">Hormat kami,</p>
+                <p style="margin: 0 0 50px 0; text-align: center;">Pelaksana PBJ</p>
+                <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${escHtml(identitas.namaPbj)}</p>
+                ${identitas.nipPbj ? `<p style="font-size: 10px; margin: 0; text-align: center;">NIP. ${escHtml(identitas.nipPbj)}</p>` : ''}
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>`
+    : '';
 
   const spkSection =
     totalAkumulasi >= 1000000
@@ -512,7 +641,7 @@ export function buildLpjPrintHtml(params: {
         </div>
       </div>
     </div>
-
+    ${negosiasiSection}
     <div class="page-break">
       <div class="card">
         ${kopBlock}
