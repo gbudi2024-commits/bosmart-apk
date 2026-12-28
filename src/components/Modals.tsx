@@ -39,6 +39,7 @@ import {
   buildRegisterKasPrintHtml,
   buildSppdPrintHtml,
   downloadDokumenWord,
+  NegosiasiItemOverride,
   printHtmlViaIframe,
   wrapRapatHtmlForPrint,
 } from '../utils/printTemplates';
@@ -369,9 +370,15 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
   const [kwitansiKet, setKwitansiKet] = useState('Belanja Barang/Jasa BOSP');
   const [kwitansiNominalOverride, setKwitansiNominalOverride] = useState('');
   const [includeNegosiasi, setIncludeNegosiasi] = useState(false);
+  const [tanggalPermohonanNego, setTanggalPermohonanNego] = useState('');
   const [tanggalNegosiasi, setTanggalNegosiasi] = useState('');
+  const [tanggalFinalNego, setTanggalFinalNego] = useState('');
   const [waktuNegosiasi, setWaktuNegosiasi] = useState('09.00 WIB');
   const [tempatNegosiasi, setTempatNegosiasi] = useState('');
+  const [markupPenawaranPersen, setMarkupPenawaranPersen] = useState<number>(5);
+  const [diskonTawarPersen, setDiskonTawarPersen] = useState<number>(3);
+  const [showNegoPerItem, setShowNegoPerItem] = useState(false);
+  const [negoOverrides, setNegoOverrides] = useState<Record<number, NegosiasiItemOverride>>({});
 
   useEffect(() => {
     if (isOpen) {
@@ -380,9 +387,15 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       setShowKwitansiForm(false);
       setKwitansiNominalOverride('');
       setIncludeNegosiasi(false);
+      setTanggalPermohonanNego('');
       setTanggalNegosiasi('');
+      setTanggalFinalNego('');
       setWaktuNegosiasi('09.00 WIB');
       setTempatNegosiasi(identitas.namaSekolah || '');
+      setMarkupPenawaranPersen(5);
+      setDiskonTawarPersen(3);
+      setShowNegoPerItem(false);
+      setNegoOverrides({});
     }
   }, [isOpen, identitas.namaSekolah]);
 
@@ -462,9 +475,14 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       tanggalPesananInput: tanggalPesanan,
       customKopHtml,
       includeNegosiasi,
+      tanggalPermohonanNegosiasiInput: tanggalPermohonanNego,
       tanggalNegosiasiInput: tanggalNegosiasi,
+      tanggalFinalNegosiasiInput: tanggalFinalNego,
       waktuNegosiasi,
       tempatNegosiasi,
+      markupPenawaranPersen,
+      diskonTawarPersen,
+      negosiasiOverrides: negoOverrides,
     });
     printHtmlViaIframe(html, 'print-lpj-iframe');
     onNotify('Menyiapkan dokumen LPJ untuk dicetak...', 'success');
@@ -633,54 +651,193 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
         )}
 
         <div className="px-4 py-2.5 bg-indigo-50/40 border-b border-slate-200 space-y-2.5 text-xs">
-          <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={includeNegosiasi}
-              onChange={(e) => setIncludeNegosiasi(e.target.checked)}
-              className="w-4 h-4 accent-indigo-600 rounded"
-            />
-            <span>Sertakan Surat Permohonan Negosiasi Barang/Jasa</span>
-            <span className="text-[11px] font-medium text-slate-400">(Opsional)</span>
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeNegosiasi}
+                onChange={(e) => setIncludeNegosiasi(e.target.checked)}
+                className="w-4 h-4 accent-indigo-600 rounded"
+              />
+              <span>Sertakan Paket Negosiasi Barang/Jasa (3 Tahap: Awal → Tawar-Menawar → Final)</span>
+              <span className="text-[11px] font-medium text-slate-400">(Opsional)</span>
+            </label>
+            {includeNegosiasi && selectedRecords.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowNegoPerItem((prev) => !prev)}
+                className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+              >
+                {showNegoPerItem ? 'Sembunyikan harga manual' : 'Atur harga awal/tawar per item'}
+              </button>
+            )}
+          </div>
 
           {includeNegosiasi && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Tanggal Surat Negosiasi (Opsional)
-                </label>
-                <input
-                  type="date"
-                  value={tanggalNegosiasi}
-                  onChange={(e) => setTanggalNegosiasi(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
-                />
+            <div className="space-y-2.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Tgl. Permohonan (Awal)
+                  </label>
+                  <input
+                    type="date"
+                    value={tanggalPermohonanNego}
+                    onChange={(e) => setTanggalPermohonanNego(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Tgl. Tawar-Menawar (BAKN)
+                  </label>
+                  <input
+                    type="date"
+                    value={tanggalNegosiasi}
+                    onChange={(e) => setTanggalNegosiasi(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Tgl. Kesepakatan Final
+                  </label>
+                  <input
+                    type="date"
+                    value={tanggalFinalNego}
+                    onChange={(e) => setTanggalFinalNego(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Waktu Negosiasi
+                  </label>
+                  <input
+                    type="text"
+                    value={waktuNegosiasi}
+                    onChange={(e) => setWaktuNegosiasi(e.target.value)}
+                    placeholder="09.00 WIB"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Waktu (Opsional)
-                </label>
-                <input
-                  type="text"
-                  value={waktuNegosiasi}
-                  onChange={(e) => setWaktuNegosiasi(e.target.value)}
-                  placeholder="09.00 WIB"
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Tempat Negosiasi
+                  </label>
+                  <input
+                    type="text"
+                    value={tempatNegosiasi}
+                    onChange={(e) => setTempatNegosiasi(e.target.value)}
+                    placeholder={identitas.namaSekolah || 'Ruang Kepala Sekolah'}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Penawaran Awal Penyedia (+%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    value={markupPenawaranPersen}
+                    onChange={(e) => setMarkupPenawaranPersen(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-mono text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Tawar Awal Sekolah (-%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={90}
+                    step={0.5}
+                    value={diskonTawarPersen}
+                    onChange={(e) => setDiskonTawarPersen(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-mono text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Tempat (Opsional)
-                </label>
-                <input
-                  type="text"
-                  value={tempatNegosiasi}
-                  onChange={(e) => setTempatNegosiasi(e.target.value)}
-                  placeholder={identitas.namaSekolah || 'Ruang Kepala Sekolah'}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
+
+              <p className="text-[11px] text-slate-500">
+                Harga final tetap sama persis dengan nilai BKU/Nota/SP. Ketiga dokumen (Permohonan Negosiasi, Berita Acara Klarifikasi &amp; Tawar-Menawar, serta Surat Kesepakatan Harga Final) dicetak berurutan sebelum Surat Pesanan (SP).
+              </p>
+
+              {showNegoPerItem && selectedRecords.length > 0 && (
+                <div className="border border-slate-200 rounded-xl bg-white overflow-x-auto max-h-40">
+                  <table className="w-full text-left border-collapse text-[11px]">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 sticky top-0">
+                      <tr>
+                        <th className="px-2.5 py-1.5">Barang / Uraian</th>
+                        <th className="px-2.5 py-1.5 text-right whitespace-nowrap">Harga Final</th>
+                        <th className="px-2.5 py-1.5 text-right whitespace-nowrap">Penawaran Awal (Rp)</th>
+                        <th className="px-2.5 py-1.5 text-right whitespace-nowrap">Tawar Sekolah (Rp)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {selectedRecords.map((r, idx) => {
+                        const qty = r.kuantitas || r.jumlah || r.qty || 1;
+                        const nominal = r.pengeluaran > 0 ? r.pengeluaran : r.penerimaan;
+                        const hargaFinal = r.harga_satuan || (qty > 0 ? nominal / qty : nominal);
+                        const ov = negoOverrides[idx] || {};
+                        return (
+                          <tr key={`${r.no_bukti}-${idx}`}>
+                            <td className="px-2.5 py-1.5 text-slate-700 max-w-[200px] truncate">
+                              {r.uraian || '-'}
+                            </td>
+                            <td className="px-2.5 py-1.5 text-right font-mono text-slate-900 whitespace-nowrap">
+                              Rp {fmt(hargaFinal)}
+                            </td>
+                            <td className="px-2.5 py-1.5 text-right">
+                              <input
+                                type="number"
+                                min={0}
+                                value={ov.penawaranAwal ?? ''}
+                                placeholder="Otomatis"
+                                onChange={(e) =>
+                                  setNegoOverrides((prev) => ({
+                                    ...prev,
+                                    [idx]: {
+                                      ...prev[idx],
+                                      penawaranAwal: e.target.value ? Number(e.target.value) : undefined,
+                                    },
+                                  }))
+                                }
+                                className="w-28 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-right font-mono focus:outline-none focus:border-indigo-500"
+                              />
+                            </td>
+                            <td className="px-2.5 py-1.5 text-right">
+                              <input
+                                type="number"
+                                min={0}
+                                value={ov.tawarSekolah ?? ''}
+                                placeholder="Otomatis"
+                                onChange={(e) =>
+                                  setNegoOverrides((prev) => ({
+                                    ...prev,
+                                    [idx]: {
+                                      ...prev[idx],
+                                      tawarSekolah: e.target.value ? Number(e.target.value) : undefined,
+                                    },
+                                  }))
+                                }
+                                className="w-28 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-right font-mono focus:outline-none focus:border-indigo-500"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -725,7 +882,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
             Dipilih: <strong>{selectedRecords.length}</strong> item · Total:{' '}
             <strong className="font-mono text-slate-900">Rp {fmt(computedTotal)}</strong>
             {includeNegosiasi && (
-              <span className="ml-2 text-emerald-700 font-semibold">(+ Negosiasi)</span>
+              <span className="ml-2 text-emerald-700 font-semibold">(+ Paket Negosiasi 3 Dok.)</span>
             )}
             {computedTotal >= 1000000 && (
               <span className="ml-2 text-indigo-700 font-semibold">(+ Otomatis SPK)</span>

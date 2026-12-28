@@ -197,6 +197,11 @@ function getKopSuratBlock(customKopHtml: string): string {
   return `<div style="width:100%; height:110px; border:1px dashed #cbd5e1; display:flex; align-items:center; justify-content:center; color:#64748b; font-size:13px;">[ KOP Surat Belum Diunggah — Gunakan menu Upload Header di Sidebar ]</div>`;
 }
 
+export interface NegosiasiItemOverride {
+  penawaranAwal?: number;
+  tawarSekolah?: number;
+}
+
 export function buildLpjPrintHtml(params: {
   selectedRecords: BkuRecord[];
   toko: ShopProfile;
@@ -204,9 +209,14 @@ export function buildLpjPrintHtml(params: {
   tanggalPesananInput?: string;
   customKopHtml: string;
   includeNegosiasi?: boolean;
+  tanggalPermohonanNegosiasiInput?: string;
   tanggalNegosiasiInput?: string;
+  tanggalFinalNegosiasiInput?: string;
   waktuNegosiasi?: string;
   tempatNegosiasi?: string;
+  markupPenawaranPersen?: number;
+  diskonTawarPersen?: number;
+  negosiasiOverrides?: Record<number, NegosiasiItemOverride>;
 }): string {
   const {
     selectedRecords,
@@ -215,9 +225,14 @@ export function buildLpjPrintHtml(params: {
     tanggalPesananInput,
     customKopHtml,
     includeNegosiasi = false,
+    tanggalPermohonanNegosiasiInput,
     tanggalNegosiasiInput,
+    tanggalFinalNegosiasiInput,
     waktuNegosiasi,
     tempatNegosiasi,
+    markupPenawaranPersen = 5,
+    diskonTawarPersen = 3,
+    negosiasiOverrides = {},
   } = params;
 
   const escHtml = (value: string) =>
@@ -323,19 +338,107 @@ export function buildLpjPrintHtml(params: {
     metodePembayaran === 'Non Tunai' && currentAccountNumber ? currentAccountNumber : '-';
   const kopBlock = getKopSuratBlock(customKopHtml);
   const tglNegosiasi = formatIsoToIndo(tanggalNegosiasiInput) || tglDokumen;
+  const tglPermohonanNego = formatIsoToIndo(tanggalPermohonanNegosiasiInput) || tglNegosiasi;
+  const tglFinalNego = formatIsoToIndo(tanggalFinalNegosiasiInput) || tglNegosiasi;
   const waktuNegoText = escHtml((waktuNegosiasi || '').trim() || '09.00 WIB');
   const tempatNegoText = escHtml((tempatNegosiasi || '').trim() || identitas.namaSekolah);
   const namaTokoSafe = escHtml(currentShopName || 'Toko Mitra');
   const alamatTokoSafe = escHtml(currentShopAddress || '-');
   const namaPemilikSafe = escHtml(currentOwner);
+  const namaSekolahSafe = escHtml(identitas.namaSekolah);
+
+  const safeMarkupPct = Math.max(0, Number(markupPenawaranPersen) || 0);
+  const safeDiskonPct = Math.max(0, Math.min(90, Number(diskonTawarPersen) || 0));
+
+  const roundCleanPrice = (value: number): number => {
+    if (!Number.isFinite(value) || value <= 0) return 0;
+    if (value >= 10000) return Math.round(value / 500) * 500;
+    if (value >= 500) return Math.round(value / 100) * 100;
+    return Math.round(value);
+  };
+
+  let totalPenawaranAwal = 0;
+  let totalTawarSekolah = 0;
+  let listRowsPermohonanHtml = '';
+  let listRowsBaknHtml = '';
+  let listRowsFinalNegoHtml = '';
+
+  if (includeNegosiasi) {
+    selectedRecords.forEach((r, idx) => {
+      const nomorUrut = idx + 1;
+      const nilaiNominal = r.pengeluaran > 0 ? r.pengeluaran : r.penerimaan;
+      const uraianBarang = escHtml(r.uraian || '-');
+      const jumlahQty = r.kuantitas || r.jumlah || r.qty || 1;
+      const satuanBarang = escHtml(r.satuan || 'buah');
+      const hargaFinal = r.harga_satuan || (jumlahQty > 0 ? nilaiNominal / jumlahQty : nilaiNominal);
+      const override = negosiasiOverrides[idx];
+
+      const hargaAwalRaw =
+        override?.penawaranAwal && override.penawaranAwal > 0
+          ? override.penawaranAwal
+          : safeMarkupPct > 0
+            ? Math.max(hargaFinal, roundCleanPrice(hargaFinal * (1 + safeMarkupPct / 100)))
+            : hargaFinal;
+      const hargaTawarRaw =
+        override?.tawarSekolah && override.tawarSekolah > 0
+          ? override.tawarSekolah
+          : safeDiskonPct > 0
+            ? Math.max(1, Math.min(hargaFinal, roundCleanPrice(hargaFinal * (1 - safeDiskonPct / 100))))
+            : hargaFinal;
+
+      const subtotalAwal = Math.round(hargaAwalRaw * jumlahQty);
+      const subtotalTawar = Math.round(hargaTawarRaw * jumlahQty);
+      totalPenawaranAwal += subtotalAwal;
+      totalTawarSekolah += subtotalTawar;
+
+      listRowsPermohonanHtml += `
+      <tr style="text-align: center;">
+        <td style="padding: 4px; border: 1px solid black;">${nomorUrut}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: left;">${uraianBarang}</td>
+        <td style="padding: 4px; border: 1px solid black;">${jumlahQty}</td>
+        <td style="padding: 4px; border: 1px solid black;">${satuanBarang}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: right;">Rp ${fmt(hargaAwalRaw)}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: right;">Rp ${fmt(subtotalAwal)}</td>
+      </tr>`;
+
+      listRowsBaknHtml += `
+      <tr style="text-align: center;">
+        <td style="padding: 4px; border: 1px solid black;">${nomorUrut}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: left;">${uraianBarang}</td>
+        <td style="padding: 4px; border: 1px solid black; white-space: nowrap;">${jumlahQty} ${satuanBarang}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: right;">Rp ${fmt(hargaAwalRaw)}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: right;">Rp ${fmt(hargaTawarRaw)}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: right; font-weight: bold;">Rp ${fmt(hargaFinal)}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: right; font-weight: bold;">Rp ${fmt(nilaiNominal)}</td>
+      </tr>`;
+
+      listRowsFinalNegoHtml += `
+      <tr style="text-align: center;">
+        <td style="padding: 4px; border: 1px solid black;">${nomorUrut}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: left;">${uraianBarang}</td>
+        <td style="padding: 4px; border: 1px solid black;">${jumlahQty} ${satuanBarang}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: right; color: #475569;">Rp ${fmt(hargaAwalRaw)}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: right; font-weight: bold;">Rp ${fmt(hargaFinal)}</td>
+        <td style="padding: 4px; border: 1px solid black; text-align: right; font-weight: bold;">Rp ${fmt(nilaiNominal)}</td>
+      </tr>`;
+    });
+  }
+
+  const terbilangPenawaranAwal = `${angkaKeTerbilang(totalPenawaranAwal)} Rupiah`;
+  const selisihPenghematan = Math.max(0, totalPenawaranAwal - totalAkumulasi);
+  const persenPenghematan =
+    totalPenawaranAwal > 0
+      ? ((selisihPenghematan / totalPenawaranAwal) * 100).toFixed(1).replace('.', ',')
+      : '0,0';
 
   const negosiasiSection = includeNegosiasi
     ? `
+    <!-- TAHAP 1: SURAT PERMOHONAN / UNDANGAN NEGOSIASI HARGA -->
     <div class="page-break">
       <div class="card">
         ${kopBlock}
         <div style="width: 100%; height: 1.5px; background-color: #000; margin: 6px 0 12px;"></div>
-        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 14px;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 12px;">
           <tr>
             <td style="width: 62%; vertical-align: top;">
               <table style="border-collapse: collapse; font-size: 11px; line-height: 1.45;">
@@ -352,77 +455,226 @@ export function buildLpjPrintHtml(params: {
                 <tr>
                   <td>Perihal</td>
                   <td>:</td>
-                  <td style="font-weight: bold;">Permohonan Negosiasi Harga Barang/Jasa</td>
+                  <td style="font-weight: bold;">Permohonan Klarifikasi &amp; Negosiasi Harga</td>
                 </tr>
               </table>
             </td>
             <td style="width: 38%; vertical-align: top; text-align: right;">
-              Bandung Barat, ${tglNegosiasi}
+              Bandung Barat, ${tglPermohonanNego}
             </td>
           </tr>
         </table>
-        <div style="font-size: 11px; line-height: 1.45; margin-bottom: 12px;">
+        <div style="font-size: 11px; line-height: 1.4; margin-bottom: 10px;">
           <p style="margin: 0;">Kepada Yth.</p>
           <p style="margin: 0; font-weight: bold;">Pimpinan / Pemilik ${namaTokoSafe}</p>
           <p style="margin: 0;">(${namaPemilikSafe})</p>
           <p style="margin: 0;">${alamatTokoSafe}</p>
           <p style="margin: 4px 0 0 0;">Di Tempat</p>
         </div>
-        <p style="font-size: 11px; line-height: 1.5; margin: 0 0 8px 0;">Dengan hormat,</p>
-        <p style="font-size: 11px; line-height: 1.5; margin: 0 0 8px 0; text-align: justify;">
-          Dalam rangka pelaksanaan pengadaan barang/jasa yang bersumber dari Dana BOSP Tahun Anggaran 2026 pada <strong>${escHtml(identitas.namaSekolah)}</strong>, bersama ini kami bermaksud menyampaikan permohonan negosiasi harga atas rencana pengadaan barang/jasa sebagaimana rincian berikut:
+        <p style="font-size: 11px; line-height: 1.45; margin: 0 0 6px 0;">Dengan hormat,</p>
+        <p style="font-size: 11px; line-height: 1.45; margin: 0 0 8px 0; text-align: justify;">
+          Dalam rangka pelaksanaan pengadaan barang/jasa yang bersumber dari Dana BOSP Tahun Anggaran 2026 pada <strong>${namaSekolahSafe}</strong>, setelah menerima dan menelaah penawaran harga awal dari pihak Saudara, bersama ini kami bermaksud mengundang Saudara untuk melaksanakan <strong>klarifikasi teknis dan negosiasi harga</strong> atas rencana pengadaan barang/jasa sebagai berikut:
         </p>
-        <table class="table-w" style="border: 1px solid black; font-size: 10.5px;">
+        <table class="table-w" style="border: 1px solid black; font-size: 10px; margin-top: 8px;">
           <thead>
-            <tr style="font-weight: bold; text-align: center;">
-              <th style="padding: 5px; border: 1px solid black; width: 5%;">No.</th>
-              <th style="padding: 5px; border: 1px solid black; width: 45%;">Uraian Barang/Jasa</th>
-              <th style="padding: 5px; border: 1px solid black; width: 10%;">QTY</th>
-              <th style="padding: 5px; border: 1px solid black; width: 10%;">Satuan</th>
-              <th style="padding: 5px; border: 1px solid black; width: 15%;">Harga Satuan</th>
-              <th style="padding: 5px; border: 1px solid black; width: 15%;">Total Harga</th>
+            <tr style="font-weight: bold; text-align: center; background: #f8fafc;">
+              <th style="padding: 4px; border: 1px solid black; width: 5%;">No.</th>
+              <th style="padding: 4px; border: 1px solid black; width: 45%;">Uraian Barang/Jasa</th>
+              <th style="padding: 4px; border: 1px solid black; width: 9%;">QTY</th>
+              <th style="padding: 4px; border: 1px solid black; width: 11%;">Satuan</th>
+              <th style="padding: 4px; border: 1px solid black; width: 15%;">Penawaran Awal</th>
+              <th style="padding: 4px; border: 1px solid black; width: 15%;">Jumlah</th>
             </tr>
           </thead>
           <tbody>
-            ${listRowsNotaHtml}
+            ${listRowsPermohonanHtml}
             <tr style="font-weight: bold;">
-              <td colspan="5" style="padding: 5px; border: 1px solid black; text-align: center;">TOTAL PENAWARAN</td>
-              <td style="padding: 5px; border: 1px solid black; text-align: right;">Rp ${fmt(totalAkumulasi)}</td>
+              <td colspan="5" style="padding: 4px; border: 1px solid black; text-align: center;">TOTAL PENAWARAN AWAL PENYEDIA</td>
+              <td style="padding: 4px; border: 1px solid black; text-align: right;">Rp ${fmt(totalPenawaranAwal)}</td>
             </tr>
           </tbody>
         </table>
-        <div style="font-size: 10px; font-style: italic; padding: 5px; border: 1px solid black; border-top: none; margin-bottom: 12px; font-family: serif;">
-          Terbilang: ${terbilangStr}
+        <div style="font-size: 10px; font-style: italic; padding: 4px 5px; border: 1px solid black; border-top: none; margin-bottom: 10px; font-family: serif;">
+          Terbilang: ${terbilangPenawaranAwal}
         </div>
-        <p style="font-size: 11px; line-height: 1.5; margin: 0 0 6px 0; text-align: justify;">
-          Sehubungan dengan hal tersebut, kami mengharapkan kesediaan Bapak/Ibu untuk melaksanakan klarifikasi dan negosiasi harga yang direncanakan pada:
+        <p style="font-size: 11px; line-height: 1.45; margin: 0 0 5px 0; text-align: justify;">
+          Klarifikasi dan negosiasi harga tersebut akan dilaksanakan pada:
         </p>
-        <table style="width: 100%; font-size: 11px; border-collapse: collapse; margin-left: 18px; margin-bottom: 10px; line-height: 1.45;">
+        <table style="width: 100%; font-size: 11px; border-collapse: collapse; margin-left: 18px; margin-bottom: 10px; line-height: 1.4;">
           <tr><td style="width: 120px;">Hari / Tanggal</td><td style="width: 10px;">:</td><td>${tglNegosiasi}</td></tr>
           <tr><td>Waktu</td><td>:</td><td>${waktuNegoText}</td></tr>
           <tr><td>Tempat</td><td>:</td><td>${tempatNegoText}</td></tr>
+          <tr><td>Agenda</td><td>:</td><td>Klarifikasi spesifikasi, ketersediaan stok, dan negosiasi harga</td></tr>
         </table>
-        <p style="font-size: 11px; line-height: 1.5; margin: 0 0 18px 0; text-align: justify;">
-          Demikian surat permohonan negosiasi ini kami sampaikan. Atas perhatian dan kerja sama yang baik, kami ucapkan terima kasih.
+        <p style="font-size: 11px; line-height: 1.45; margin: 0 0 16px 0; text-align: justify;">
+          Demikian surat permohonan ini kami sampaikan. Atas kehadiran dan kerja sama yang baik, kami ucapkan terima kasih.
         </p>
-        <div class="ttd-keep" style="margin-top: 20px;">
+        <div class="ttd-keep" style="margin-top: 16px;">
           <table class="ttd-table" style="font-size: 11px; text-align: center;">
             <tr>
               <td style="width: 45%; padding: 0;">
                 <p style="margin: 0; text-align: center;">Mengetahui,</p>
-                <p style="margin: 0 0 50px 0; text-align: center;">Kepala ${escHtml(identitas.namaSekolah)}</p>
+                <p style="margin: 0 0 48px 0; text-align: center;">Kepala ${namaSekolahSafe}</p>
                 <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${escHtml(identitas.namaKepsek)}</p>
                 ${identitas.nipKepsek ? `<p style="font-size: 10px; margin: 0; text-align: center;">NIP. ${escHtml(identitas.nipKepsek)}</p>` : ''}
               </td>
               <td style="width: 10%;"></td>
               <td style="width: 45%; padding: 0;">
                 <p style="margin: 0; text-align: center;">Hormat kami,</p>
-                <p style="margin: 0 0 50px 0; text-align: center;">Pelaksana PBJ</p>
+                <p style="margin: 0 0 48px 0; text-align: center;">Pelaksana PBJ</p>
                 <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${escHtml(identitas.namaPbj)}</p>
                 ${identitas.nipPbj ? `<p style="font-size: 10px; margin: 0; text-align: center;">NIP. ${escHtml(identitas.nipPbj)}</p>` : ''}
               </td>
             </tr>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAHAP 2: BERITA ACARA KLARIFIKASI DAN NEGOSIASI HARGA (TAWAR-MENAWAR) -->
+    <div class="page-break">
+      <div class="card">
+        ${kopBlock}
+        <div style="width: 100%; height: 1.5px; background-color: #000; margin: 6px 0 10px;"></div>
+        <div style="text-align: center; margin: 6px 0 12px; line-height: 1.3;">
+          <h2 style="font-size: 13px; font-weight: bold; text-decoration: underline; margin: 0;">BERITA ACARA KLARIFIKASI DAN NEGOSIASI HARGA</h2>
+          <p style="font-size: 11px; margin: 2px 0 0;">Nomor : 400.3/ ${nomorNotaFinal}-BAKN/2026</p>
+        </div>
+        <p style="font-size: 10.5px; line-height: 1.45; margin: 0 0 8px 0; text-align: justify;">
+          Pada hari ini, tanggal <strong>${tglNegosiasi}</strong> pukul <strong>${waktuNegoText}</strong> bertempat di <strong>${tempatNegoText}</strong>, berdasarkan Surat Permohonan Klarifikasi dan Negosiasi Harga Nomor 400.3/ ${nomorNotaFinal}-NEGO/2026, telah dilaksanakan klarifikasi teknis dan negosiasi harga pengadaan barang/jasa antara:
+        </p>
+        <table style="width: 100%; font-size: 10.5px; border-collapse: collapse; margin-left: 14px; margin-bottom: 8px; line-height: 1.35;">
+          <tr><td style="width: 20px;">1.</td><td style="width: 120px;">Nama / Jabatan</td><td style="width: 10px;">:</td><td><strong>${escHtml(identitas.namaPbj)}</strong> — Pelaksana PBJ ${namaSekolahSafe} <em>(PIHAK KESATU)</em></td></tr>
+          <tr><td>2.</td><td>Nama / Penyedia</td><td>:</td><td><strong>${namaPemilikSafe}</strong> — ${namaTokoSafe} <em>(PIHAK KEDUA)</em></td></tr>
+        </table>
+        <p style="font-size: 10.5px; font-weight: bold; margin: 6px 0 3px 0;">A. Tahapan Proses Klarifikasi &amp; Tawar-Menawar</p>
+        <ol style="font-size: 10px; line-height: 1.45; margin: 0 0 8px 0; padding-left: 20px; text-align: justify;">
+          <li><strong>Klarifikasi Awal:</strong> Pemeriksaan spesifikasi, mutu, ketersediaan stok barang/jasa, serta kesanggupan waktu penyelesaian dan pengiriman selama 1 (satu) hari kerja.</li>
+          <li><strong>Proses Tawar-Menawar:</strong> PIHAK KEDUA mengajukan penawaran awal sebesar <strong>Rp ${fmt(totalPenawaranAwal)}</strong>. PIHAK KESATU mengajukan harga tawar sebesar <strong>Rp ${fmt(totalTawarSekolah)}</strong> dengan mempertimbangkan kewajaran harga pasar dan pagu RKAS BOSP. Kedua pihak melakukan musyawarah tawar-menawar harga secara transparan dan wajar.</li>
+          <li><strong>Kesepakatan Final:</strong> Setelah proses negosiasi, kedua pihak sepakat menetapkan harga final sebesar <strong>Rp ${fmt(totalAkumulasi)}</strong> (${terbilangStr}) sebagai dasar penerbitan Surat Pesanan (SP).</li>
+        </ol>
+        <p style="font-size: 10.5px; font-weight: bold; margin: 6px 0 2px 0;">B. Rincian Perbandingan Harga Hasil Negosiasi</p>
+        <table class="table-w" style="border: 1px solid black; font-size: 9.5px; margin-top: 4px;">
+          <thead>
+            <tr style="font-weight: bold; text-align: center; background: #f8fafc;">
+              <th style="padding: 4px; border: 1px solid black; width: 4%;">No</th>
+              <th style="padding: 4px; border: 1px solid black; width: 32%;">Uraian Barang/Jasa</th>
+              <th style="padding: 4px; border: 1px solid black; width: 10%;">QTY</th>
+              <th style="padding: 4px; border: 1px solid black; width: 13%;">Penawaran Awal</th>
+              <th style="padding: 4px; border: 1px solid black; width: 13%;">Tawar Sekolah</th>
+              <th style="padding: 4px; border: 1px solid black; width: 13%;">Harga Final</th>
+              <th style="padding: 4px; border: 1px solid black; width: 15%;">Total Final</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listRowsBaknHtml}
+            <tr style="font-weight: bold; background: #f8fafc;">
+              <td colspan="3" style="padding: 4px; border: 1px solid black; text-align: center;">TOTAL</td>
+              <td style="padding: 4px; border: 1px solid black; text-align: right;">Rp ${fmt(totalPenawaranAwal)}</td>
+              <td style="padding: 4px; border: 1px solid black; text-align: right;">Rp ${fmt(totalTawarSekolah)}</td>
+              <td style="padding: 4px; border: 1px solid black; text-align: center;">Disepakati</td>
+              <td style="padding: 4px; border: 1px solid black; text-align: right;">Rp ${fmt(totalAkumulasi)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <table style="width: 100%; border-collapse: collapse; font-size: 9.5px; margin-top: 6px; border: 1px solid black;">
+          <tr>
+            <td style="padding: 4px 6px; border-right: 1px solid black;"><strong>Terbilang Final:</strong> <em>${terbilangStr}</em></td>
+            <td style="padding: 4px 6px; width: 225px; text-align: right; white-space: nowrap;"><strong>Penghematan:</strong> Rp ${fmt(selisihPenghematan)} (${persenPenghematan}%)</td>
+          </tr>
+        </table>
+        <p style="font-size: 10px; line-height: 1.4; margin: 8px 0 12px 0; text-align: justify;">
+          Demikian Berita Acara Klarifikasi dan Negosiasi Harga ini dibuat dengan sebenarnya dalam keadaan sadar dan tanpa paksaan dari pihak mana pun untuk dipergunakan sebagaimana mestinya.
+        </p>
+        <div class="ttd-keep" style="margin-top: 10px;">
+          <table class="ttd-table" style="font-size: 10.5px; text-align: center;">
+            <tr>
+              <td style="width: 45%; padding: 0;">
+                <p style="margin: 0; text-align: center;">PIHAK KEDUA</p>
+                <p style="margin: 0 0 42px 0; text-align: center;">Penyedia (${namaTokoSafe})</p>
+                <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${namaPemilikSafe}</p>
+              </td>
+              <td style="width: 10%;"></td>
+              <td style="width: 45%; padding: 0;">
+                <p style="margin: 0; text-align: center;">PIHAK KESATU</p>
+                <p style="margin: 0 0 42px 0; text-align: center;">Pelaksana PBJ</p>
+                <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${escHtml(identitas.namaPbj)}</p>
+                ${identitas.nipPbj ? `<p style="font-size: 9.5px; margin: 0; text-align: center;">NIP. ${escHtml(identitas.nipPbj)}</p>` : ''}
+              </td>
+            </tr>
+          </table>
+          <div style="text-align: center; margin-top: 12px; font-size: 10.5px;">
+            <p style="margin: 0; text-align: center;">Mengetahui,</p>
+            <p style="margin: 0 0 42px 0; text-align: center;">Kepala ${namaSekolahSafe}</p>
+            <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${escHtml(identitas.namaKepsek)}</p>
+            ${identitas.nipKepsek ? `<p style="font-size: 9.5px; margin: 0; text-align: center;">NIP. ${escHtml(identitas.nipKepsek)}</p>` : ''}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAHAP 3: SURAT KESEPAKATAN HARGA FINAL (PENYEDIA) -->
+    <div class="page-break">
+      <div class="card">
+        ${logoHtml ? `<div style="margin-bottom: 8px; border-bottom: 1.5px solid #000; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">${logoHtml}<div style="text-align: right; font-size: 11px; line-height: 1.35;"><strong>${namaTokoSafe}</strong><br>${alamatTokoSafe}${currentPhone ? `<br>Telp: ${escHtml(currentPhone)}` : ''}</div></div>` : `<div style="border-bottom: 1.5px solid #000; padding-bottom: 6px; margin-bottom: 10px;"><strong style="font-size: 14px;">${namaTokoSafe}</strong><br><span style="font-size: 10.5px;">${alamatTokoSafe}${currentPhone ? ` · Telp: ${escHtml(currentPhone)}` : ''}</span></div>`}
+        <div style="text-align: center; margin: 10px 0 12px; line-height: 1.3;">
+          <h2 style="font-size: 13px; font-weight: bold; text-decoration: underline; margin: 0;">SURAT KESEPAKATAN HARGA FINAL</h2>
+          <p style="font-size: 11px; margin: 2px 0 0;">Nomor : 400.3/ ${nomorNotaFinal}-SKHF/2026</p>
+        </div>
+        <p style="font-size: 11px; margin: 0 0 8px 0; text-align: right;">Bandung Barat, ${tglFinalNego}</p>
+        <p style="font-size: 11px; line-height: 1.45; margin: 0 0 8px 0; text-align: justify;">
+          Menindaklanjuti Berita Acara Klarifikasi dan Negosiasi Harga Nomor <strong>400.3/ ${nomorNotaFinal}-BAKN/2026</strong> tanggal <strong>${tglNegosiasi}</strong>, kami selaku Penyedia (<strong>${namaTokoSafe}</strong>) menyatakan <strong>menyetujui dan sanggup</strong> melaksanakan pengadaan barang/jasa untuk <strong>${namaSekolahSafe}</strong> dengan harga final hasil negosiasi sebagaimana tercantum di bawah ini:
+        </p>
+        <table class="table-w" style="border: 1px solid black; font-size: 10px; margin-top: 8px;">
+          <thead>
+            <tr style="font-weight: bold; text-align: center; background: #f8fafc;">
+              <th style="padding: 4px; border: 1px solid black; width: 5%;">No.</th>
+              <th style="padding: 4px; border: 1px solid black; width: 39%;">Uraian Barang/Jasa</th>
+              <th style="padding: 4px; border: 1px solid black; width: 12%;">QTY</th>
+              <th style="padding: 4px; border: 1px solid black; width: 14%;">Penawaran Awal</th>
+              <th style="padding: 4px; border: 1px solid black; width: 14%;">Harga Final</th>
+              <th style="padding: 4px; border: 1px solid black; width: 16%;">Total Final</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listRowsFinalNegoHtml}
+            <tr style="font-weight: bold; background: #f8fafc;">
+              <td colspan="5" style="padding: 5px; border: 1px solid black; text-align: center;">TOTAL HARGA FINAL DISEPAKATI</td>
+              <td style="padding: 5px; border: 1px solid black; text-align: right;">Rp ${fmt(totalAkumulasi)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="font-size: 10px; font-style: italic; padding: 4px 5px; border: 1px solid black; border-top: none; margin-bottom: 12px; font-family: serif;">
+          Terbilang: ${terbilangStr}
+        </div>
+        <ul style="font-size: 10.5px; line-height: 1.5; margin: 0 0 16px 0; padding-left: 18px; text-align: justify;">
+          <li>Harga final tersebut sudah bersifat mengikat dan sesuai kesepakatan hasil negosiasi bersama.</li>
+          <li>Barang/jasa yang diserahkan dijamin dalam kondisi baru, baik, dan sesuai spesifikasi yang disepakati.</li>
+          <li>Kami siap menerima dan melaksanakan <strong>Surat Pesanan (SP)</strong> dari pihak sekolah sesuai jadwal yang ditetapkan.</li>
+        </ul>
+        <div class="ttd-keep" style="margin-top: 18px;">
+          <table class="ttd-table" style="font-size: 11px; text-align: center;">
+            <tr>
+              <td style="width: 45%; padding: 0;">
+                <p style="margin: 0; text-align: center;">Menyetujui,</p>
+                <p style="margin: 0 0 50px 0; text-align: center;">Pelaksana PBJ</p>
+                <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${escHtml(identitas.namaPbj)}</p>
+                ${identitas.nipPbj ? `<p style="font-size: 10px; margin: 0; text-align: center;">NIP. ${escHtml(identitas.nipPbj)}</p>` : ''}
+              </td>
+              <td style="width: 10%;"></td>
+              <td style="width: 45%; padding: 0;">
+                <p style="margin: 0; text-align: center;">Hormat kami,</p>
+                <p style="margin: 0 0 50px 0; text-align: center;">Penyedia (${namaTokoSafe})</p>
+                <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${namaPemilikSafe}</p>
+              </td>
+            </tr>
+          </table>
+          <div style="text-align: center; margin-top: 16px; font-size: 11px;">
+            <p style="margin: 0; text-align: center;">Mengetahui,</p>
+            <p style="margin: 0 0 48px 0; text-align: center;">Kepala ${namaSekolahSafe}</p>
+            <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${escHtml(identitas.namaKepsek)}</p>
+            ${identitas.nipKepsek ? `<p style="font-size: 10px; margin: 0; text-align: center;">NIP. ${escHtml(identitas.nipKepsek)}</p>` : ''}
+          </div>
         </div>
       </div>
     </div>`
