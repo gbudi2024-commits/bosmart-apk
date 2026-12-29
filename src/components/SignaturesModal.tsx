@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Minus, PenTool, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import { IdentitasSekolah, ShopProfile, SignaturesConfig, SignatureScales } from '../types/bosmart';
+import { IdentitasSekolah, SignaturesConfig, SignatureScales } from '../types/bosmart';
 import {
   clampSignatureScale,
   DEFAULT_SIGNATURE_SCALE,
@@ -14,23 +14,22 @@ import {
 interface SignaturesModalProps {
   isOpen: boolean;
   identitas: IdentitasSekolah;
-  toko?: ShopProfile;
   signatures: SignaturesConfig;
   onClose: () => void;
   onSave: (next: SignaturesConfig) => void;
   onNotify: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-type RoleKey = keyof SignatureScales;
+type SchoolRoleKey = 'kepsek' | 'bendahara' | 'pbj';
 
 interface RoleMeta {
-  key: RoleKey;
+  key: SchoolRoleKey;
   label: string;
   previewHeader: string;
   previewTitle: string;
   desc: string;
-  getName: (id: IdentitasSekolah, toko?: ShopProfile) => string;
-  getSub: (id: IdentitasSekolah, toko?: ShopProfile) => string;
+  getName: (id: IdentitasSekolah) => string;
+  getSub: (id: IdentitasSekolah) => string;
 }
 
 const ROLE_LIST: RoleMeta[] = [
@@ -61,21 +60,11 @@ const ROLE_LIST: RoleMeta[] = [
     getName: (id) => id.namaPbj || 'Pelaksana PBJ',
     getSub: (id) => (id.nipPbj ? `NIP. ${id.nipPbj}` : ''),
   },
-  {
-    key: 'owner',
-    label: 'Owner / Pemilik Toko',
-    previewHeader: 'Penyedia,',
-    previewTitle: 'Pemilik Toko',
-    desc: 'Digunakan pada Bukti Pembayaran, Kwitansi, Nota/Faktur, Negosiasi (BAKN & SKHF), SP, BAST, SHP, dan SPK.',
-    getName: (_id, toko) => toko?.pemilik_toko || 'Owner / Pemilik Toko',
-    getSub: (_id, toko) => toko?.nama_toko || '',
-  },
 ];
 
 export const SignaturesModal: React.FC<SignaturesModalProps> = ({
   isOpen,
   identitas,
-  toko,
   signatures,
   onClose,
   onSave,
@@ -83,7 +72,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
 }) => {
   const [draft, setDraft] = useState<SignaturesConfig>({ ...EMPTY_SIGNATURES });
   const [removeWhiteBg, setRemoveWhiteBg] = useState(true);
-  const [processingKey, setProcessingKey] = useState<RoleKey | null>(null);
+  const [processingKey, setProcessingKey] = useState<SchoolRoleKey | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -104,10 +93,10 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
 
   if (!isOpen) return null;
 
-  const getScale = (role: RoleKey) =>
+  const getScale = (role: SchoolRoleKey) =>
     clampSignatureScale(draft.scales?.[role] ?? DEFAULT_SIGNATURE_SCALES[role]);
 
-  const setScale = (role: RoleKey, value: number) => {
+  const setScale = (role: SchoolRoleKey, value: number) => {
     const nextVal = clampSignatureScale(value);
     setDraft((prev) => ({
       ...prev,
@@ -121,7 +110,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
     }));
   };
 
-  const handleUpload = async (role: RoleKey, file: File) => {
+  const handleUpload = async (role: SchoolRoleKey, file: File) => {
     setProcessingKey(role);
     try {
       const processed = await processSignatureImage(file, { removeWhiteBg });
@@ -138,20 +127,31 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
     }
   };
 
-  const handleRemove = (role: RoleKey) => {
+  const handleRemove = (role: SchoolRoleKey) => {
     setDraft((prev) => ({ ...prev, [role]: '' }));
   };
 
   const handleSave = () => {
     try {
-      onSave(draft);
+      // Pertahankan tanda tangan pemilik toko yang dikelola melalui menu Profil Toko
+      const next: SignaturesConfig = {
+        ...draft,
+        owner: signatures.owner || '',
+        scales: {
+          kepsek: clampSignatureScale(draft.scales?.kepsek),
+          bendahara: clampSignatureScale(draft.scales?.bendahara),
+          pbj: clampSignatureScale(draft.scales?.pbj),
+          owner: clampSignatureScale(signatures.scales?.owner),
+        } as SignatureScales,
+      };
+      onSave(next);
       onClose();
     } catch {
       onNotify('Gagal menyimpan tanda tangan (kapasitas penyimpanan browser penuh).', 'error');
     }
   };
 
-  const uploadedCount = [draft.kepsek, draft.bendahara, draft.pbj, draft.owner].filter(Boolean).length;
+  const uploadedCount = [draft.kepsek, draft.bendahara, draft.pbj].filter(Boolean).length;
 
   return (
     <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -163,10 +163,10 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="font-bold text-slate-900 text-sm truncate">
-                Unggah Tanda Tangan Dokumen
+                Unggah Tanda Tangan Sekolah
               </h3>
               <p className="text-[11px] text-slate-500 truncate">
-                {uploadedCount} dari 4 terpasang &middot; Posisi mengambang di depan teks (in front of text)
+                {uploadedCount} dari 3 terpasang &middot; Posisi mengambang di depan teks (in front of text)
               </p>
             </div>
           </div>
@@ -190,7 +190,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
             <div>
               <p className="font-semibold text-slate-800">Bersihkan latar putih otomatis</p>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Tanda tangan otomatis tampil di depan teks tanpa menggeser tata letak dokumen. Atur ukuran tiap tanda tangan dengan penggeser (50%–250%).
+                Tanda tangan otomatis tampil di depan teks tanpa menggeser tata letak dokumen. Atur ukuran tiap tanda tangan dengan penggeser (50%–250%). Tanda tangan pemilik toko diatur di menu <span className="font-semibold text-slate-700">Profil Toko</span>.
               </p>
             </div>
           </label>
@@ -199,7 +199,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
             {ROLE_LIST.map((role) => {
               const currentImg = draft[role.key] || '';
               const isBusy = processingKey === role.key;
-              const subText = role.getSub(identitas, toko);
+              const subText = role.getSub(identitas);
               const scale = getScale(role.key);
               const previewImgHeight = Math.max(18, Math.round((42 * scale) / 100));
 
@@ -222,7 +222,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
                       )}
                     </div>
                     <p className="text-[11px] font-medium text-slate-700 truncate">
-                      {role.getName(identitas, toko)}
+                      {role.getName(identitas)}
                       {subText ? ` · ${subText}` : ''}
                     </p>
                     <p className="text-[11px] text-slate-500 leading-relaxed">{role.desc}</p>
@@ -339,7 +339,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
                       )}
                     </div>
                     <p className="text-[10px] font-bold text-slate-800 underline leading-tight truncate max-w-full relative z-0">
-                      {role.getName(identitas, toko)}
+                      {role.getName(identitas)}
                     </p>
                     {subText && (
                       <p className="text-[9px] text-slate-500 leading-tight truncate max-w-full relative z-0">

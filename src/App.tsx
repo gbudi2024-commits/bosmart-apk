@@ -62,7 +62,7 @@ import {
 import { calculateSummaryFromBku } from './utils/calculations';
 import { parseExcelNumber } from './utils/formatters';
 import { registerPrintPreviewHandler } from './utils/printTemplates';
-import { loadSignatures, saveSignatures } from './utils/signatures';
+import { DEFAULT_SIGNATURE_SCALE, loadSignatures, saveSignatures } from './utils/signatures';
 import { LoginScreen } from './components/LoginScreen';
 import { Sidebar } from './components/Sidebar';
 import { SummaryCards } from './components/SummaryCards';
@@ -996,12 +996,29 @@ export default function App() {
             no_rekening: '',
           }
         }
+        ownerSignature={signatures.owner || ''}
+        ownerSignatureScale={signatures.scales?.owner ?? DEFAULT_SIGNATURE_SCALE}
         onClose={() => setShowShopModal(false)}
         onSave={async (shop) => {
           const updated = await simpanPengaturanToko(shop);
           setTokoList(updated);
           notify('Profil toko berhasil disimpan!', 'success');
         }}
+        onSaveOwnerSignature={(ownerDataUrl, ownerScale) => {
+          const nextSig: SignaturesConfig = {
+            ...signatures,
+            owner: ownerDataUrl,
+            scales: {
+              kepsek: signatures.scales?.kepsek ?? DEFAULT_SIGNATURE_SCALE,
+              bendahara: signatures.scales?.bendahara ?? DEFAULT_SIGNATURE_SCALE,
+              pbj: signatures.scales?.pbj ?? DEFAULT_SIGNATURE_SCALE,
+              owner: ownerScale,
+            },
+          };
+          saveSignatures(nextSig, gasConfig.schoolId);
+          setSignatures(nextSig);
+        }}
+        onNotify={notify}
       />
 
       <MenuMakanModal
@@ -1033,13 +1050,22 @@ export default function App() {
       <SignaturesModal
         isOpen={showSignaturesModal}
         identitas={identitas}
-        toko={tokoList[0]}
         signatures={signatures}
         onClose={() => setShowSignaturesModal(false)}
         onSave={(nextSig) => {
-          saveSignatures(nextSig, gasConfig.schoolId);
-          setSignatures(nextSig);
-          notify('Tanda tangan berhasil disimpan untuk dokumen cetak!', 'success');
+          const merged: SignaturesConfig = {
+            ...nextSig,
+            owner: signatures.owner || '',
+            scales: {
+              kepsek: nextSig.scales?.kepsek ?? DEFAULT_SIGNATURE_SCALE,
+              bendahara: nextSig.scales?.bendahara ?? DEFAULT_SIGNATURE_SCALE,
+              pbj: nextSig.scales?.pbj ?? DEFAULT_SIGNATURE_SCALE,
+              owner: signatures.scales?.owner ?? DEFAULT_SIGNATURE_SCALE,
+            },
+          };
+          saveSignatures(merged, gasConfig.schoolId);
+          setSignatures(merged);
+          notify('Tanda tangan sekolah berhasil disimpan untuk dokumen cetak!', 'success');
         }}
         onNotify={notify}
       />
