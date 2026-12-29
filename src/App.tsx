@@ -1033,6 +1033,7 @@ export default function App() {
       <SignaturesModal
         isOpen={showSignaturesModal}
         identitas={identitas}
+        toko={tokoList[0]}
         signatures={signatures}
         onClose={() => setShowSignaturesModal(false)}
         onSave={(nextSig) => {

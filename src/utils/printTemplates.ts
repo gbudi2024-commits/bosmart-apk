@@ -245,8 +245,8 @@ export function buildLpjPrintHtml(params: {
     renderSignatureSlotHtml(signatures?.bendahara, { heightPx: h, spacerHeightPx: h, align, scale: signatures?.scales?.bendahara });
   const ttdPbj = (h = 46, align: 'center' | 'left' = 'center') =>
     renderSignatureSlotHtml(signatures?.pbj, { heightPx: h, spacerHeightPx: h, align, scale: signatures?.scales?.pbj });
-  const ttdEmpty = (h = 46) =>
-    renderSignatureSlotHtml(undefined, { heightPx: h, spacerHeightPx: h });
+  const ttdOwner = (h = 46, align: 'center' | 'left' = 'center') =>
+    renderSignatureSlotHtml(signatures?.owner, { heightPx: h, spacerHeightPx: h, align, scale: signatures?.scales?.owner });
 
   const escHtml = (value: string) =>
     String(value || '')
@@ -607,7 +607,7 @@ export function buildLpjPrintHtml(params: {
               <td style="width: 45%; padding: 0;">
                 <p style="margin: 0; text-align: center;">PIHAK KEDUA</p>
                 <p style="margin: 0; text-align: center;">Penyedia (${namaTokoSafe})</p>
-                ${ttdEmpty(42)}
+                ${ttdOwner(42)}
                 <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${namaPemilikSafe}</p>
               </td>
               <td style="width: 10%;"></td>
@@ -684,7 +684,7 @@ export function buildLpjPrintHtml(params: {
               <td style="width: 45%; padding: 0;">
                 <p style="margin: 0; text-align: center;">Hormat kami,</p>
                 <p style="margin: 0; text-align: center;">Penyedia (${namaTokoSafe})</p>
-                ${ttdEmpty(50)}
+                ${ttdOwner(50)}
                 <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${namaPemilikSafe}</p>
               </td>
             </tr>
@@ -757,7 +757,7 @@ export function buildLpjPrintHtml(params: {
             <td style="width: 45%; padding: 0;">
               <p style="margin: 0; text-align: center;">Menerima / Menyanggupi,</p>
               <p style="font-weight: bold; margin: 0; text-align: center;">PIHAK KEDUA</p>
-              ${ttdEmpty(46)}
+              ${ttdOwner(46)}
               <p style="font-weight: bold; margin: 0; text-decoration: underline; text-align: center;">${currentOwner}</p>
             </td>
             <td style="width: 10%;"></td>
@@ -858,7 +858,7 @@ export function buildLpjPrintHtml(params: {
         <tr>
           <td style="vertical-align: middle; padding: 0 4px;">${ttdKepsek(52)}</td>
           <td style="vertical-align: middle; padding: 0 4px;">${ttdBendahara(52)}</td>
-          <td style="vertical-align: middle; padding: 0 4px;">${ttdEmpty(52)}</td>
+          <td style="vertical-align: middle; padding: 0 4px;">${ttdOwner(52)}</td>
         </tr>
         <tr>
           <td style="vertical-align: top; padding: 0 4px;">
@@ -927,7 +927,7 @@ export function buildLpjPrintHtml(params: {
           <div style="width: 30%;"></div>
           <div style="width: 35%;">
             <p style="margin: 0;">Bandung Barat, ${tglDokumen}</p>
-            ${ttdEmpty(52)}
+            ${ttdOwner(52)}
             <p style="font-weight: bold; margin:0;">${currentOwner}</p>
           </div>
         </div>
@@ -992,7 +992,7 @@ export function buildLpjPrintHtml(params: {
               </td>
             </tr>
             <tr>
-              <td style="padding: 0; vertical-align: middle;">${ttdEmpty(50)}</td>
+              <td style="padding: 0; vertical-align: middle;">${ttdOwner(50)}</td>
               <td></td>
               <td style="padding: 0; vertical-align: middle;">${ttdPbj(50)}</td>
             </tr>
@@ -1081,7 +1081,7 @@ export function buildLpjPrintHtml(params: {
               <td style="width: 45%; padding: 0;">
                 <p style="margin: 0; text-align: center;">Yang Menyerahkan</p>
                 <p style="font-weight: bold; margin: 0; text-align: center;">PIHAK PERTAMA</p>
-                ${ttdEmpty(50)}
+                ${ttdOwner(50)}
                 <p style="font-weight: bold; margin: 0; text-align: center;">${currentOwner}</p>
               </td>
             </tr>
@@ -1116,7 +1116,7 @@ export function buildLpjPrintHtml(params: {
           </p>
           <table class="ttd-table" style="font-size: 11px; text-align: center; margin-bottom: 20px;">
             <tr>
-              <td style="width: 50%; font-weight: bold;">PIHAK PERTAMA${ttdEmpty(48)}</td>
+              <td style="width: 50%; font-weight: bold;">PIHAK PERTAMA${ttdOwner(48)}</td>
               <td style="width: 50%; font-weight: bold;">PIHAK KEDUA${ttdPbj(48)}</td>
             </tr>
             <tr>
@@ -1225,7 +1225,7 @@ export function buildKwitansiPrintHtml(params: {
         <tr>
           <td style="vertical-align: middle; padding: 0 4px;">${renderSignatureSlotHtml(signatures?.kepsek, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.kepsek })}</td>
           <td style="vertical-align: middle; padding: 0 4px;">${renderSignatureSlotHtml(signatures?.bendahara, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.bendahara })}</td>
-          <td style="vertical-align: middle; padding: 0 4px;">${renderSignatureSlotHtml(undefined, { heightPx: 46, spacerHeightPx: 46 })}</td>
+          <td style="vertical-align: middle; padding: 0 4px;">${renderSignatureSlotHtml(signatures?.owner, { heightPx: 46, spacerHeightPx: 46, scale: signatures?.scales?.owner })}</td>
         </tr>
         <tr>
           <td style="vertical-align: top; padding: 0 4px;">

@@ -8,12 +8,14 @@ export const DEFAULT_SIGNATURE_SCALES: SignatureScales = {
   kepsek: DEFAULT_SIGNATURE_SCALE,
   bendahara: DEFAULT_SIGNATURE_SCALE,
   pbj: DEFAULT_SIGNATURE_SCALE,
+  owner: DEFAULT_SIGNATURE_SCALE,
 };
 
 export const EMPTY_SIGNATURES: SignaturesConfig = {
   kepsek: '',
   bendahara: '',
   pbj: '',
+  owner: '',
   scales: { ...DEFAULT_SIGNATURE_SCALES },
 };
 
@@ -51,6 +53,7 @@ export function loadSignatures(schoolId?: string): SignaturesConfig {
         kepsek: '',
         bendahara: '',
         pbj: '',
+        owner: '',
         scales: { ...DEFAULT_SIGNATURE_SCALES },
       };
     }
@@ -59,10 +62,12 @@ export function loadSignatures(schoolId?: string): SignaturesConfig {
       kepsek: isValidSignatureDataUrl(parsed.kepsek) ? parsed.kepsek : '',
       bendahara: isValidSignatureDataUrl(parsed.bendahara) ? parsed.bendahara : '',
       pbj: isValidSignatureDataUrl(parsed.pbj) ? parsed.pbj : '',
+      owner: isValidSignatureDataUrl(parsed.owner) ? parsed.owner : '',
       scales: {
         kepsek: clampSignatureScale(parsed.scales?.kepsek),
         bendahara: clampSignatureScale(parsed.scales?.bendahara),
         pbj: clampSignatureScale(parsed.scales?.pbj),
+        owner: clampSignatureScale(parsed.scales?.owner),
       },
     };
   } catch {
@@ -70,6 +75,7 @@ export function loadSignatures(schoolId?: string): SignaturesConfig {
       kepsek: '',
       bendahara: '',
       pbj: '',
+      owner: '',
       scales: { ...DEFAULT_SIGNATURE_SCALES },
     };
   }
@@ -80,10 +86,12 @@ export function saveSignatures(signatures: SignaturesConfig, schoolId?: string):
     kepsek: isValidSignatureDataUrl(signatures.kepsek) ? signatures.kepsek : '',
     bendahara: isValidSignatureDataUrl(signatures.bendahara) ? signatures.bendahara : '',
     pbj: isValidSignatureDataUrl(signatures.pbj) ? signatures.pbj : '',
+    owner: isValidSignatureDataUrl(signatures.owner) ? signatures.owner : '',
     scales: {
       kepsek: clampSignatureScale(signatures.scales?.kepsek),
       bendahara: clampSignatureScale(signatures.scales?.bendahara),
       pbj: clampSignatureScale(signatures.scales?.pbj),
+      owner: clampSignatureScale(signatures.scales?.owner),
     },
   };
   localStorage.setItem(getSignatureStorageKey(schoolId), JSON.stringify(clean));
@@ -91,7 +99,7 @@ export function saveSignatures(signatures: SignaturesConfig, schoolId?: string):
 
 export function countUploadedSignatures(signatures?: Partial<SignaturesConfig>): number {
   if (!signatures) return 0;
-  return [signatures.kepsek, signatures.bendahara, signatures.pbj].filter((v) =>
+  return [signatures.kepsek, signatures.bendahara, signatures.pbj, signatures.owner].filter((v) =>
     isValidSignatureDataUrl(v)
   ).length;
 }

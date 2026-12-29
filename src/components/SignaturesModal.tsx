@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Minus, PenTool, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import { IdentitasSekolah, SignaturesConfig, SignatureScales } from '../types/bosmart';
+import { IdentitasSekolah, ShopProfile, SignaturesConfig, SignatureScales } from '../types/bosmart';
 import {
   clampSignatureScale,
   DEFAULT_SIGNATURE_SCALE,
@@ -14,6 +14,7 @@ import {
 interface SignaturesModalProps {
   isOpen: boolean;
   identitas: IdentitasSekolah;
+  toko?: ShopProfile;
   signatures: SignaturesConfig;
   onClose: () => void;
   onSave: (next: SignaturesConfig) => void;
@@ -25,42 +26,56 @@ type RoleKey = keyof SignatureScales;
 interface RoleMeta {
   key: RoleKey;
   label: string;
+  previewHeader: string;
   previewTitle: string;
   desc: string;
-  getName: (id: IdentitasSekolah) => string;
-  getNip: (id: IdentitasSekolah) => string;
+  getName: (id: IdentitasSekolah, toko?: ShopProfile) => string;
+  getSub: (id: IdentitasSekolah, toko?: ShopProfile) => string;
 }
 
 const ROLE_LIST: RoleMeta[] = [
   {
     key: 'kepsek',
     label: 'Kepala Sekolah',
+    previewHeader: 'Mengetahui,',
     previewTitle: 'Kepala Sekolah',
     desc: 'Digunakan pada LPJ, Kwitansi, SPPD, Dokumen Rapat, Register/Pemeriksaan Kas, Rekap Pajak, dan Honor.',
     getName: (id) => id.namaKepsek || 'Kepala Sekolah',
-    getNip: (id) => id.nipKepsek || '',
+    getSub: (id) => (id.nipKepsek ? `NIP. ${id.nipKepsek}` : ''),
   },
   {
     key: 'bendahara',
     label: 'Bendahara BOSP',
+    previewHeader: 'Mengetahui,',
     previewTitle: 'Bendahara BOSP',
     desc: 'Digunakan pada Bukti Pembayaran, Kwitansi, Register/Pemeriksaan Kas, Rekap Pajak, dan Honor.',
     getName: (id) => id.namaBendahara || 'Bendahara BOSP',
-    getNip: (id) => id.nipBendahara || '',
+    getSub: (id) => (id.nipBendahara ? `NIP. ${id.nipBendahara}` : ''),
   },
   {
     key: 'pbj',
     label: 'Pelaksana PBJ',
+    previewHeader: 'Hormat kami,',
     previewTitle: 'Pelaksana PBJ',
     desc: 'Digunakan pada Nota/Faktur, Negosiasi 3 Tahap, Surat Pesanan (SP), BAST, dan SHP.',
     getName: (id) => id.namaPbj || 'Pelaksana PBJ',
-    getNip: (id) => id.nipPbj || '',
+    getSub: (id) => (id.nipPbj ? `NIP. ${id.nipPbj}` : ''),
+  },
+  {
+    key: 'owner',
+    label: 'Owner / Pemilik Toko',
+    previewHeader: 'Penyedia,',
+    previewTitle: 'Pemilik Toko',
+    desc: 'Digunakan pada Bukti Pembayaran, Kwitansi, Nota/Faktur, Negosiasi (BAKN & SKHF), SP, BAST, SHP, dan SPK.',
+    getName: (_id, toko) => toko?.pemilik_toko || 'Owner / Pemilik Toko',
+    getSub: (_id, toko) => toko?.nama_toko || '',
   },
 ];
 
 export const SignaturesModal: React.FC<SignaturesModalProps> = ({
   isOpen,
   identitas,
+  toko,
   signatures,
   onClose,
   onSave,
@@ -76,10 +91,12 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
         kepsek: signatures.kepsek || '',
         bendahara: signatures.bendahara || '',
         pbj: signatures.pbj || '',
+        owner: signatures.owner || '',
         scales: {
           kepsek: clampSignatureScale(signatures.scales?.kepsek),
           bendahara: clampSignatureScale(signatures.scales?.bendahara),
           pbj: clampSignatureScale(signatures.scales?.pbj),
+          owner: clampSignatureScale(signatures.scales?.owner),
         },
       });
     }
@@ -98,6 +115,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
         kepsek: prev.scales?.kepsek ?? DEFAULT_SIGNATURE_SCALE,
         bendahara: prev.scales?.bendahara ?? DEFAULT_SIGNATURE_SCALE,
         pbj: prev.scales?.pbj ?? DEFAULT_SIGNATURE_SCALE,
+        owner: prev.scales?.owner ?? DEFAULT_SIGNATURE_SCALE,
         [role]: nextVal,
       },
     }));
@@ -133,7 +151,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
     }
   };
 
-  const uploadedCount = [draft.kepsek, draft.bendahara, draft.pbj].filter(Boolean).length;
+  const uploadedCount = [draft.kepsek, draft.bendahara, draft.pbj, draft.owner].filter(Boolean).length;
 
   return (
     <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -148,7 +166,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
                 Unggah Tanda Tangan Dokumen
               </h3>
               <p className="text-[11px] text-slate-500 truncate">
-                {uploadedCount} dari 3 terpasang &middot; Posisi mengambang di depan teks (in front of text)
+                {uploadedCount} dari 4 terpasang &middot; Posisi mengambang di depan teks (in front of text)
               </p>
             </div>
           </div>
@@ -179,9 +197,9 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
 
           <div className="space-y-3">
             {ROLE_LIST.map((role) => {
-              const currentImg = draft[role.key];
+              const currentImg = draft[role.key] || '';
               const isBusy = processingKey === role.key;
-              const nip = role.getNip(identitas);
+              const subText = role.getSub(identitas, toko);
               const scale = getScale(role.key);
               const previewImgHeight = Math.max(18, Math.round((42 * scale) / 100));
 
@@ -204,8 +222,8 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
                       )}
                     </div>
                     <p className="text-[11px] font-medium text-slate-700 truncate">
-                      {role.getName(identitas)}
-                      {nip ? ` · NIP. ${nip}` : ''}
+                      {role.getName(identitas, toko)}
+                      {subText ? ` · ${subText}` : ''}
                     </p>
                     <p className="text-[11px] text-slate-500 leading-relaxed">{role.desc}</p>
 
@@ -301,7 +319,7 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
                   {/* Simulasi tampilan cetak in front of text */}
                   <div className="w-full sm:w-52 h-32 shrink-0 rounded-xl border border-dashed border-slate-300 bg-white flex flex-col items-center justify-center px-3 py-2 overflow-hidden text-center relative">
                     <p className="text-[10px] text-slate-500 leading-tight relative z-0">
-                      Mengetahui,
+                      {role.previewHeader}
                       <br />
                       {role.previewTitle}
                     </p>
@@ -321,11 +339,11 @@ export const SignaturesModal: React.FC<SignaturesModalProps> = ({
                       )}
                     </div>
                     <p className="text-[10px] font-bold text-slate-800 underline leading-tight truncate max-w-full relative z-0">
-                      {role.getName(identitas)}
+                      {role.getName(identitas, toko)}
                     </p>
-                    {nip && (
+                    {subText && (
                       <p className="text-[9px] text-slate-500 leading-tight truncate max-w-full relative z-0">
-                        NIP. {nip}
+                        {subText}
                       </p>
                     )}
                   </div>

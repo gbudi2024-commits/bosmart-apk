@@ -35,12 +35,14 @@ export interface SignatureScales {
   kepsek: number;
   bendahara: number;
   pbj: number;
+  owner: number;
 }
 
 export interface SignaturesConfig {
   kepsek: string;
   bendahara: string;
   pbj: string;
+  owner?: string;
   scales?: Partial<SignatureScales>;
 }
 
