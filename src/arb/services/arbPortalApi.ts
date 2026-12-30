@@ -17,7 +17,7 @@ import {
   hashPasswordWithSalt,
   isHashedPassword,
   verifyPasswordWithHash,
-} from '../../utils/passwordHash';
+} from '../utils/passwordHash';
 
 const ARB_SA_KEYS = {
   SCHOOLS: 'arb_superadmin_schools',

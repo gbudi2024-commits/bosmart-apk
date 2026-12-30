@@ -913,7 +913,16 @@ function gantiPasswordSekolah(idSekolah, passwordLama, passwordBaru) {
         break;
       }
     }
-    // 2. Fallback: cocokkan Username di Kolom K jika ID berbeda
+    // 2. Fallback: cocokkan NPSN di Kolom B
+    if (barisDitemukan === -1 && cleanId) {
+      for (let i = 0; i < dataRows.length; i++) {
+        if (String(dataRows[i][1] || "").trim().toLowerCase() === cleanId) {
+          barisDitemukan = i + 2;
+          break;
+        }
+      }
+    }
+    // 3. Fallback: cocokkan Username di Kolom K
     if (barisDitemukan === -1 && cleanId) {
       for (let i = 0; i < dataRows.length; i++) {
         if (String(dataRows[i][10] || "").trim().toLowerCase() === cleanId) {
@@ -922,9 +931,19 @@ function gantiPasswordSekolah(idSekolah, passwordLama, passwordBaru) {
         }
       }
     }
-    // 3. Fallback: jika sheet sekolah hanya memiliki 1 baris akun aktif
-    if (barisDitemukan === -1 && dataRows.length === 1) {
-      barisDitemukan = 2;
+    // 4. Fallback: jika hanya ada 1 baris akun aktif (baris riwayat tanpa username/password diabaikan)
+    if (barisDitemukan === -1) {
+      const activeAccountRows = [];
+      for (let i = 0; i < dataRows.length; i++) {
+        const u = String(dataRows[i][10] || "").trim();
+        const p = String(dataRows[i][11] || "").trim();
+        if (u !== "" || p !== "") {
+          activeAccountRows.push(i + 2);
+        }
+      }
+      if (activeAccountRows.length === 1) {
+        barisDitemukan = activeAccountRows[0];
+      }
     }
     if (barisDitemukan === -1) {
       return { success: false, message: "ID Sekolah tidak ditemukan di database." };

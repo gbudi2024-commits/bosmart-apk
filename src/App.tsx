@@ -1132,7 +1132,13 @@ export default function App() {
       <ChangePasswordModal
         isOpen={showChangePassModal}
         onClose={() => setShowChangePassModal(false)}
-        onSubmit={(lama, baru) => gantiPasswordSekolah(gasConfig.schoolId, lama, baru)}
+        onSubmit={(lama, baru) => {
+          const activeSchool = getManagedSchools().find((s) => s.id === gasConfig.schoolId);
+          return gantiPasswordSekolah(gasConfig.schoolId, lama, baru, [
+            activeSchool?.npsn || '',
+            activeSchool?.username || '',
+          ]);
+        }}
         onNotify={notify}
       />
 

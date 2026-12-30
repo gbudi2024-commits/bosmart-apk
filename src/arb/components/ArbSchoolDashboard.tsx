@@ -55,7 +55,7 @@ import {
   ArbInfoDialog,
   ArbToast,
 } from './ArbDialogs';
-import { saveOfflineCredentialCache } from '../../utils/offlineBackup';
+import { saveOfflineCredentialCache } from '../utils/offlineBackup';
 import {
   DownloadDokumenModal,
   InputDataSekolahModal,

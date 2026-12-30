@@ -30,7 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnalisisLockKey, AnalisisLocks, ArbSchool, ArbSuperAdminConfig } from '../types';
-import { MASTER_GAS_CODE_TEMPLATE } from '../../services/superAdminApi';
+import { ARB_MASTER_GAS_CODE_TEMPLATE as MASTER_GAS_CODE_TEMPLATE } from '../utils/masterGasTemplate';
 import { pingArbEndpoint } from '../services/arbGasApi';
 import {
   ANALISIS_LOCK_MODULES,

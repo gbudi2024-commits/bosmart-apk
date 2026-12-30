@@ -22,7 +22,7 @@ import {
 import {
   saveOfflineCredentialCache,
   verifyOfflineCredentialCache,
-} from '../../utils/offlineBackup';
+} from '../utils/offlineBackup';
 import { ArbLogo } from './ArbLogo';
 
 interface ArbLoginScreenProps {

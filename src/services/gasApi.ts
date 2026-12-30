@@ -345,7 +345,8 @@ export async function verifikasiLoginSekolah(username: string, password: string)
 export async function gantiPasswordSekolah(
   idSekolah: string,
   passLama: string,
-  passBaru: string
+  passBaru: string,
+  fallbackIds: string[] = []
 ): Promise<{ success: boolean; message: string }> {
   const cleanId = String(idSekolah || '').trim();
   const cleanLama = String(passLama || '').trim();
@@ -362,30 +363,47 @@ export async function gantiPasswordSekolah(
   }
 
   if (hasActiveGasEndpoint()) {
-    try {
-      const res = await callGasEndpoint<{ success?: boolean; message?: string }>(
-        'gantiPasswordSekolah',
-        {
-          idSekolah: cleanId,
-          passLama: cleanLama,
-          passBaru: cleanBaru,
+    const candidates = Array.from(
+      new Set([cleanId, ...fallbackIds.map((v) => String(v || '').trim())].filter(Boolean))
+    );
+    const idCandidates = candidates.length > 0 ? candidates : [''];
+    let lastError = 'Gagal mengganti password di Database.';
+
+    for (let i = 0; i < idCandidates.length; i++) {
+      const candidateId = idCandidates[i];
+      try {
+        const res = await callGasEndpoint<{ success?: boolean; message?: string }>(
+          'gantiPasswordSekolah',
+          {
+            idSekolah: candidateId,
+            passLama: cleanLama,
+            passBaru: cleanBaru,
+          }
+        );
+        const ok = res?.success !== false;
+        if (ok) {
+          clearOfflineCredentialCache('bosmart', cleanId);
+          return {
+            success: true,
+            message: res?.message || 'Password berhasil diperbarui!',
+          };
         }
-      );
-      const ok = res?.success !== false;
-      if (ok) {
-        clearOfflineCredentialCache('bosmart', cleanId);
+        lastError = res?.message || 'Gagal mengganti password.';
+        const isIdMissing = /id\s*sekolah\s*tidak\s*ditemukan/i.test(lastError);
+        if (!isIdMissing || i === idCandidates.length - 1) {
+          return { success: false, message: lastError };
+        }
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : 'Gagal mengganti password di Database.';
+        const isIdMissing = /id\s*sekolah\s*tidak\s*ditemukan/i.test(lastError);
+        if (!isIdMissing || i === idCandidates.length - 1) {
+          // Jangan fallback ke password lokal ('admin') ketika server Database aktif
+          return { success: false, message: lastError };
+        }
       }
-      return {
-        success: ok,
-        message: res?.message || (ok ? 'Password berhasil diperbarui!' : 'Gagal mengganti password.'),
-      };
-    } catch (err) {
-      // Jangan fallback ke password lokal ('admin') ketika server Database aktif
-      return {
-        success: false,
-        message: err instanceof Error ? err.message : 'Gagal mengganti password di Database.',
-      };
     }
+
+    return { success: false, message: lastError };
   }
 
   const storedPass = localStorage.getItem(KEYS.PASSWORD);

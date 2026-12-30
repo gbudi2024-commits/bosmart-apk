@@ -312,19 +312,47 @@ function simpanPengaturanToko(dataToko) {
 }
 
 /**
+ * Mengambil daftar pilihan Menu Makan dari tab BKU rentang BQ17:BQ25
+ */
+function getDaftarMenuMakan() {
+  try {
+    const sheet = getBkuSheet();
+    const values = sheet.getRange("BQ17:BQ25").getDisplayValues();
+    const seen = {};
+    const options = [];
+    for (var i = 0; i < values.length; i++) {
+      var item = String(values[i][0] || "").trim();
+      if (!item || seen[item]) continue;
+      seen[item] = true;
+      options.push(item);
+    }
+    return options;
+  } catch (e) {
+    throw new Error("Gagal mengambil daftar Menu Makan: " + e.message);
+  }
+}
+
+/**
  * Mengambil Menu Makan secara aman
  */
 function getMenuMakan() {
   try {
     const sheet = getBkuSheet();
     const values = sheet.getRange("BQ2:BS2").getValues()[0];
+    let daftarMenu = [];
+    try {
+      daftarMenu = getDaftarMenuMakan();
+    } catch (_) {
+      daftarMenu = [];
+    }
     if (!values || !values[0]) {
       return [
         {
           namaMenu: "",
           harga: 0,
           keterangan: "",
-          diupdate_pada: ""
+          diupdate_pada: "",
+          daftarMenu: daftarMenu
         }
       ];
     }
@@ -333,7 +361,8 @@ function getMenuMakan() {
         namaMenu: String(values[0] || ""),
         harga: Number(values[1]) || 0,
         keterangan: String(values[2] || ""),
-        diupdate_pada: ""
+        diupdate_pada: "",
+        daftarMenu: daftarMenu
       }
     ];
   } catch (e) {
@@ -572,7 +601,7 @@ function verifikasiLoginSekolah(usernameInput, passwordInput) {
         .toLowerCase();
       const passDB = String(row[1] || "").trim();
       if (userDB === cleanUser && userDB !== "") {
-        return passDB === cleanPass || passDB === hashedPassInput;
+        return passDB === cleanPass || passDB.toLowerCase() === hashedPassInput.toLowerCase();
       }
       return false;
     });
@@ -870,31 +899,48 @@ function gantiPasswordSekolah(idSekolah, passwordLama, passwordBaru) {
       return { success: false, message: "Data master sekolah kosong." };
     }
     const dataRows = sheet.getRange(2, 1, lastRow - 1, 12).getValues();
-    const cleanId = String(idSekolah || "").trim();
+    const cleanId = String(idSekolah || "").trim().toLowerCase();
     const cleanPassLama = String(passwordLama || "").trim();
     const cleanPassBaru = String(passwordBaru || "").trim();
-    if (!cleanPassBaru) {
-      return { success: false, message: "Password baru tidak boleh kosong!" };
+    if (cleanPassBaru.length < 4) {
+      return { success: false, message: "Password baru minimal 4 karakter!" };
     }
     let barisDitemukan = -1;
+    // 1. Cocokkan ID Sekolah di Kolom A (case-insensitive)
     for (let i = 0; i < dataRows.length; i++) {
-      if (String(dataRows[i][0]).trim() === cleanId) {
+      if (cleanId && String(dataRows[i][0] || "").trim().toLowerCase() === cleanId) {
         barisDitemukan = i + 2;
         break;
       }
+    }
+    // 2. Fallback: cocokkan Username di Kolom K jika ID berbeda
+    if (barisDitemukan === -1 && cleanId) {
+      for (let i = 0; i < dataRows.length; i++) {
+        if (String(dataRows[i][10] || "").trim().toLowerCase() === cleanId) {
+          barisDitemukan = i + 2;
+          break;
+        }
+      }
+    }
+    // 3. Fallback: jika sheet sekolah hanya memiliki 1 baris akun aktif
+    if (barisDitemukan === -1 && dataRows.length === 1) {
+      barisDitemukan = 2;
     }
     if (barisDitemukan === -1) {
       return { success: false, message: "ID Sekolah tidak ditemukan di database." };
     }
     let passwordAktif = String(dataRows[barisDitemukan - 2][11] || "").trim();
     const isSha256 = /^[a-f0-9]{64}$/i.test(passwordAktif);
-    const hashedLama = hashPassword(cleanPassLama);
+    const hashedLama = hashPassword(cleanPassLama).toLowerCase();
     if (
       passwordAktif !== "" &&
       passwordAktif !== cleanPassLama &&
       passwordAktif.toLowerCase() !== hashedLama
     ) {
       return { success: false, message: "Password lama yang Anda masukkan salah!" };
+    }
+    if (passwordAktif !== "" && cleanPassLama === cleanPassBaru) {
+      return { success: false, message: "Password baru harus berbeda dari password lama!" };
     }
     const passUntukDisimpan = isSha256 ? hashPassword(cleanPassBaru) : cleanPassBaru;
     sheet.getRange(barisDitemukan, 12).setValue(passUntukDisimpan);
@@ -993,6 +1039,114 @@ function ambilUrlRekapPajak() {
   } catch (error) {
     Logger.log("Error ambilUrlRekapPajak: " + error.toString());
     return { success: false, message: "Terjadi kesalahan server: " + error.message };
+  }
+}
+
+function getRekapPajakFromSheets(sheetUrlOverride, sheetNameHint) {
+  try {
+    var activeSs = SpreadsheetApp.getActiveSpreadsheet();
+    var targetSheet = null;
+    var resolvedUrl = sheetUrlOverride ? String(sheetUrlOverride).trim() : "";
+
+    var nameCandidates = ["Ohjdury4k51%?;", "0hjdury4k51%?;"];
+    if (Array.isArray(sheetNameHint)) {
+      for (var h = sheetNameHint.length - 1; h >= 0; h--) {
+        var hn = String(sheetNameHint[h] || "").trim();
+        if (hn && nameCandidates.indexOf(hn) === -1) nameCandidates.unshift(hn);
+      }
+    } else if (sheetNameHint && String(sheetNameHint).trim() !== "") {
+      var singleHint = String(sheetNameHint).trim();
+      if (nameCandidates.indexOf(singleHint) === -1) nameCandidates.unshift(singleHint);
+    }
+
+    // 1) Prioritas utama: buka tab Ohjdury4k51%?; (atau 0hjdury4k51%?;) langsung di spreadsheet sekolah
+    var activeSheets = activeSs.getSheets();
+    for (var n = 0; n < nameCandidates.length && !targetSheet; n++) {
+      var wanted = nameCandidates[n].trim().toLowerCase();
+      var exact = activeSs.getSheetByName(nameCandidates[n]);
+      if (exact) {
+        targetSheet = exact;
+        break;
+      }
+      for (var idx = 0; idx < activeSheets.length; idx++) {
+        if (activeSheets[idx].getName().trim().toLowerCase() === wanted) {
+          targetSheet = activeSheets[idx];
+          break;
+        }
+      }
+    }
+
+    // 2) Fallback: cari tab di spreadsheet aktif yang judul A1:J3 mengandung "REKAP PAJAK"
+    if (!targetSheet) {
+      for (var s = 0; s < activeSheets.length; s++) {
+        var sh = activeSheets[s];
+        var lastRow = Math.min(sh.getLastRow(), 3);
+        var lastCol = Math.min(sh.getLastColumn(), 10);
+        if (lastRow > 0 && lastCol > 0) {
+          var topText = sh.getRange(1, 1, lastRow, lastCol).getDisplayValues()
+            .map(function(row) { return row.join(" "); })
+            .join(" ")
+            .toUpperCase();
+          if (topText.indexOf("REKAP PAJAK") !== -1) {
+            targetSheet = sh;
+            break;
+          }
+        }
+      }
+    }
+
+    // 3) Fallback terakhir: cek URL / gid pada Master Sekolah!P2
+    if (!targetSheet) {
+      if (!resolvedUrl && typeof ambilUrlRekapPajak === "function") {
+        var urlRes = ambilUrlRekapPajak();
+        if (urlRes && urlRes.success && urlRes.url) {
+          resolvedUrl = urlRes.url;
+        }
+      }
+      if (resolvedUrl) {
+        var idMatch = resolvedUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        var gidMatch = resolvedUrl.match(/[?&#]gid=(\d+)/);
+        var targetSs = activeSs;
+        if (idMatch && idMatch[1] !== activeSs.getId()) {
+          try {
+            targetSs = SpreadsheetApp.openByUrl(resolvedUrl);
+          } catch (openErr) {
+            Logger.log("Tidak dapat openByUrl rekap pajak: " + openErr.message);
+          }
+        }
+        if (gidMatch && targetSs) {
+          var targetGid = Number(gidMatch[1]);
+          var allSheets = targetSs.getSheets();
+          for (var i = 0; i < allSheets.length; i++) {
+            if (allSheets[i].getSheetId() === targetGid) {
+              targetSheet = allSheets[i];
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (!targetSheet) {
+      return {
+        sheetName: "",
+        sheetUrl: resolvedUrl || activeSs.getUrl(),
+        matrix: []
+      };
+    }
+
+    var lr = targetSheet.getLastRow();
+    var lc = Math.max(targetSheet.getLastColumn(), 10);
+    var matrix = lr > 0 ? targetSheet.getRange(1, 1, lr, lc).getDisplayValues() : [];
+
+    return {
+      sheetName: targetSheet.getName(),
+      sheetUrl: activeSs.getUrl() + "#gid=" + targetSheet.getSheetId(),
+      matrix: matrix
+    };
+  } catch (error) {
+    Logger.log("Error getRekapPajakFromSheets: " + error.toString());
+    throw error;
   }
 }
 
@@ -1106,6 +1260,9 @@ function doPost(e) {
       case "getMenuMakan":
         data = getMenuMakan();
         break;
+      case "getDaftarMenuMakan":
+        data = getDaftarMenuMakan();
+        break;
       case "simpanMenuMakan":
         simpanMenuMakan(body.dataMenu || {});
         data = { saved: true };
@@ -1124,8 +1281,17 @@ function doPost(e) {
         break;
       case "ambilUrlRekonsiliasi":
         return jsonResponse(ambilUrlRekonsiliasi());
+      case "getRekonsiliasiFromSheets":
+        data = getRekonsiliasiFromSheets(body.sheetUrl, body.sheetNames || body.sheetName);
+        break;
       case "ambilUrlRekapPajak":
         return jsonResponse(ambilUrlRekapPajak());
+      case "getRekapPajakFromSheets":
+        data = getRekapPajakFromSheets(body.sheetUrl, body.sheetNames || body.sheetName);
+        break;
+      case "getDataEnrichmentFromSheets":
+        data = getDataEnrichmentFromSheets(body.sheetNames || body.sheetName);
+        break;
       case "ambilUrlKomponenPenggunaan":
         return jsonResponse(ambilUrlKomponenPenggunaan());
       default:
@@ -1134,6 +1300,162 @@ function doPost(e) {
     return jsonResponse({ success: true, data: data });
   } catch (err) {
     return jsonResponse({ success: false, message: err.toString() });
+  }
+}
+
+function getRekonsiliasiFromSheets(sheetUrlOverride, sheetNameHint) {
+  try {
+    var activeSs = SpreadsheetApp.getActiveSpreadsheet();
+    var targetSheet = null;
+    var resolvedUrl = sheetUrlOverride ? String(sheetUrlOverride).trim() : "";
+
+    var nameCandidates = ["Kcvmerop&%$?"];
+    if (Array.isArray(sheetNameHint)) {
+      for (var h = sheetNameHint.length - 1; h >= 0; h--) {
+        var hn = String(sheetNameHint[h] || "").trim();
+        if (hn && nameCandidates.indexOf(hn) === -1) nameCandidates.unshift(hn);
+      }
+    } else if (sheetNameHint && String(sheetNameHint).trim() !== "") {
+      var singleHint = String(sheetNameHint).trim();
+      if (nameCandidates.indexOf(singleHint) === -1) nameCandidates.unshift(singleHint);
+    }
+
+    var activeSheets = activeSs.getSheets();
+    for (var n = 0; n < nameCandidates.length && !targetSheet; n++) {
+      var wanted = nameCandidates[n].trim().toLowerCase();
+      var exact = activeSs.getSheetByName(nameCandidates[n]);
+      if (exact) {
+        targetSheet = exact;
+        break;
+      }
+      for (var idx = 0; idx < activeSheets.length; idx++) {
+        if (activeSheets[idx].getName().trim().toLowerCase() === wanted) {
+          targetSheet = activeSheets[idx];
+          break;
+        }
+      }
+    }
+
+    // Fallback: cari tab yang mengandung "KOMPONEN PENGGUNAAN DANA BOS"
+    if (!targetSheet) {
+      for (var s = 0; s < activeSheets.length; s++) {
+        var sh = activeSheets[s];
+        var lastRow = Math.min(sh.getLastRow(), 5);
+        var lastCol = Math.min(sh.getLastColumn(), 6);
+        if (lastRow > 0 && lastCol > 0) {
+          var topText = sh.getRange(1, 1, lastRow, lastCol).getDisplayValues()
+            .map(function(row) { return row.join(" "); })
+            .join(" ")
+            .toUpperCase();
+          if (topText.indexOf("KOMPONEN PENGGUNAAN") !== -1) {
+            targetSheet = sh;
+            break;
+          }
+        }
+      }
+    }
+
+    // Fallback terakhir: URL/gid dari ambilUrlRekonsiliasi
+    if (!targetSheet) {
+      if (!resolvedUrl && typeof ambilUrlRekonsiliasi === "function") {
+        var urlRes = ambilUrlRekonsiliasi();
+        if (urlRes && urlRes.success && urlRes.url) {
+          resolvedUrl = urlRes.url;
+        }
+      }
+      if (resolvedUrl) {
+        var idMatch = resolvedUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        var gidMatch = resolvedUrl.match(/[?&#]gid=(\d+)/);
+        var targetSs = activeSs;
+        if (idMatch && idMatch[1] !== activeSs.getId()) {
+          try {
+            targetSs = SpreadsheetApp.openByUrl(resolvedUrl);
+          } catch (openErr) {
+            Logger.log("Tidak dapat openByUrl rekonsiliasi: " + openErr.message);
+          }
+        }
+        if (gidMatch && targetSs) {
+          var targetGid = Number(gidMatch[1]);
+          var allSheets = targetSs.getSheets();
+          for (var i = 0; i < allSheets.length; i++) {
+            if (allSheets[i].getSheetId() === targetGid) {
+              targetSheet = allSheets[i];
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (!targetSheet) {
+      return {
+        sheetName: "",
+        sheetUrl: resolvedUrl || activeSs.getUrl(),
+        matrix: []
+      };
+    }
+
+    var lr = targetSheet.getLastRow();
+    var lc = Math.max(targetSheet.getLastColumn(), 5);
+    var matrix = lr > 0 ? targetSheet.getRange(1, 1, lr, lc).getDisplayValues() : [];
+
+    return {
+      sheetName: targetSheet.getName(),
+      sheetUrl: activeSs.getUrl() + "#gid=" + targetSheet.getSheetId(),
+      matrix: matrix
+    };
+  } catch (e) {
+    throw new Error("Gagal mengambil data rekonsiliasi: " + e.message);
+  }
+}
+
+function getDataEnrichmentFromSheets(sheetNameHint) {
+  try {
+    var activeSs = SpreadsheetApp.getActiveSpreadsheet();
+    var targetSheet = null;
+
+    var nameCandidates = ["Lkbvyri%*@#" ];
+    if (Array.isArray(sheetNameHint)) {
+      for (var h = sheetNameHint.length - 1; h >= 0; h--) {
+        var hn = String(sheetNameHint[h] || "").trim();
+        if (hn && nameCandidates.indexOf(hn) === -1) nameCandidates.unshift(hn);
+      }
+    } else if (sheetNameHint && String(sheetNameHint).trim() !== "") {
+      var singleHint = String(sheetNameHint).trim();
+      if (nameCandidates.indexOf(singleHint) === -1) nameCandidates.unshift(singleHint);
+    }
+
+    var activeSheets = activeSs.getSheets();
+    for (var n = 0; n < nameCandidates.length && !targetSheet; n++) {
+      var wanted = nameCandidates[n].trim().toLowerCase();
+      var exact = activeSs.getSheetByName(nameCandidates[n]);
+      if (exact) {
+        targetSheet = exact;
+        break;
+      }
+      for (var idx = 0; idx < activeSheets.length; idx++) {
+        if (activeSheets[idx].getName().trim().toLowerCase() === wanted) {
+          targetSheet = activeSheets[idx];
+          break;
+        }
+      }
+    }
+
+    if (!targetSheet) {
+      return { sheetName: "", sheetUrl: activeSs.getUrl(), matrix: [] };
+    }
+
+    var lr = targetSheet.getLastRow();
+    var lc = Math.max(targetSheet.getLastColumn(), 8);
+    var matrix = lr > 0 ? targetSheet.getRange(1, 1, lr, lc).getDisplayValues() : [];
+
+    return {
+      sheetName: targetSheet.getName(),
+      sheetUrl: activeSs.getUrl() + "#gid=" + targetSheet.getSheetId(),
+      matrix: matrix
+    };
+  } catch (e) {
+    throw new Error("Gagal mengambil data enrichment: " + e.message);
   }
 }
 
