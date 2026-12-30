@@ -601,7 +601,7 @@ function verifikasiLoginSekolah(usernameInput, passwordInput) {
         .toLowerCase();
       const passDB = String(row[1] || "").trim();
       if (userDB === cleanUser && userDB !== "") {
-        return passDB === cleanPass || passDB === hashedPassInput;
+        return passDB === cleanPass || passDB.toLowerCase() === hashedPassInput.toLowerCase();
       }
       return false;
     });
@@ -899,31 +899,48 @@ function gantiPasswordSekolah(idSekolah, passwordLama, passwordBaru) {
       return { success: false, message: "Data master sekolah kosong." };
     }
     const dataRows = sheet.getRange(2, 1, lastRow - 1, 12).getValues();
-    const cleanId = String(idSekolah || "").trim();
+    const cleanId = String(idSekolah || "").trim().toLowerCase();
     const cleanPassLama = String(passwordLama || "").trim();
     const cleanPassBaru = String(passwordBaru || "").trim();
-    if (!cleanPassBaru) {
-      return { success: false, message: "Password baru tidak boleh kosong!" };
+    if (cleanPassBaru.length < 4) {
+      return { success: false, message: "Password baru minimal 4 karakter!" };
     }
     let barisDitemukan = -1;
+    // 1. Cocokkan ID Sekolah di Kolom A (case-insensitive)
     for (let i = 0; i < dataRows.length; i++) {
-      if (String(dataRows[i][0]).trim() === cleanId) {
+      if (cleanId && String(dataRows[i][0] || "").trim().toLowerCase() === cleanId) {
         barisDitemukan = i + 2;
         break;
       }
+    }
+    // 2. Fallback: cocokkan Username di Kolom K jika ID berbeda
+    if (barisDitemukan === -1 && cleanId) {
+      for (let i = 0; i < dataRows.length; i++) {
+        if (String(dataRows[i][10] || "").trim().toLowerCase() === cleanId) {
+          barisDitemukan = i + 2;
+          break;
+        }
+      }
+    }
+    // 3. Fallback: jika sheet sekolah hanya memiliki 1 baris akun aktif
+    if (barisDitemukan === -1 && dataRows.length === 1) {
+      barisDitemukan = 2;
     }
     if (barisDitemukan === -1) {
       return { success: false, message: "ID Sekolah tidak ditemukan di database." };
     }
     let passwordAktif = String(dataRows[barisDitemukan - 2][11] || "").trim();
     const isSha256 = /^[a-f0-9]{64}$/i.test(passwordAktif);
-    const hashedLama = hashPassword(cleanPassLama);
+    const hashedLama = hashPassword(cleanPassLama).toLowerCase();
     if (
       passwordAktif !== "" &&
       passwordAktif !== cleanPassLama &&
       passwordAktif.toLowerCase() !== hashedLama
     ) {
       return { success: false, message: "Password lama yang Anda masukkan salah!" };
+    }
+    if (passwordAktif !== "" && cleanPassLama === cleanPassBaru) {
+      return { success: false, message: "Password baru harus berbeda dari password lama!" };
     }
     const passUntukDisimpan = isSha256 ? hashPassword(cleanPassBaru) : cleanPassBaru;
     sheet.getRange(barisDitemukan, 12).setValue(passUntukDisimpan);

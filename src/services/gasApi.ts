@@ -13,6 +13,7 @@ import {
   DataEnrichmentRow,
 } from '../types/bosmart';
 import {
+  clearOfflineCredentialCache,
   saveOfflineCredentialCache,
   verifyOfflineCredentialCache,
 } from '../utils/offlineBackup';
@@ -346,33 +347,60 @@ export async function gantiPasswordSekolah(
   passLama: string,
   passBaru: string
 ): Promise<{ success: boolean; message: string }> {
+  const cleanId = String(idSekolah || '').trim();
+  const cleanLama = String(passLama || '').trim();
+  const cleanBaru = String(passBaru || '').trim();
+
+  if (!cleanLama) {
+    return { success: false, message: 'Password lama tidak boleh kosong.' };
+  }
+  if (cleanBaru.length < 4) {
+    return { success: false, message: 'Password baru minimal 4 karakter.' };
+  }
+  if (cleanLama === cleanBaru) {
+    return { success: false, message: 'Password baru harus berbeda dari password lama.' };
+  }
+
   if (hasActiveGasEndpoint()) {
     try {
-      return await callGasEndpoint<{ success: boolean; message: string }>('gantiPasswordSekolah', {
-        idSekolah,
-        passLama,
-        passBaru,
-      });
-    } catch (err) {
-      const cfg = getGasConfig();
-      if (!cfg.useLocalFallback) {
-        return { success: false, message: err instanceof Error ? err.message : 'Gagal ganti password.' };
+      const res = await callGasEndpoint<{ success?: boolean; message?: string }>(
+        'gantiPasswordSekolah',
+        {
+          idSekolah: cleanId,
+          passLama: cleanLama,
+          passBaru: cleanBaru,
+        }
+      );
+      const ok = res?.success !== false;
+      if (ok) {
+        clearOfflineCredentialCache('bosmart', cleanId);
       }
+      return {
+        success: ok,
+        message: res?.message || (ok ? 'Password berhasil diperbarui!' : 'Gagal mengganti password.'),
+      };
+    } catch (err) {
+      // Jangan fallback ke password lokal ('admin') ketika server Database aktif
+      return {
+        success: false,
+        message: err instanceof Error ? err.message : 'Gagal mengganti password di Database.',
+      };
     }
   }
 
   const storedPass = localStorage.getItem(KEYS.PASSWORD);
   const oldMatches = !storedPass
-    ? passLama === 'admin'
+    ? cleanLama === 'admin'
     : isHashedPassword(storedPass)
-    ? await verifyPasswordWithHash(passLama, 'bosmart-school-operator', storedPass)
-    : passLama === storedPass;
+    ? await verifyPasswordWithHash(cleanLama, 'bosmart-school-operator', storedPass)
+    : cleanLama === storedPass;
 
   if (!oldMatches) {
     return { success: false, message: 'Password lama tidak sesuai.' };
   }
-  const hashedNew = await hashPasswordWithSalt(passBaru, 'bosmart-school-operator');
+  const hashedNew = await hashPasswordWithSalt(cleanBaru, 'bosmart-school-operator');
   localStorage.setItem(KEYS.PASSWORD, hashedNew);
+  clearOfflineCredentialCache('bosmart', cleanId);
   return { success: true, message: 'Password lokal berhasil diperbarui.' };
 }
 

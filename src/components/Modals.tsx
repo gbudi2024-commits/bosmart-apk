@@ -3,6 +3,8 @@ import {
   AlertCircle,
   Camera,
   CheckSquare,
+  Eye,
+  EyeOff,
   FileText,
   Loader2,
   Lock,
@@ -2639,19 +2641,51 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   const [passLama, setPassLama] = useState('');
   const [passBaru, setPassBaru] = useState('');
   const [konfirmasi, setKonfirmasi] = useState('');
+  const [showLama, setShowLama] = useState(false);
+  const [showBaru, setShowBaru] = useState(false);
+  const [showKonfirmasi, setShowKonfirmasi] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setPassLama('');
+      setPassBaru('');
+      setKonfirmasi('');
+      setShowLama(false);
+      setShowBaru(false);
+      setShowKonfirmasi(false);
+      setSaving(false);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passBaru !== konfirmasi) {
+    const cleanLama = passLama.trim();
+    const cleanBaru = passBaru.trim();
+    const cleanKonfirmasi = konfirmasi.trim();
+
+    if (!cleanLama) {
+      onNotify('Password lama tidak boleh kosong.', 'error');
+      return;
+    }
+    if (cleanBaru.length < 4) {
+      onNotify('Password baru minimal 4 karakter.', 'error');
+      return;
+    }
+    if (cleanBaru !== cleanKonfirmasi) {
       onNotify('Konfirmasi password baru tidak cocok.', 'error');
       return;
     }
+    if (cleanLama === cleanBaru) {
+      onNotify('Password baru harus berbeda dari password lama.', 'error');
+      return;
+    }
+
     setSaving(true);
     try {
-      const res = await onSubmit(passLama, passBaru);
+      const res = await onSubmit(cleanLama, cleanBaru);
       if (res.success) {
         onNotify(res.message, 'success');
         setPassLama('');
@@ -2661,6 +2695,11 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       } else {
         onNotify(res.message, 'error');
       }
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Gagal mengganti password.',
+        'error'
+      );
     } finally {
       setSaving(false);
     }
@@ -2678,33 +2717,71 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
         <form onSubmit={handleFormSubmit} className="p-5 space-y-3.5 text-xs">
           <div>
             <label className="block font-semibold text-slate-600 mb-1">Password Lama</label>
-            <input
-              type="password"
-              required
-              value={passLama}
-              onChange={(e) => setPassLama(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"
-            />
+            <div className="relative">
+              <input
+                type={showLama ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                value={passLama}
+                onChange={(e) => setPassLama(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 pr-9 focus:outline-none focus:border-indigo-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowLama((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                tabIndex={-1}
+                aria-label={showLama ? 'Sembunyikan password lama' : 'Lihat password lama'}
+              >
+                {showLama ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
           </div>
           <div>
             <label className="block font-semibold text-slate-600 mb-1">Password Baru</label>
-            <input
-              type="password"
-              required
-              value={passBaru}
-              onChange={(e) => setPassBaru(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"
-            />
+            <div className="relative">
+              <input
+                type={showBaru ? 'text' : 'password'}
+                required
+                minLength={4}
+                autoComplete="new-password"
+                value={passBaru}
+                onChange={(e) => setPassBaru(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 pr-9 focus:outline-none focus:border-indigo-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowBaru((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                tabIndex={-1}
+                aria-label={showBaru ? 'Sembunyikan password baru' : 'Lihat password baru'}
+              >
+                {showBaru ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
           </div>
           <div>
             <label className="block font-semibold text-slate-600 mb-1">Konfirmasi Password Baru</label>
-            <input
-              type="password"
-              required
-              value={konfirmasi}
-              onChange={(e) => setKonfirmasi(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"
-            />
+            <div className="relative">
+              <input
+                type={showKonfirmasi ? 'text' : 'password'}
+                required
+                minLength={4}
+                autoComplete="new-password"
+                value={konfirmasi}
+                onChange={(e) => setKonfirmasi(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 pr-9 focus:outline-none focus:border-indigo-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowKonfirmasi((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                tabIndex={-1}
+                aria-label={showKonfirmasi ? 'Sembunyikan konfirmasi password' : 'Lihat konfirmasi password'}
+              >
+                {showKonfirmasi ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
           </div>
           <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
             <button
@@ -2717,7 +2794,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold cursor-pointer"
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl font-semibold cursor-pointer"
             >
               {saving ? 'Menyimpan...' : 'Simpan Password'}
             </button>

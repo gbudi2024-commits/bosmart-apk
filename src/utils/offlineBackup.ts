@@ -79,6 +79,30 @@ export function verifyOfflineCredentialCache(params: {
   }
 }
 
+export function clearOfflineCredentialCache(
+  app: 'bosmart' | 'arb' | 'library',
+  schoolId: string
+): void {
+  try {
+    const raw = localStorage.getItem(OFFLINE_CRED_KEY);
+    if (!raw) return;
+    const map: Record<string, OfflineCachedUser> = JSON.parse(raw);
+    const prefix = `${app}:${schoolId}:`;
+    let changed = false;
+    for (const k of Object.keys(map)) {
+      if (k.startsWith(prefix)) {
+        delete map[k];
+        changed = true;
+      }
+    }
+    if (changed) {
+      localStorage.setItem(OFFLINE_CRED_KEY, JSON.stringify(map));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function exportAllOfflineDataJson(): { count: number; filename: string } {
   const snapshot: Record<string, string> = {};
   let count = 0;
