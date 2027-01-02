@@ -778,25 +778,17 @@ export function buildLpjPrintHtml(params: {
 
   let notaWarungSection = '';
   if (includeNotaWarung) {
-    const NW_MAX_LINES = 12;
-    const NW_CHARS_PER_LINE = 24;
-    const estimateLineUnits = (text: string): number => {
-      const clean = String(text || '').replace(/\s+/g, ' ').trim();
-      if (!clean) return 1;
-      return Math.min(NW_MAX_LINES, Math.max(1, Math.ceil(clean.length / NW_CHARS_PER_LINE)));
-    };
+    const NW_ROWS_PER_SLIP = 12;
 
     interface NwItem {
       uraian: string;
       qtyLabel: string;
       hargaSatuan: number;
       nilaiNominal: number;
-      lineUnits: number;
     }
 
     interface NwSlip {
       items: NwItem[];
-      usedLines: number;
       carryOver: number;
       subtotal: number;
       cumulativeTotal: number;
@@ -808,51 +800,30 @@ export function buildLpjPrintHtml(params: {
       const satuanBarang = escHtml(r.satuan || '');
       const hargaSatuan = r.harga_satuan || (jumlahQty > 0 ? nilaiNominal / jumlahQty : nilaiNominal);
       const qtyLabel = satuanBarang ? `${jumlahQty} ${satuanBarang}` : `${jumlahQty}`;
-      const uraianRaw = r.uraian || '-';
       return {
-        uraian: uraianRaw,
+        uraian: r.uraian || '-',
         qtyLabel,
         hargaSatuan,
         nilaiNominal,
-        lineUnits: estimateLineUnits(uraianRaw),
       };
     });
 
     const nwSlips: NwSlip[] = [];
-    let runningTotal = 0;
-    let currentItems: NwItem[] = [];
-    let currentLines = 0;
-    let currentCarryOver = 0;
-    let currentSubtotal = 0;
-
-    const flushSlip = () => {
-      nwSlips.push({
-        items: currentItems,
-        usedLines: currentLines,
-        carryOver: currentCarryOver,
-        subtotal: currentSubtotal,
-        cumulativeTotal: currentCarryOver + currentSubtotal,
-      });
-    };
-
-    nwItems.forEach((item) => {
-      const capacity = nwSlips.length === 0 ? NW_MAX_LINES : NW_MAX_LINES - 1;
-      const needed = Math.min(capacity, item.lineUnits);
-      if (currentItems.length > 0 && currentLines + needed > capacity) {
-        flushSlip();
-        currentCarryOver = runningTotal;
-        currentItems = [];
-        currentLines = 0;
-        currentSubtotal = 0;
+    if (nwItems.length === 0) {
+      nwSlips.push({ items: [], carryOver: 0, subtotal: 0, cumulativeTotal: 0 });
+    } else {
+      let runningTotal = 0;
+      for (let i = 0; i < nwItems.length; i += NW_ROWS_PER_SLIP) {
+        const chunk = nwItems.slice(i, i + NW_ROWS_PER_SLIP);
+        const subtotal = chunk.reduce((sum, item) => sum + item.nilaiNominal, 0);
+        nwSlips.push({
+          items: chunk,
+          carryOver: runningTotal,
+          subtotal,
+          cumulativeTotal: runningTotal + subtotal,
+        });
+        runningTotal += subtotal;
       }
-      currentItems.push(item);
-      currentLines += needed;
-      currentSubtotal += item.nilaiNominal;
-      runningTotal += item.nilaiNominal;
-    });
-
-    if (currentItems.length > 0 || nwSlips.length === 0) {
-      flushSlip();
     }
 
     const totalSlips = nwSlips.length;
@@ -869,40 +840,36 @@ export function buildLpjPrintHtml(params: {
           ? `${escHtml(nomorNotaFinal)} (${slipIdx + 1}/${totalSlips})`
           : escHtml(nomorNotaFinal);
 
-      const rowsHtml: string[] = [];
-      let renderedLineUnits = 0;
-
-      if (hasCarryOver) {
-        renderedLineUnits += 1;
-        rowsHtml.push(`
+      const carryOverRowHtml = hasCarryOver
+        ? `
           <tr class="nw-row-carry">
             <td class="nw-c-qty">&nbsp;</td>
             <td class="nw-c-name"><em>Pindahan dari Nota ${slipIdx}</em></td>
             <td class="nw-c-num">&nbsp;</td>
             <td class="nw-c-num"><strong>${fmt(slip.carryOver)}</strong></td>
-          </tr>`);
-      }
+          </tr>`
+        : '';
 
-      slip.items.forEach((item) => {
-        renderedLineUnits += item.lineUnits;
-        rowsHtml.push(`
-          <tr>
+      const rowsHtml: string[] = [];
+      for (let rIdx = 0; rIdx < NW_ROWS_PER_SLIP; rIdx += 1) {
+        const item = slip.items[rIdx];
+        if (item) {
+          rowsHtml.push(`
+          <tr class="nw-item-row">
             <td class="nw-c-qty">${item.qtyLabel}</td>
             <td class="nw-c-name">${escHtml(item.uraian)}</td>
             <td class="nw-c-num">${fmt(item.hargaSatuan)}</td>
             <td class="nw-c-num">${fmt(item.nilaiNominal)}</td>
           </tr>`);
-      });
-
-      const blankCount = Math.max(0, NW_MAX_LINES - renderedLineUnits);
-      for (let b = 0; b < blankCount; b += 1) {
-        rowsHtml.push(`
-          <tr>
+        } else {
+          rowsHtml.push(`
+          <tr class="nw-item-row">
             <td class="nw-c-qty">&nbsp;</td>
             <td class="nw-c-name">&nbsp;</td>
             <td class="nw-c-num">&nbsp;</td>
             <td class="nw-c-num">&nbsp;</td>
           </tr>`);
+        }
       }
 
       const totalLabel = isLast ? 'Jumlah Rp.' : 'Subtotal Rp.';
@@ -943,11 +910,12 @@ export function buildLpjPrintHtml(params: {
         <table class="nw-items">
           <thead>
             <tr>
-              <th style="width: 18%;">BANYAKNYA</th>
-              <th style="width: 42%;">NAMA BARANG</th>
-              <th style="width: 20%;">HARGA</th>
-              <th style="width: 20%;">JUMLAH</th>
+              <th style="width: 16%;">BANYAKNYA</th>
+              <th style="width: 47%;">NAMA BARANG</th>
+              <th style="width: 18.5%;">HARGA</th>
+              <th style="width: 18.5%;">JUMLAH</th>
             </tr>
+            ${carryOverRowHtml}
           </thead>
           <tbody>
             ${rowsHtml.join('')}
@@ -957,9 +925,9 @@ export function buildLpjPrintHtml(params: {
         <div class="nw-bottom">
           <table class="nw-total">
             <tr>
-              <td style="width: 54%;"></td>
-              <td class="nw-total-label" style="width: 26%;">${totalLabel}</td>
-              <td class="${totalValueClass}" style="width: 20%;">${fmt(slip.cumulativeTotal)}</td>
+              <td style="width: 56%;"></td>
+              <td class="nw-total-label" style="width: 25.5%;">${totalLabel}</td>
+              <td class="${totalValueClass}" style="width: 18.5%;">${fmt(slip.cumulativeTotal)}</td>
             </tr>
           </table>
           ${continuationNote}
@@ -967,12 +935,12 @@ export function buildLpjPrintHtml(params: {
           <div class="nw-ttd-grid">
             <div class="nw-ttd-col">
               <div class="nw-ttd-label">Tanda Terima,</div>
-              <div class="nw-ttd-sig">${ttdPbj(36)}</div>
+              <div class="nw-ttd-sig">${ttdPbj(32)}</div>
               <div class="nw-ttd-name">${escHtml(identitas.namaPbj || '')}</div>
             </div>
             <div class="nw-ttd-col">
               <div class="nw-ttd-label">Hormat Kami,</div>
-              <div class="nw-ttd-sig">${ttdOwner(36)}</div>
+              <div class="nw-ttd-sig">${ttdOwner(32)}</div>
               <div class="nw-ttd-name">${namaPemilikSafe}</div>
             </div>
           </div>
@@ -1015,46 +983,46 @@ export function buildLpjPrintHtml(params: {
       table.ttd-table { width: 100%; border-collapse: collapse; }
       table.ttd-table td { vertical-align: top; }
       .table-w tr { page-break-inside: avoid; break-inside: avoid; }
-      .nw-sheet-flex { display: flex; justify-content: center; align-items: flex-start; gap: 12mm; width: 100%; }
-      .nw-slip { width: 108mm; min-height: 165mm; display: flex; flex-direction: column; border: 1px solid #000; padding: 6mm 5.5mm 6mm; background: #fff; font-family: Arial, sans-serif; color: #000; page-break-inside: avoid; break-inside: avoid; }
-      .nw-top-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 3mm; margin-bottom: 5mm; }
-      .nw-logo-slot { width: 34mm; min-height: 18mm; display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
-      .nw-logo-img { max-width: 34mm; max-height: 18mm; width: auto; height: auto; object-fit: contain; display: block; }
-      .nw-head { width: 60mm; border-collapse: collapse; font-size: 8.5px; line-height: 1.25; }
-      .nw-head td { padding: 2px 0 1.5px; vertical-align: bottom; }
-      .nw-head-label { width: 28px; padding-right: 4px !important; white-space: nowrap; }
-      .nw-head-line { border-bottom: 1px dashed #000; min-height: 13px; padding-left: 2px !important; }
-      .nw-head-addr { font-size: 8px; }
-      .nw-title-row { display: flex; align-items: baseline; gap: 5px; margin-bottom: 4px; }
-      .nw-title-label { font-size: 14px; font-weight: bold; letter-spacing: 0.25px; white-space: nowrap; }
-      .nw-title-no { display: inline-block; min-width: 96px; border-bottom: 1.5px dashed #000; font-size: 10px; font-weight: bold; padding: 0 3px 1px; }
-      .nw-items { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5px; border-top: 2px solid #000; border-bottom: 2px solid #000; }
-      .nw-items th { font-size: 7.5px; font-weight: bold; text-align: center; padding: 4px 3px; border-bottom: 1.5px solid #000; border-right: 1px solid #000; letter-spacing: 0.15px; }
+      .nw-sheet-flex { display: flex; justify-content: center; align-items: flex-start; gap: 10mm; width: 100%; }
+      .nw-slip { width: 112mm; min-height: 170mm; display: flex; flex-direction: column; border: 1px solid #000; padding: 4.5mm 4.5mm 5mm; background: #fff; font-family: Arial, sans-serif; color: #000; page-break-inside: avoid; break-inside: avoid; }
+      .nw-top-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 3mm; margin-bottom: 3mm; }
+      .nw-logo-slot { width: 32mm; min-height: 16mm; display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
+      .nw-logo-img { max-width: 32mm; max-height: 16mm; width: auto; height: auto; object-fit: contain; display: block; }
+      .nw-head { width: 66mm; border-collapse: collapse; font-size: 8px; line-height: 1.22; }
+      .nw-head td { padding: 1.5px 0 1px; vertical-align: bottom; }
+      .nw-head-label { width: 26px; padding-right: 4px !important; white-space: nowrap; }
+      .nw-head-line { border-bottom: 1px dashed #000; min-height: 12px; padding-left: 2px !important; }
+      .nw-head-addr { font-size: 7.5px; }
+      .nw-title-row { display: flex; align-items: baseline; gap: 5px; margin-bottom: 3px; }
+      .nw-title-label { font-size: 13px; font-weight: bold; letter-spacing: 0.2px; white-space: nowrap; }
+      .nw-title-no { display: inline-block; min-width: 96px; border-bottom: 1.5px dashed #000; font-size: 9.5px; font-weight: bold; padding: 0 3px 1px; }
+      .nw-items { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 7.8px; border-top: 2px solid #000; border-bottom: 2px solid #000; }
+      .nw-items th { font-size: 7.2px; font-weight: bold; text-align: center; padding: 3.5px 2.5px; border-bottom: 1.5px solid #000; border-right: 1px solid #000; letter-spacing: 0.1px; }
       .nw-items th:last-child { border-right: none; }
-      .nw-items td { height: 6.2mm; padding: 1.5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000; vertical-align: middle; line-height: 1.22; word-wrap: break-word; overflow-wrap: break-word; }
+      .nw-items td { height: 6mm; padding: 1.5px 3.5px; border-bottom: 1px solid #000; border-right: 1px solid #000; vertical-align: middle; line-height: 1.15; word-wrap: break-word; overflow-wrap: break-word; }
       .nw-items td:last-child { border-right: none; }
       .nw-items tbody tr:last-child td { border-bottom: none; }
-      .nw-row-carry td { background: #f8f8f8; font-size: 8px; }
+      .nw-row-carry td { background: #f3f4f6; font-size: 7.3px; height: 5mm; padding: 1px 3.5px; border-bottom: 1px solid #000; }
       .nw-c-qty { text-align: center; }
       .nw-c-name { text-align: left; }
       .nw-c-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .nw-bottom { margin-top: auto; padding-top: 2px; }
-      .nw-total { width: 100%; border-collapse: collapse; font-size: 9px; margin-top: 2px; }
-      .nw-total td { padding: 3px 4px; }
+      .nw-total { width: 100%; border-collapse: collapse; font-size: 8.5px; margin-top: 1.5px; }
+      .nw-total td { padding: 2.5px 3.5px; }
       .nw-total-label { text-align: right; font-weight: bold; white-space: nowrap; }
       .nw-total-val { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .nw-total-final { border-bottom: 3px double #000; }
       .nw-total-sub { border-bottom: 1px solid #000; }
-      .nw-cont-note { text-align: right; font-size: 7.5px; font-style: italic; margin-top: 2px; padding-right: 2px; color: #222; }
-      .nw-ttd-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; margin-top: 6mm; font-size: 9px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+      .nw-cont-note { text-align: right; font-size: 7.2px; font-style: italic; margin-top: 1.5px; padding-right: 2px; color: #222; }
+      .nw-ttd-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; margin-top: 3.5mm; font-size: 8.5px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
       .nw-ttd-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
-      .nw-ttd-label { line-height: 1.3; margin: 0; white-space: nowrap; }
-      .nw-ttd-sig { width: 100%; min-height: 40px; }
-      .nw-ttd-name { font-weight: bold; font-size: 8.5px; line-height: 1.25; }
+      .nw-ttd-label { line-height: 1.25; margin: 0; white-space: nowrap; }
+      .nw-ttd-sig { width: 100%; min-height: 34px; }
+      .nw-ttd-name { font-weight: bold; font-size: 8px; line-height: 1.2; }
       @media print {
         body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         @page { size: A4 portrait; margin: 1.2cm 1.5cm; }
-        @page nota-warung { size: A4 landscape; margin: 10mm 10mm; }
+        @page nota-warung { size: A4 landscape; margin: 8mm 10mm; }
         .page-break { page-break-before: always; break-before: page; }
         .nota-warung-page { page: nota-warung; page-break-before: always; break-before: page; }
       }

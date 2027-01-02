@@ -1661,28 +1661,28 @@ function jsonOut(obj) {
           </tr>
         </table>
       </div>
-    </div>`:``,Me=``;if(s){let e=e=>{let t=String(e||``).replace(/\s+/g,` `).trim();return t?Math.min(12,Math.max(1,Math.ceil(t.length/24))):1},n=t.map(t=>{let n=t.pengeluaran>0?t.pengeluaran:t.penerimaan,r=t.kuantitas||t.jumlah||t.qty||1,i=x(t.satuan||``),a=t.harga_satuan||(r>0?n/r:n),o=i?`${r} ${i}`:`${r}`,s=t.uraian||`-`;return{uraian:s,qtyLabel:o,hargaSatuan:a,nilaiNominal:n,lineUnits:e(s)}}),i=[],a=0,o=[],s=0,c=0,l=0,u=()=>{i.push({items:o,usedLines:s,carryOver:c,subtotal:l,cumulativeTotal:c+l})};n.forEach(e=>{let t=i.length===0?12:11,n=Math.min(t,e.lineUnits);o.length>0&&s+n>t&&(u(),c=a,o=[],s=0,l=0),o.push(e),s+=n,l+=e.nilaiNominal,a+=e.nilaiNominal}),(o.length>0||i.length===0)&&u();let d=i.length,f=k.trim(),p=f?`<img src="${x(f)}" class="nw-logo-img" alt="Logo Toko" />`:``,m=(e,t)=>{let n=t===d-1,i=t>0,a=d>1?`${x(M)} (${t+1}/${d})`:x(M),o=[],s=0;i&&(s+=1,o.push(`
+    </div>`:``,Me=``;if(s){let e=t.map(e=>{let t=e.pengeluaran>0?e.pengeluaran:e.penerimaan,n=e.kuantitas||e.jumlah||e.qty||1,r=x(e.satuan||``),i=e.harga_satuan||(n>0?t/n:t),a=r?`${n} ${r}`:`${n}`;return{uraian:e.uraian||`-`,qtyLabel:a,hargaSatuan:i,nilaiNominal:t}}),n=[];if(e.length===0)n.push({items:[],carryOver:0,subtotal:0,cumulativeTotal:0});else{let t=0;for(let r=0;r<e.length;r+=12){let i=e.slice(r,r+12),a=i.reduce((e,t)=>e+t.nilaiNominal,0);n.push({items:i,carryOver:t,subtotal:a,cumulativeTotal:t+a}),t+=a}}let i=n.length,a=k.trim(),o=a?`<img src="${x(a)}" class="nw-logo-img" alt="Logo Toko" />`:``,s=(e,t)=>{let n=t===i-1,a=t>0,s=i>1?`${x(M)} (${t+1}/${i})`:x(M),c=a?`
           <tr class="nw-row-carry">
             <td class="nw-c-qty">&nbsp;</td>
             <td class="nw-c-name"><em>Pindahan dari Nota ${t}</em></td>
             <td class="nw-c-num">&nbsp;</td>
             <td class="nw-c-num"><strong>${H(e.carryOver)}</strong></td>
-          </tr>`)),e.items.forEach(e=>{s+=e.lineUnits,o.push(`
-          <tr>
-            <td class="nw-c-qty">${e.qtyLabel}</td>
-            <td class="nw-c-name">${x(e.uraian)}</td>
-            <td class="nw-c-num">${H(e.hargaSatuan)}</td>
-            <td class="nw-c-num">${H(e.nilaiNominal)}</td>
-          </tr>`)});let c=Math.max(0,12-s);for(let e=0;e<c;e+=1)o.push(`
-          <tr>
+          </tr>`:``,l=[];for(let t=0;t<12;t+=1){let n=e.items[t];n?l.push(`
+          <tr class="nw-item-row">
+            <td class="nw-c-qty">${n.qtyLabel}</td>
+            <td class="nw-c-name">${x(n.uraian)}</td>
+            <td class="nw-c-num">${H(n.hargaSatuan)}</td>
+            <td class="nw-c-num">${H(n.nilaiNominal)}</td>
+          </tr>`):l.push(`
+          <tr class="nw-item-row">
             <td class="nw-c-qty">&nbsp;</td>
             <td class="nw-c-name">&nbsp;</td>
             <td class="nw-c-num">&nbsp;</td>
             <td class="nw-c-num">&nbsp;</td>
-          </tr>`);let l=n?`Jumlah Rp.`:`Subtotal Rp.`,u=n?`nw-total-val nw-total-final`:`nw-total-val nw-total-sub`,f=n?``:`<div class="nw-cont-note">Bersambung ke Nota ${t+2}/${d} &rarr;</div>`;return`
+          </tr>`)}let u=n?`Jumlah Rp.`:`Subtotal Rp.`,d=n?`nw-total-val nw-total-final`:`nw-total-val nw-total-sub`,f=n?``:`<div class="nw-cont-note">Bersambung ke Nota ${t+2}/${i} &rarr;</div>`;return`
       <div class="nw-slip">
         <div class="nw-top-header">
-          <div class="nw-logo-slot">${p}</div>
+          <div class="nw-logo-slot">${o}</div>
           <table class="nw-head">
             <tr>
               <td class="nw-head-label"></td>
@@ -1705,29 +1705,30 @@ function jsonOut(obj) {
 
         <div class="nw-title-row">
           <span class="nw-title-label">NOTA NO.</span>
-          <span class="nw-title-no">${a}</span>
+          <span class="nw-title-no">${s}</span>
         </div>
 
         <table class="nw-items">
           <thead>
             <tr>
-              <th style="width: 18%;">BANYAKNYA</th>
-              <th style="width: 42%;">NAMA BARANG</th>
-              <th style="width: 20%;">HARGA</th>
-              <th style="width: 20%;">JUMLAH</th>
+              <th style="width: 16%;">BANYAKNYA</th>
+              <th style="width: 47%;">NAMA BARANG</th>
+              <th style="width: 18.5%;">HARGA</th>
+              <th style="width: 18.5%;">JUMLAH</th>
             </tr>
+            ${c}
           </thead>
           <tbody>
-            ${o.join(``)}
+            ${l.join(``)}
           </tbody>
         </table>
 
         <div class="nw-bottom">
           <table class="nw-total">
             <tr>
-              <td style="width: 54%;"></td>
-              <td class="nw-total-label" style="width: 26%;">${l}</td>
-              <td class="${u}" style="width: 20%;">${H(e.cumulativeTotal)}</td>
+              <td style="width: 56%;"></td>
+              <td class="nw-total-label" style="width: 25.5%;">${u}</td>
+              <td class="${d}" style="width: 18.5%;">${H(e.cumulativeTotal)}</td>
             </tr>
           </table>
           ${f}
@@ -1735,23 +1736,23 @@ function jsonOut(obj) {
           <div class="nw-ttd-grid">
             <div class="nw-ttd-col">
               <div class="nw-ttd-label">Tanda Terima,</div>
-              <div class="nw-ttd-sig">${y(36)}</div>
+              <div class="nw-ttd-sig">${y(32)}</div>
               <div class="nw-ttd-name">${x(r.namaPbj||``)}</div>
             </div>
             <div class="nw-ttd-col">
               <div class="nw-ttd-label">Hormat Kami,</div>
-              <div class="nw-ttd-sig">${b(36)}</div>
+              <div class="nw-ttd-sig">${b(32)}</div>
               <div class="nw-ttd-name">${_e}</div>
             </div>
           </div>
         </div>
-      </div>`},h=[];for(let e=0;e<i.length;e+=2){let t=m(i[e],e),n=e+1<i.length?m(i[e+1],e+1):``;h.push(`
+      </div>`},c=[];for(let e=0;e<n.length;e+=2){let t=s(n[e],e),r=e+1<n.length?s(n[e+1],e+1):``;c.push(`
       <div class="nota-warung-page">
         <div class="nw-sheet-flex">
           ${t}
-          ${n}
+          ${r}
         </div>
-      </div>`)}Me=h.join(``)}return`<!DOCTYPE html>
+      </div>`)}Me=c.join(``)}return`<!DOCTYPE html>
   <html lang="id">
   <head>
     <meta charset="UTF-8">
@@ -1770,46 +1771,46 @@ function jsonOut(obj) {
       table.ttd-table { width: 100%; border-collapse: collapse; }
       table.ttd-table td { vertical-align: top; }
       .table-w tr { page-break-inside: avoid; break-inside: avoid; }
-      .nw-sheet-flex { display: flex; justify-content: center; align-items: flex-start; gap: 12mm; width: 100%; }
-      .nw-slip { width: 108mm; min-height: 165mm; display: flex; flex-direction: column; border: 1px solid #000; padding: 6mm 5.5mm 6mm; background: #fff; font-family: Arial, sans-serif; color: #000; page-break-inside: avoid; break-inside: avoid; }
-      .nw-top-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 3mm; margin-bottom: 5mm; }
-      .nw-logo-slot { width: 34mm; min-height: 18mm; display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
-      .nw-logo-img { max-width: 34mm; max-height: 18mm; width: auto; height: auto; object-fit: contain; display: block; }
-      .nw-head { width: 60mm; border-collapse: collapse; font-size: 8.5px; line-height: 1.25; }
-      .nw-head td { padding: 2px 0 1.5px; vertical-align: bottom; }
-      .nw-head-label { width: 28px; padding-right: 4px !important; white-space: nowrap; }
-      .nw-head-line { border-bottom: 1px dashed #000; min-height: 13px; padding-left: 2px !important; }
-      .nw-head-addr { font-size: 8px; }
-      .nw-title-row { display: flex; align-items: baseline; gap: 5px; margin-bottom: 4px; }
-      .nw-title-label { font-size: 14px; font-weight: bold; letter-spacing: 0.25px; white-space: nowrap; }
-      .nw-title-no { display: inline-block; min-width: 96px; border-bottom: 1.5px dashed #000; font-size: 10px; font-weight: bold; padding: 0 3px 1px; }
-      .nw-items { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5px; border-top: 2px solid #000; border-bottom: 2px solid #000; }
-      .nw-items th { font-size: 7.5px; font-weight: bold; text-align: center; padding: 4px 3px; border-bottom: 1.5px solid #000; border-right: 1px solid #000; letter-spacing: 0.15px; }
+      .nw-sheet-flex { display: flex; justify-content: center; align-items: flex-start; gap: 10mm; width: 100%; }
+      .nw-slip { width: 112mm; min-height: 170mm; display: flex; flex-direction: column; border: 1px solid #000; padding: 4.5mm 4.5mm 5mm; background: #fff; font-family: Arial, sans-serif; color: #000; page-break-inside: avoid; break-inside: avoid; }
+      .nw-top-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 3mm; margin-bottom: 3mm; }
+      .nw-logo-slot { width: 32mm; min-height: 16mm; display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
+      .nw-logo-img { max-width: 32mm; max-height: 16mm; width: auto; height: auto; object-fit: contain; display: block; }
+      .nw-head { width: 66mm; border-collapse: collapse; font-size: 8px; line-height: 1.22; }
+      .nw-head td { padding: 1.5px 0 1px; vertical-align: bottom; }
+      .nw-head-label { width: 26px; padding-right: 4px !important; white-space: nowrap; }
+      .nw-head-line { border-bottom: 1px dashed #000; min-height: 12px; padding-left: 2px !important; }
+      .nw-head-addr { font-size: 7.5px; }
+      .nw-title-row { display: flex; align-items: baseline; gap: 5px; margin-bottom: 3px; }
+      .nw-title-label { font-size: 13px; font-weight: bold; letter-spacing: 0.2px; white-space: nowrap; }
+      .nw-title-no { display: inline-block; min-width: 96px; border-bottom: 1.5px dashed #000; font-size: 9.5px; font-weight: bold; padding: 0 3px 1px; }
+      .nw-items { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 7.8px; border-top: 2px solid #000; border-bottom: 2px solid #000; }
+      .nw-items th { font-size: 7.2px; font-weight: bold; text-align: center; padding: 3.5px 2.5px; border-bottom: 1.5px solid #000; border-right: 1px solid #000; letter-spacing: 0.1px; }
       .nw-items th:last-child { border-right: none; }
-      .nw-items td { height: 6.2mm; padding: 1.5px 4px; border-bottom: 1px solid #000; border-right: 1px solid #000; vertical-align: middle; line-height: 1.22; word-wrap: break-word; overflow-wrap: break-word; }
+      .nw-items td { height: 6mm; padding: 1.5px 3.5px; border-bottom: 1px solid #000; border-right: 1px solid #000; vertical-align: middle; line-height: 1.15; word-wrap: break-word; overflow-wrap: break-word; }
       .nw-items td:last-child { border-right: none; }
       .nw-items tbody tr:last-child td { border-bottom: none; }
-      .nw-row-carry td { background: #f8f8f8; font-size: 8px; }
+      .nw-row-carry td { background: #f3f4f6; font-size: 7.3px; height: 5mm; padding: 1px 3.5px; border-bottom: 1px solid #000; }
       .nw-c-qty { text-align: center; }
       .nw-c-name { text-align: left; }
       .nw-c-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .nw-bottom { margin-top: auto; padding-top: 2px; }
-      .nw-total { width: 100%; border-collapse: collapse; font-size: 9px; margin-top: 2px; }
-      .nw-total td { padding: 3px 4px; }
+      .nw-total { width: 100%; border-collapse: collapse; font-size: 8.5px; margin-top: 1.5px; }
+      .nw-total td { padding: 2.5px 3.5px; }
       .nw-total-label { text-align: right; font-weight: bold; white-space: nowrap; }
       .nw-total-val { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .nw-total-final { border-bottom: 3px double #000; }
       .nw-total-sub { border-bottom: 1px solid #000; }
-      .nw-cont-note { text-align: right; font-size: 7.5px; font-style: italic; margin-top: 2px; padding-right: 2px; color: #222; }
-      .nw-ttd-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; margin-top: 6mm; font-size: 9px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+      .nw-cont-note { text-align: right; font-size: 7.2px; font-style: italic; margin-top: 1.5px; padding-right: 2px; color: #222; }
+      .nw-ttd-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; margin-top: 3.5mm; font-size: 8.5px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
       .nw-ttd-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
-      .nw-ttd-label { line-height: 1.3; margin: 0; white-space: nowrap; }
-      .nw-ttd-sig { width: 100%; min-height: 40px; }
-      .nw-ttd-name { font-weight: bold; font-size: 8.5px; line-height: 1.25; }
+      .nw-ttd-label { line-height: 1.25; margin: 0; white-space: nowrap; }
+      .nw-ttd-sig { width: 100%; min-height: 34px; }
+      .nw-ttd-name { font-weight: bold; font-size: 8px; line-height: 1.2; }
       @media print {
         body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         @page { size: A4 portrait; margin: 1.2cm 1.5cm; }
-        @page nota-warung { size: A4 landscape; margin: 10mm 10mm; }
+        @page nota-warung { size: A4 landscape; margin: 8mm 10mm; }
         .page-break { page-break-before: always; break-before: page; }
         .nota-warung-page { page: nota-warung; page-break-before: always; break-before: page; }
       }
