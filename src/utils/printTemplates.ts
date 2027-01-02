@@ -211,6 +211,7 @@ export function buildLpjPrintHtml(params: {
   tanggalPesananInput?: string;
   customKopHtml: string;
   includeNegosiasi?: boolean;
+  includeNotaWarung?: boolean;
   tanggalPermohonanNegosiasiInput?: string;
   tanggalNegosiasiInput?: string;
   tanggalFinalNegosiasiInput?: string;
@@ -228,6 +229,7 @@ export function buildLpjPrintHtml(params: {
     tanggalPesananInput,
     customKopHtml,
     includeNegosiasi = false,
+    includeNotaWarung = false,
     tanggalPermohonanNegosiasiInput,
     tanggalNegosiasiInput,
     tanggalFinalNegosiasiInput,
@@ -774,6 +776,120 @@ export function buildLpjPrintHtml(params: {
     </div>`
       : '';
 
+  let notaWarungSection = '';
+  if (includeNotaWarung) {
+    const notaWarungMinRows = Math.max(12, selectedRecords.length);
+    const notaWarungRows: string[] = [];
+    for (let i = 0; i < notaWarungMinRows; i += 1) {
+      const r = selectedRecords[i];
+      if (r) {
+        const nilaiNominal = r.pengeluaran > 0 ? r.pengeluaran : r.penerimaan;
+        const jumlahQty = r.kuantitas || r.jumlah || r.qty || 1;
+        const satuanBarang = escHtml(r.satuan || '');
+        const hargaSatuan = r.harga_satuan || (jumlahQty > 0 ? nilaiNominal / jumlahQty : nilaiNominal);
+        const qtyLabel = satuanBarang ? `${jumlahQty} ${satuanBarang}` : `${jumlahQty}`;
+        notaWarungRows.push(`
+          <tr>
+            <td class="nw-c-qty">${qtyLabel}</td>
+            <td class="nw-c-name">${escHtml(r.uraian || '-')}</td>
+            <td class="nw-c-num">${fmt(hargaSatuan)}</td>
+            <td class="nw-c-num">${fmt(nilaiNominal)}</td>
+          </tr>`);
+      } else {
+        notaWarungRows.push(`
+          <tr>
+            <td class="nw-c-qty">&nbsp;</td>
+            <td class="nw-c-name">&nbsp;</td>
+            <td class="nw-c-num">&nbsp;</td>
+            <td class="nw-c-num">&nbsp;</td>
+          </tr>`);
+      }
+    }
+
+    const notaWarungSlipHtml = `
+      <div class="nw-slip">
+        <table class="nw-head">
+          <tr>
+            <td class="nw-head-label"></td>
+            <td class="nw-head-line">${escHtml(tglDokumen)}</td>
+          </tr>
+          <tr>
+            <td class="nw-head-label">Tuan</td>
+            <td class="nw-head-line">Bendahara BOS ${namaSekolahSafe}</td>
+          </tr>
+          <tr>
+            <td class="nw-head-label">Toko</td>
+            <td class="nw-head-line">${namaTokoSafe}</td>
+          </tr>
+          <tr>
+            <td class="nw-head-label"></td>
+            <td class="nw-head-line nw-head-addr">${alamatTokoSafe}</td>
+          </tr>
+        </table>
+
+        <div class="nw-title-row">
+          <span class="nw-title-label">NOTA NO.</span>
+          <span class="nw-title-no">${escHtml(nomorNotaFinal)}</span>
+        </div>
+
+        <table class="nw-items">
+          <thead>
+            <tr>
+              <th style="width: 17%;">BANYAKNYA</th>
+              <th style="width: 43%;">NAMA BARANG</th>
+              <th style="width: 20%;">HARGA</th>
+              <th style="width: 20%;">JUMLAH</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${notaWarungRows.join('')}
+          </tbody>
+        </table>
+
+        <table class="nw-total">
+          <tr>
+            <td style="width: 60%;"></td>
+            <td class="nw-total-label" style="width: 20%;">Jumlah Rp.</td>
+            <td class="nw-total-val" style="width: 20%;"><span>${fmt(totalAkumulasi)}</span></td>
+          </tr>
+        </table>
+
+        <table class="nw-ttd ttd-table">
+          <tr>
+            <td style="width: 50%; vertical-align: bottom; padding: 0 4px;">
+              <div>Tanda Terima,</div>
+            </td>
+            <td style="width: 50%; vertical-align: bottom; padding: 0 4px;">
+              <div>Hormat Kami,</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="vertical-align: middle; padding: 0 4px;">${ttdPbj(44)}</td>
+            <td style="vertical-align: middle; padding: 0 4px;">${ttdOwner(44)}</td>
+          </tr>
+          <tr>
+            <td style="vertical-align: top; padding: 0 4px;">
+              <div class="nw-ttd-name">${escHtml(identitas.namaPbj || '')}</div>
+            </td>
+            <td style="vertical-align: top; padding: 0 4px;">
+              <div class="nw-ttd-name">${namaPemilikSafe}</div>
+            </td>
+          </tr>
+        </table>
+      </div>`;
+
+    notaWarungSection = `
+    <div class="nota-warung-page">
+      <table class="nw-sheet">
+        <tr>
+          <td class="nw-col">${notaWarungSlipHtml}</td>
+          <td class="nw-gap"></td>
+          <td class="nw-col">${notaWarungSlipHtml}</td>
+        </tr>
+      </table>
+    </div>`;
+  }
+
   return `<!DOCTYPE html>
   <html lang="id">
   <head>
@@ -793,10 +909,39 @@ export function buildLpjPrintHtml(params: {
       table.ttd-table { width: 100%; border-collapse: collapse; }
       table.ttd-table td { vertical-align: top; }
       .table-w tr { page-break-inside: avoid; break-inside: avoid; }
+      .nw-sheet { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      .nw-col { width: 48.5%; vertical-align: top; padding: 0; }
+      .nw-gap { width: 3%; padding: 0; }
+      .nw-slip { border: 1px solid #000; padding: 18px 16px 18px; background: #fff; font-family: Arial, sans-serif; color: #000; page-break-inside: avoid; break-inside: avoid; }
+      .nw-head { width: 58%; margin-left: auto; border-collapse: collapse; font-size: 10.5px; margin-bottom: 18px; }
+      .nw-head td { padding: 3px 0 2px; vertical-align: bottom; }
+      .nw-head-label { width: 42px; padding-right: 6px !important; white-space: nowrap; }
+      .nw-head-line { border-bottom: 1px dashed #000; min-height: 16px; line-height: 1.25; padding-left: 2px !important; }
+      .nw-head-addr { font-size: 9.5px; }
+      .nw-title-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+      .nw-title-label { font-size: 17px; font-weight: bold; letter-spacing: 0.3px; white-space: nowrap; }
+      .nw-title-no { display: inline-block; min-width: 110px; border-bottom: 1.5px dashed #000; font-size: 12px; font-weight: bold; padding: 0 4px 1px; }
+      .nw-items { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10px; border-top: 2px solid #000; border-bottom: 2px solid #000; }
+      .nw-items th { font-size: 9px; font-weight: bold; text-align: center; padding: 5px 4px; border-bottom: 1.5px solid #000; border-right: 1px solid #000; letter-spacing: 0.2px; }
+      .nw-items th:last-child { border-right: none; }
+      .nw-items td { height: 22px; padding: 2px 5px; border-bottom: 1px solid #000; border-right: 1px solid #000; vertical-align: middle; line-height: 1.2; word-wrap: break-word; }
+      .nw-items td:last-child { border-right: none; }
+      .nw-items tbody tr:last-child td { border-bottom: none; }
+      .nw-c-qty { text-align: center; }
+      .nw-c-name { text-align: left; }
+      .nw-c-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .nw-total { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-top: 3px; }
+      .nw-total td { padding: 4px 5px; }
+      .nw-total-label { text-align: right; font-weight: bold; white-space: nowrap; }
+      .nw-total-val { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; white-space: nowrap; border-bottom: 3px double #000; }
+      .nw-ttd { width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: center; margin-top: 26px; }
+      .nw-ttd-name { font-weight: bold; }
       @media print {
         body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         @page { size: A4 portrait; margin: 1.2cm 1.5cm; }
+        @page nota-warung { size: A4 landscape; margin: 1cm 1.1cm; }
         .page-break { page-break-before: always; break-before: page; }
+        .nota-warung-page { page: nota-warung; page-break-before: always; break-before: page; }
       }
     </style>
   </head>
@@ -1141,6 +1286,7 @@ export function buildLpjPrintHtml(params: {
       </div>
     </div>
     ${spkSection}
+    ${notaWarungSection}
   </body>
   </html>`;
 }

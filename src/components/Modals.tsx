@@ -388,6 +388,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
   const [kwitansiKet, setKwitansiKet] = useState('Belanja Barang/Jasa BOSP');
   const [kwitansiNominalOverride, setKwitansiNominalOverride] = useState('');
   const [includeNegosiasi, setIncludeNegosiasi] = useState(false);
+  const [includeNotaWarung, setIncludeNotaWarung] = useState(false);
   const [tanggalPermohonanNego, setTanggalPermohonanNego] = useState('');
   const [tanggalNegosiasi, setTanggalNegosiasi] = useState('');
   const [tanggalFinalNego, setTanggalFinalNego] = useState('');
@@ -405,6 +406,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       setShowKwitansiForm(false);
       setKwitansiNominalOverride('');
       setIncludeNegosiasi(false);
+      setIncludeNotaWarung(false);
       setTanggalPermohonanNego('');
       setTanggalNegosiasi('');
       setTanggalFinalNego('');
@@ -493,6 +495,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
       tanggalPesananInput: tanggalPesanan,
       customKopHtml,
       includeNegosiasi,
+      includeNotaWarung,
       tanggalPermohonanNegosiasiInput: tanggalPermohonanNego,
       tanggalNegosiasiInput: tanggalNegosiasi,
       tanggalFinalNegosiasiInput: tanggalFinalNego,
@@ -860,6 +863,19 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
               )}
             </div>
           )}
+
+          <div className="pt-2 border-t border-indigo-100">
+            <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeNotaWarung}
+                onChange={(e) => setIncludeNotaWarung(e.target.checked)}
+                className="w-4 h-4 accent-indigo-600 rounded"
+              />
+              <span>Sertakan Nota Warung / Nota Kontan (2 rangkap dalam 1 halaman)</span>
+              <span className="text-[11px] font-medium text-slate-400">(Opsional)</span>
+            </label>
+          </div>
         </div>
 
         <div className="p-4 overflow-y-auto space-y-1.5 flex-1 bg-white">
