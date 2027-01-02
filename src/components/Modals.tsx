@@ -872,7 +872,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
                 onChange={(e) => setIncludeNotaWarung(e.target.checked)}
                 className="w-4 h-4 accent-indigo-600 rounded"
               />
-              <span>Sertakan Nota Warung / Nota Kontan (2 rangkap dalam 1 halaman)</span>
+              <span>Sertakan Nota Warung / Nota Kontan (ukuran asli, lanjut otomatis ke nota berikutnya jika penuh)</span>
               <span className="text-[11px] font-medium text-slate-400">(Opsional)</span>
             </label>
           </div>
