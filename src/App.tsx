@@ -320,6 +320,11 @@ export default function App() {
     isAuthenticated && (authRole === 'school' || isSuperAdminViewingSchool);
 
   useEffect(() => {
+    if (!showShopModal) return;
+    void getDatabaseToko().then(setTokoList).catch(() => {});
+  }, [showShopModal]);
+
+  useEffect(() => {
     const enforceLockAndAi = () => {
       setActiveSchoolAiEnabled(isBosmartSchoolAiAutofillEnabled(gasConfig.schoolId));
       if (
@@ -986,6 +991,7 @@ export default function App() {
 
       <ShopProfileModal
         isOpen={showShopModal}
+        tokoList={tokoList}
         initialShop={
           tokoList[0] || {
             nama_toko: '',

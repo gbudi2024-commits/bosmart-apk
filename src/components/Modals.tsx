@@ -944,6 +944,7 @@ export const PrintLpjSelectionModal: React.FC<PrintLpjSelectionModalProps> = ({
 interface ShopProfileModalProps {
   isOpen: boolean;
   initialShop: ShopProfile;
+  tokoList?: ShopProfile[];
   ownerSignature?: string;
   ownerSignatureScale?: number;
   onClose: () => void;
@@ -955,6 +956,7 @@ interface ShopProfileModalProps {
 export const ShopProfileModal: React.FC<ShopProfileModalProps> = ({
   isOpen,
   initialShop,
+  tokoList = [],
   ownerSignature = '',
   ownerSignatureScale = DEFAULT_SIGNATURE_SCALE,
   onClose,
@@ -963,19 +965,47 @@ export const ShopProfileModal: React.FC<ShopProfileModalProps> = ({
   onNotify,
 }) => {
   const [form, setForm] = useState<ShopProfile>(initialShop);
+  const [selectedTokoKey, setSelectedTokoKey] = useState<string>('__new__');
   const [saving, setSaving] = useState(false);
   const [sigDraft, setSigDraft] = useState<string>('');
   const [sigScale, setSigScale] = useState<number>(DEFAULT_SIGNATURE_SCALE);
   const [removeWhiteBg, setRemoveWhiteBg] = useState<boolean>(true);
   const [processingSig, setProcessingSig] = useState<boolean>(false);
+  const wasOpenRef = React.useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (justOpened) {
       setForm(initialShop);
+      const matchIdx = tokoList.findIndex(
+        (t) =>
+          t.nama_toko.trim().toLowerCase() === (initialShop.nama_toko || '').trim().toLowerCase() &&
+          t.nama_toko.trim() !== ''
+      );
+      setSelectedTokoKey(matchIdx >= 0 ? String(matchIdx) : '__new__');
       setSigDraft(ownerSignature || '');
       setSigScale(clampSignatureScale(ownerSignatureScale));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialShop, ownerSignature, ownerSignatureScale]);
+
+  useEffect(() => {
+    if (!isOpen || selectedTokoKey === '__new__') return;
+    const picked = tokoList[Number(selectedTokoKey)];
+    if (!picked) {
+      const matchIdx = tokoList.findIndex(
+        (t) =>
+          t.nama_toko.trim().toLowerCase() === (form.nama_toko || '').trim().toLowerCase() &&
+          t.nama_toko.trim() !== ''
+      );
+      if (matchIdx >= 0) {
+        setSelectedTokoKey(String(matchIdx));
+      } else {
+        setSelectedTokoKey('__new__');
+      }
+    }
+  }, [isOpen, tokoList, selectedTokoKey, form.nama_toko]);
 
   if (!isOpen) return null;
 
@@ -1031,6 +1061,56 @@ export const ShopProfileModal: React.FC<ShopProfileModalProps> = ({
         </div>
         <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
           <div className="p-5 space-y-3 text-xs overflow-y-auto flex-1">
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">
+                Pilih Data Toko (Database Sheet Toko)
+              </label>
+              <select
+                value={selectedTokoKey}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedTokoKey(val);
+                  if (val === '__new__') {
+                    setForm({
+                      nama_toko: '',
+                      logo_toko: '',
+                      alamat_toko: '',
+                      pemilik_toko: '',
+                      telepon_toko: '',
+                      no_rekening: '',
+                    });
+                  } else {
+                    const picked = tokoList[Number(val)];
+                    if (picked) {
+                      setForm({
+                        nama_toko: picked.nama_toko || '',
+                        logo_toko: picked.logo_toko || '',
+                        logo_render_url: picked.logo_render_url,
+                        alamat_toko: picked.alamat_toko || '',
+                        pemilik_toko: picked.pemilik_toko || '',
+                        telepon_toko: picked.telepon_toko || '',
+                        no_rekening: picked.no_rekening || '',
+                      });
+                    }
+                  }
+                }}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="__new__">+ Tambah / Input Toko Baru</option>
+                {tokoList.map((t, idx) => (
+                  <option key={`${t.nama_toko}-${idx}`} value={String(idx)}>
+                    {t.nama_toko}
+                    {t.pemilik_toko ? ` — ${t.pemilik_toko}` : ''}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-slate-400 mt-1">
+                {tokoList.length > 0
+                  ? `Tersedia ${tokoList.length} data toko dari sheet Toko.`
+                  : 'Belum ada data toko tersimpan di sheet Toko.'}
+              </p>
+            </div>
+
             <div>
               <label className="block font-semibold text-slate-600 mb-1">Nama Toko</label>
               <input
