@@ -56,6 +56,7 @@ import {
   getManagedSchools,
   isBosmartSchoolAiAutofillEnabled,
   isBosmartSchoolLocked,
+  pullPortalSettingsFromCsv,
   syncFromPortalSpreadsheet,
   verifikasiLoginSuperAdmin,
 } from './services/superAdminApi';
@@ -318,6 +319,11 @@ export default function App() {
 
   const inSchoolWorkspace =
     isAuthenticated && (authRole === 'school' || isSuperAdminViewingSchool);
+
+  useEffect(() => {
+    if (!inSchoolWorkspace) return;
+    void pullPortalSettingsFromCsv(undefined, { forcePrintSettings: true }).catch(() => {});
+  }, [inSchoolWorkspace]);
 
   useEffect(() => {
     if (!showShopModal) return;

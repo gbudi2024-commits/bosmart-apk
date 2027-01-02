@@ -17,6 +17,7 @@ import {
 } from './formatters';
 import { TaxCategorySummary } from './calculations';
 import { renderSignatureSlotHtml } from './signatures';
+import { applyGlobalPrintPageSettings } from './printSettings';
 
 type PrintPreviewHandler = (html: string, title?: string) => void;
 
@@ -32,8 +33,9 @@ function extractHtmlTitle(htmlContent: string): string {
 }
 
 export function printHtmlViaIframe(htmlContent: string, frameId = 'bosmart-print-iframe'): void {
+  const finalHtml = applyGlobalPrintPageSettings(htmlContent);
   if (activePrintPreviewHandler) {
-    activePrintPreviewHandler(htmlContent, extractHtmlTitle(htmlContent));
+    activePrintPreviewHandler(finalHtml, extractHtmlTitle(finalHtml));
     return;
   }
 
@@ -56,7 +58,7 @@ export function printHtmlViaIframe(htmlContent: string, frameId = 'bosmart-print
   if (!doc) return;
 
   doc.open();
-  doc.write(htmlContent);
+  doc.write(finalHtml);
   doc.close();
 
   setTimeout(() => {

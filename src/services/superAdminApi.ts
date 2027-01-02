@@ -12,6 +12,10 @@ import {
   isHashedPassword,
   verifyPasswordWithHash,
 } from '../utils/passwordHash';
+import {
+  DEFAULT_PRINT_PAGE_SETTINGS,
+  normalizePrintPageSettings,
+} from '../utils/printSettings';
 
 const SA_KEYS = {
   SCHOOLS: 'bosmart_superadmin_schools',
@@ -43,6 +47,7 @@ const DEFAULT_SA_CONFIG: SuperAdminConfig = {
   namaPengelola: 'Koordinator BOSMART',
   wilayahKerja: 'Kementerian / Dinas Pendidikan (50 Sekolah)',
   maxSchools: 50,
+  printSettings: { ...DEFAULT_PRINT_PAGE_SETTINGS },
 };
 
 export function getSuperAdminConfig(): SuperAdminConfig {
@@ -61,6 +66,7 @@ export function getSuperAdminConfig(): SuperAdminConfig {
         namaPengelola: parsed.namaPengelola || DEFAULT_SA_CONFIG.namaPengelola,
         wilayahKerja: parsed.wilayahKerja || DEFAULT_SA_CONFIG.wilayahKerja,
         maxSchools: parsed.maxSchools || 50,
+        printSettings: normalizePrintPageSettings(parsed.printSettings),
       };
     }
   } catch {
@@ -69,6 +75,7 @@ export function getSuperAdminConfig(): SuperAdminConfig {
   return {
     ...DEFAULT_SA_CONFIG,
     masterGasUrl: envMasterUrl,
+    printSettings: { ...DEFAULT_PRINT_PAGE_SETTINGS },
   };
 }
 
@@ -865,12 +872,19 @@ export async function pushPortalConfigToMaster(
   if (!url.startsWith('http') || url.endsWith('/dev')) return false;
 
   try {
+    const ps = normalizePrintPageSettings(cfg.printSettings);
     await callSchoolEndpoint(url, 'MASTER', 'savePortalConfig', {
       masterGasUrl: url,
       adminUsername: cfg.adminUsername,
       namaPengelola: cfg.namaPengelola,
       wilayahKerja: cfg.wilayahKerja,
       maxSchools: cfg.maxSchools,
+      printSettingsEnabled: ps.enabled ? 'true' : 'false',
+      printPaperSize: ps.paperSize,
+      printMarginTopMm: String(ps.marginTopMm),
+      printMarginRightMm: String(ps.marginRightMm),
+      printMarginBottomMm: String(ps.marginBottomMm),
+      printMarginLeftMm: String(ps.marginLeftMm),
     });
     return true;
   } catch {
@@ -1293,16 +1307,22 @@ export function mergePortalSchools(
 const DEFAULT_PORTAL_SETTINGS_GID = '1070152896';
 
 export async function pullPortalSettingsFromCsv(
-  spreadsheetUrlOrId: string,
-  options?: { force?: boolean }
+  spreadsheetUrlOrId?: string,
+  options?: { force?: boolean; forcePrintSettings?: boolean }
 ): Promise<{
   masterGasUrl?: string;
   adminUsername?: string;
   namaPengelola?: string;
   wilayahKerja?: string;
   maxSchools?: number;
+  printSettings?: SuperAdminConfig['printSettings'];
 } | null> {
-  const sheetId = extractSpreadsheetId(spreadsheetUrlOrId);
+  const targetRef = (
+    spreadsheetUrlOrId ||
+    getSuperAdminConfig().portalSpreadsheetUrl ||
+    DEFAULT_PORTAL_SHEET_URL
+  ).trim();
+  const sheetId = extractSpreadsheetId(targetRef);
   if (!sheetId) return null;
 
   const defaultSheetId = extractSpreadsheetId(DEFAULT_PORTAL_SHEET_URL);
@@ -1421,6 +1441,31 @@ export async function pullPortalSettingsFromCsv(
     changed = true;
   }
 
+  const hasRemotePrintKeys =
+    map['print_settings_enabled'] !== undefined ||
+    map['print_paper_size'] !== undefined ||
+    map['print_margin_top_mm'] !== undefined ||
+    map['print_margin_right_mm'] !== undefined ||
+    map['print_margin_bottom_mm'] !== undefined ||
+    map['print_margin_left_mm'] !== undefined;
+
+  if (hasRemotePrintKeys && (force || options?.forcePrintSettings !== false)) {
+    const enabledRaw = String(map['print_settings_enabled'] || '').trim().toLowerCase();
+    const remotePrint = normalizePrintPageSettings({
+      enabled: enabledRaw === 'true' || enabledRaw === '1' || enabledRaw === 'aktif' || enabledRaw === 'ya',
+      paperSize: (map['print_paper_size'] || cur.printSettings?.paperSize || 'A4') as 'A4' | 'F4' | 'Letter' | 'Legal',
+      marginTopMm: map['print_margin_top_mm'] !== undefined ? Number(map['print_margin_top_mm']) : cur.printSettings?.marginTopMm,
+      marginRightMm: map['print_margin_right_mm'] !== undefined ? Number(map['print_margin_right_mm']) : cur.printSettings?.marginRightMm,
+      marginBottomMm: map['print_margin_bottom_mm'] !== undefined ? Number(map['print_margin_bottom_mm']) : cur.printSettings?.marginBottomMm,
+      marginLeftMm: map['print_margin_left_mm'] !== undefined ? Number(map['print_margin_left_mm']) : cur.printSettings?.marginLeftMm,
+    });
+    const curPrint = normalizePrintPageSettings(cur.printSettings);
+    if (JSON.stringify(remotePrint) !== JSON.stringify(curPrint)) {
+      nextCfg.printSettings = remotePrint;
+      changed = true;
+    }
+  }
+
   if (changed) {
     saveSuperAdminConfig(nextCfg);
   }
@@ -1431,6 +1476,7 @@ export async function pullPortalSettingsFromCsv(
     namaPengelola: nextCfg.namaPengelola,
     wilayahKerja: nextCfg.wilayahKerja,
     maxSchools: nextCfg.maxSchools,
+    printSettings: nextCfg.printSettings,
   };
 }
 
@@ -1670,6 +1716,12 @@ function doPost(e) {
       if (body.namaPengelola) writeConfigValue(sheets.shConfig, "nama_pengelola", String(body.namaPengelola).trim());
       if (body.wilayahKerja) writeConfigValue(sheets.shConfig, "wilayah_kerja", String(body.wilayahKerja).trim());
       if (body.maxSchools) writeConfigValue(sheets.shConfig, "max_schools", String(body.maxSchools));
+      if (body.printSettingsEnabled !== undefined) writeConfigValue(sheets.shConfig, "print_settings_enabled", String(body.printSettingsEnabled).trim());
+      if (body.printPaperSize !== undefined) writeConfigValue(sheets.shConfig, "print_paper_size", String(body.printPaperSize).trim());
+      if (body.printMarginTopMm !== undefined) writeConfigValue(sheets.shConfig, "print_margin_top_mm", String(body.printMarginTopMm).trim());
+      if (body.printMarginRightMm !== undefined) writeConfigValue(sheets.shConfig, "print_margin_right_mm", String(body.printMarginRightMm).trim());
+      if (body.printMarginBottomMm !== undefined) writeConfigValue(sheets.shConfig, "print_margin_bottom_mm", String(body.printMarginBottomMm).trim());
+      if (body.printMarginLeftMm !== undefined) writeConfigValue(sheets.shConfig, "print_margin_left_mm", String(body.printMarginLeftMm).trim());
       return jsonOut({ success: true, message: "Pengaturan Portal Bosmart tersimpan online." });
     }
 

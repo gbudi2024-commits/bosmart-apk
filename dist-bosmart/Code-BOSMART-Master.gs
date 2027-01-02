@@ -85,6 +85,12 @@ function doPost(e) {
       if (body.namaPengelola) writeConfigValue(sheets.shConfig, "nama_pengelola", String(body.namaPengelola).trim());
       if (body.wilayahKerja) writeConfigValue(sheets.shConfig, "wilayah_kerja", String(body.wilayahKerja).trim());
       if (body.maxSchools) writeConfigValue(sheets.shConfig, "max_schools", String(body.maxSchools));
+      if (body.printSettingsEnabled !== undefined) writeConfigValue(sheets.shConfig, "print_settings_enabled", String(body.printSettingsEnabled).trim());
+      if (body.printPaperSize !== undefined) writeConfigValue(sheets.shConfig, "print_paper_size", String(body.printPaperSize).trim());
+      if (body.printMarginTopMm !== undefined) writeConfigValue(sheets.shConfig, "print_margin_top_mm", String(body.printMarginTopMm).trim());
+      if (body.printMarginRightMm !== undefined) writeConfigValue(sheets.shConfig, "print_margin_right_mm", String(body.printMarginRightMm).trim());
+      if (body.printMarginBottomMm !== undefined) writeConfigValue(sheets.shConfig, "print_margin_bottom_mm", String(body.printMarginBottomMm).trim());
+      if (body.printMarginLeftMm !== undefined) writeConfigValue(sheets.shConfig, "print_margin_left_mm", String(body.printMarginLeftMm).trim());
       return jsonOut({ success: true, message: "Pengaturan Portal Bosmart tersimpan online." });
     }
 

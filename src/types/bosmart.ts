@@ -183,6 +183,17 @@ export interface ManagedSchool {
   summary?: SummaryBku;
 }
 
+export type PrintPaperSize = 'A4' | 'F4' | 'Letter' | 'Legal';
+
+export interface PrintPageSettings {
+  enabled: boolean;
+  paperSize: PrintPaperSize;
+  marginTopMm: number;
+  marginRightMm: number;
+  marginBottomMm: number;
+  marginLeftMm: number;
+}
+
 export interface SuperAdminConfig {
   masterGasUrl: string;
   portalSpreadsheetUrl?: string;
@@ -190,6 +201,7 @@ export interface SuperAdminConfig {
   namaPengelola: string;
   wilayahKerja: string;
   maxSchools: number;
+  printSettings?: PrintPageSettings;
 }
 
 export interface TaxSheetRow {

@@ -19,6 +19,7 @@ import {
   LogOut,
   PlugZap,
   Plus,
+  Printer,
   RefreshCw,
   RotateCcw,
   Search,
@@ -28,8 +29,20 @@ import {
   Trash2,
   Wallet,
 } from 'lucide-react';
-import { ManagedSchool, SchoolRegistryStatus, SuperAdminConfig } from '../types/bosmart';
+import {
+  ManagedSchool,
+  PrintPageSettings,
+  PrintPaperSize,
+  SchoolRegistryStatus,
+  SuperAdminConfig,
+} from '../types/bosmart';
 import { fmt } from '../utils/formatters';
+import {
+  clampMarginMm,
+  DEFAULT_PRINT_PAGE_SETTINGS,
+  normalizePrintPageSettings,
+  PAPER_SIZE_OPTIONS,
+} from '../utils/printSettings';
 
 const formatRupiah = (n: number) => (n < 0 ? `-Rp ${fmt(Math.abs(n))}` : `Rp ${fmt(n)}`);
 import {
@@ -102,6 +115,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
   const [passBaru, setPassBaru] = useState('');
   const [passKonfirmasi, setPassKonfirmasi] = useState('');
   const [savingPass, setSavingPass] = useState(false);
+  const [savingPrintSettings, setSavingPrintSettings] = useState(false);
 
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
   const excelInputRef = useRef<HTMLInputElement | null>(null);
@@ -565,6 +579,43 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
         : 'Pengaturan kontroler Super Admin disimpan di browser ini.',
       'success'
     );
+  };
+
+  const printCfg: PrintPageSettings = normalizePrintPageSettings(saConfig.printSettings);
+
+  const updatePrintCfg = (patch: Partial<PrintPageSettings>) => {
+    setSaConfig((prev) => ({
+      ...prev,
+      printSettings: normalizePrintPageSettings({
+        ...DEFAULT_PRINT_PAGE_SETTINGS,
+        ...prev.printSettings,
+        ...patch,
+      }),
+    }));
+  };
+
+  const handleSavePrintSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPrintSettings(true);
+    try {
+      const normalized = normalizePrintPageSettings(saConfig.printSettings);
+      const nextCfg: SuperAdminConfig = { ...saConfig, printSettings: normalized };
+      setSaConfig(nextCfg);
+      saveSuperAdminConfig(nextCfg);
+      const synced = await pushPortalConfigToMaster(nextCfg);
+      onNotify(
+        synced
+          ? normalized.enabled
+            ? `Pengaturan kertas ${normalized.paperSize} & margin disimpan dan tersinkron untuk semua sekolah.`
+            : 'Dokumen dikembalikan ke aturan bawaan dan tersinkron untuk semua sekolah.'
+          : normalized.enabled
+            ? `Pengaturan kertas ${normalized.paperSize} & margin disimpan di browser ini.`
+            : 'Dokumen dikembalikan ke aturan bawaan di browser ini.',
+        'success'
+      );
+    } finally {
+      setSavingPrintSettings(false);
+    }
   };
 
   const handlePullPortalCsv = async (alsoSyncDetails = true) => {
@@ -1387,6 +1438,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
         {/* TAB 4: PENGATURAN PORTAL & KEAMANAN */}
         {activeTab === 'settings' && (
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="space-y-6">
             {/* Portal Bosmart Sync */}
             <form
               onSubmit={handleSaveMasterSettings}
@@ -1509,6 +1561,242 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                 </button>
               </div>
             </form>
+
+            {/* Global Paper Size & Margin Settings */}
+            <form
+              onSubmit={handleSavePrintSettings}
+              className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Printer className="w-4 h-4 text-indigo-600" />
+                    <h2 className="text-sm font-bold text-slate-900">
+                      Pengaturan Kertas &amp; Margin Dokumen
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Berlaku seragam untuk seluruh dokumen cetak di semua sekolah (LPJ, Kwitansi, Nota, Nota Warung, SP, BAST, SHP, SPK, SPPD, Rapat, Rekap Pajak, dan Honor).
+                  </p>
+                </div>
+                <span
+                  className={`text-[10px] font-semibold px-2.5 py-1 rounded-full shrink-0 border ${
+                    printCfg.enabled
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200'
+                  }`}
+                >
+                  {printCfg.enabled ? 'Aktif Global' : 'Bawaan'}
+                </span>
+              </div>
+
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 cursor-pointer text-xs">
+                <input
+                  type="checkbox"
+                  checked={printCfg.enabled}
+                  onChange={(e) => updatePrintCfg({ enabled: e.target.checked })}
+                  className="w-4 h-4 accent-indigo-600 rounded shrink-0"
+                />
+                <span className="font-semibold text-slate-800">
+                  Terapkan pengaturan kertas &amp; margin ini ke semua sekolah
+                </span>
+              </label>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Ukuran Kertas
+                  </label>
+                  <select
+                    value={printCfg.paperSize}
+                    onChange={(e) =>
+                      updatePrintCfg({ paperSize: e.target.value as PrintPaperSize })
+                    }
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  >
+                    {PAPER_SIZE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="font-semibold text-slate-700">Margin Halaman (mm)</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePrintCfg({
+                            enabled: true,
+                            paperSize: 'A4',
+                            marginTopMm: 12,
+                            marginRightMm: 15,
+                            marginBottomMm: 12,
+                            marginLeftMm: 15,
+                          })
+                        }
+                        className="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer"
+                      >
+                        A4 Standar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePrintCfg({
+                            enabled: true,
+                            marginTopMm: 8,
+                            marginRightMm: 10,
+                            marginBottomMm: 8,
+                            marginLeftMm: 10,
+                          })
+                        }
+                        className="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer"
+                      >
+                        Sempit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePrintCfg({
+                            enabled: true,
+                            paperSize: 'F4',
+                            marginTopMm: 15,
+                            marginRightMm: 18,
+                            marginBottomMm: 15,
+                            marginLeftMm: 20,
+                          })
+                        }
+                        className="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer"
+                      >
+                        F4 Resmi
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">Atas</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={50}
+                        step={0.5}
+                        value={printCfg.marginTopMm}
+                        onChange={(e) =>
+                          updatePrintCfg({
+                            marginTopMm: clampMarginMm(e.target.value, 12),
+                          })
+                        }
+                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-mono text-xs tabular-nums focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">Kanan</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={50}
+                        step={0.5}
+                        value={printCfg.marginRightMm}
+                        onChange={(e) =>
+                          updatePrintCfg({
+                            marginRightMm: clampMarginMm(e.target.value, 15),
+                          })
+                        }
+                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-mono text-xs tabular-nums focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">Bawah</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={50}
+                        step={0.5}
+                        value={printCfg.marginBottomMm}
+                        onChange={(e) =>
+                          updatePrintCfg({
+                            marginBottomMm: clampMarginMm(e.target.value, 12),
+                          })
+                        }
+                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-mono text-xs tabular-nums focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">Kiri</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={50}
+                        step={0.5}
+                        value={printCfg.marginLeftMm}
+                        onChange={(e) =>
+                          updatePrintCfg({
+                            marginLeftMm: clampMarginMm(e.target.value, 15),
+                          })
+                        }
+                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-mono text-xs tabular-nums focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Mini Preview */}
+                {(() => {
+                  const spec =
+                    PAPER_SIZE_OPTIONS.find((o) => o.value === printCfg.paperSize) ||
+                    PAPER_SIZE_OPTIONS[0];
+                  const aspectPct = Math.round((spec.portraitHeightMm / spec.portraitWidthMm) * 100);
+                  const topPct = Math.min(35, Math.round((printCfg.marginTopMm / spec.portraitHeightMm) * 100));
+                  const bottomPct = Math.min(35, Math.round((printCfg.marginBottomMm / spec.portraitHeightMm) * 100));
+                  const leftPct = Math.min(35, Math.round((printCfg.marginLeftMm / spec.portraitWidthMm) * 100));
+                  const rightPct = Math.min(35, Math.round((printCfg.marginRightMm / spec.portraitWidthMm) * 100));
+                  return (
+                    <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                      <div
+                        className="relative bg-white border border-slate-400 shadow-xs shrink-0"
+                        style={{ width: 52, height: Math.round((52 * aspectPct) / 100) }}
+                      >
+                        <div
+                          className="absolute border border-dashed border-indigo-400 bg-indigo-50/50"
+                          style={{
+                            top: `${topPct}%`,
+                            right: `${rightPct}%`,
+                            bottom: `${bottomPct}%`,
+                            left: `${leftPct}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-[11px] text-slate-600 leading-relaxed min-w-0">
+                        <p className="font-bold text-slate-800">{spec.label}</p>
+                        <p className="font-mono text-[10.5px] text-slate-500">
+                          A:{printCfg.marginTopMm} · Ka:{printCfg.marginRightMm} · B:{printCfg.marginBottomMm} · Ki:{printCfg.marginLeftMm} mm
+                        </p>
+                        <p className="text-[10.5px] text-slate-400 mt-0.5">
+                          Orientasi lanskap otomatis dipertahankan untuk tabel lebar &amp; Nota Warung.
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={savingPrintSettings}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                >
+                  {savingPrintSettings ? 'Menyimpan...' : 'Simpan Kertas & Margin'}
+                </button>
+                <span className="text-[10.5px] text-slate-400">
+                  Otomatis tersinkron ke Master Sheet (<code className="font-mono">Settings</code>).
+                </span>
+              </div>
+            </form>
+            </div>
 
             {/* Change Super Admin Password + Master GAS Setup */}
             <div className="space-y-6">
